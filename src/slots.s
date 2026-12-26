@@ -521,3 +521,5 @@
     .set x05_slot_13, 0x060CC034
     .set x05_slot_14, 0x060CC038
     .set x05_slot_15, 0x060CC03C
+/* x05's VAR_060CF8DA: which fight's program is at dungeon_slot_0; -1: none */
+    .set x05_fight_loaded, 0x060CF8DA

@@ -119,14 +119,85 @@ placed_seen:
     rts
     mov #-0x1, r0
 
-/* A new picture: no turn is worked out yet. */
+/* A map has come in. r1: its table, made by tools/hidden_faces.py; r2: what pieces_draw is to know, four longs from
+   PLACED_DELTA on. Gives what the map's first long led to in r3. The copy lies where fights have their program: x05 is
+   told that none is loaded, or it would take what it finds there for the last fight's. Uses r0-r7. */
+    .global placed_load
+placed_load:
+    mov.l @r1+, r3
+    mov.l @r1+, r4
+    mov.l r4, @(4, r2)
+    mov.l @r1+, r0
+    mov.l r0, @(12, r2)
+    mov.l @r1+, r0
+    mov.l r0, @(8, r2)
+    mov.l @r1+, r5
+    mov.l @r1, r6
+    tst r5, r5
+    bt/s .L_load_done
+    mov #0x0, r7
+    mov r6, r7
+    sub r4, r7
+.L_load_long:
+    mov.l @r4+, r1
+    dt r5
+    mov.l r1, @r6
+    bf/s .L_load_long
+    add #0x4, r6
+    mov.l .L_placed_fight, r1
+    mov #-0x1, r0
+    mov.w r0, @r1
+.L_load_done:
+    rts
+    mov.l r7, @r2
+    .balign 4
+.L_placed_fight:
+    .4byte x05_fight_loaded
+
+/* A new picture: no turn is worked out yet. r4: the end of x01's light, which begins with the eye. Maps that don't shade by distance leave
+   it as the last map had it, but which way a piece's faces look depends on it, so here it comes from the view's matrix:
+   its place, turned back. Uses r0-r7. */
+    .set EYE_BEFORE, 40                 /* LIGHT_END in x01's pieces.s */
     .global placed_begin
 placed_begin:
     mov.l .L_placed_known, r1
     mov #0x0, r0
     mov.l r0, @r1
-    rts
     mov.l r0, @(4, r1)
+    mov.l .L_begin_shading, r1
+    mov.b @r1, r0
+    tst r0, r0
+    bf .L_begin_done
+    mov.l @(28, gbr), r0
+    add #-EYE_BEFORE, r4
+    mov r0, r5
+    mov #0x3, r7
+.L_begin_axis:
+    mov r0, r6
+    add #0xC, r6
+    clrmac
+    mov #0x3, r3
+.L_begin_row:
+    mac.l @r5+, @r6+
+    dt r3
+    add #0xC, r5
+    bf/s .L_begin_row
+    add #0xC, r6
+    sts mach, r1
+    sts macl, r2
+    xtrct r1, r2
+    neg r2, r2
+    mov.l r2, @r4
+    add #0x4, r4
+    dt r7
+    bf/s .L_begin_axis
+    add #-0x2C, r5
+.L_begin_done:
+    rts
+    nop
+    .balign 4
+.L_begin_shading:
+    .4byte VAR_0602180C
 
 /* Hands a piece over. r4 its model, r5 what placed_seen filled in, r6 its turn, 0 to 7. As FUN_06008500 does, it leaves
    the piece out when the picture's points or faces are used up. */

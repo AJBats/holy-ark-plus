@@ -18,7 +18,7 @@
     .set GROUP, 16
 
 /* light: the eye, then the squares of the distances where the brightness changes; the last is where drawing ends */
-    .set LIGHT_EYE, 0
+    .set LIGHT_EYE, 0                   /* main's placed_begin writes it too: EYE_BEFORE there is LIGHT_END */
     .set LIGHT_STEPS, 12
     .set LIGHT_END, 40
 /* and from LIGHT_END on, what a picture's pieces are held against */
@@ -29,14 +29,20 @@
     .set FROM_X, 20                     /* less the eye, in whole units */
     .set FROM_Y, 24
     .set FROM_Z, 28
-/* Which way the pieces' faces look, made by tools/hidden_faces.py: a word a piece up to here, planes from here on.
-   0: this map has none */
+/* This picture's, of the table tools/hidden_faces.py makes: a word a piece up to here, which way its faces look from
+   here on. 0: this map has none */
     .set PLANES, 32
     .set TOWARDS, 36                    /* four words: from the eye to a piece, and 1 in 16384ths */
+/* This map's, from main's placed_load: how far the copy of the table in fast memory is from the table, or 0; the first
+   piece's place in the table; its PLANES; how far it is to the next piece's place */
+    .set PLACED_DELTA, 44
+    .set PLACED_PLACES, 48
+    .set PLACED_PLANES, 52
+    .set PLACED_STRIDE, 56
 
     .balign 4
 light:
-    .space 84
+    .space 100
 
 /* Makes light for this picture. The brightness was (distance - near) / ((far - near) / 8), rounded down, with nothing
    drawn from 8 on; the same steps, squared, need no root and no division. Uses r0-r7. */
@@ -239,11 +245,15 @@ pieces_group:
     mov.l @r15+, r8
 
 /* Draws the pieces. r4: how far around its place a piece reaches. light must be this picture's.
-   r8 a piece's place, r9 the next group, r10 pieces left in this one, r11 pieces after it, r12 light + LIGHT_END,
+   r8 a piece's place, r9 how far it is to the next one's, r10 pieces left in this one, r11 pieces after it, r12 light + LIGHT_END,
    r13 the distance's square, r14 the model. On the stack: the place in 65536ths and as seen (main's placed_seen), the
-   turn, r4. */
+   turn, r4, the next group, the place of the piece itself, and that of what would be the piece after the last. */
     .set TURN, 24
     .set REACH, 28
+    .set NEXT_GROUP, 32
+    .set WHOLE, 36
+    .set WHOLE_END, 40
+    .set FRAME, 44
 pieces_draw:
     mov.l r8, @-r15
     mov.l r9, @-r15
@@ -254,11 +264,11 @@ pieces_draw:
     mov.l r14, @-r15
     sts.l pr, @-r15
     mov.l .L_light_end, r12
-    mov.l r4, @-r15
-    add #-REACH, r15
+    add #-FRAME, r15
+    mov.l r4, @(REACH, r15)
     mov.l .L_main_placed_begin, r0
     jsr @r0
-    nop
+    mov r12, r4
 
     /* the box this picture looks at, unless it takes the whole map */
     mov.l .L_main_VAR_0602190C, r1
@@ -308,8 +318,32 @@ pieces_draw:
 
     mov.l .L_VAR_060469EE, r1
     mov.w @r1, r11
-    mov.l .L_groups, r9
-    mov.l .L_pieces, r8
+    mov.l .L_groups, r0
+    mov.l r0, @(NEXT_GROUP, r15)
+    mov #PIECE, r0
+    mulu.w r0, r11
+    mov.l .L_pieces, r1
+    sts macl, r0
+    add r1, r0
+    mov.l r0, @(WHOLE_END, r15)
+    /* the copy in fast memory, if there is one and no fight has been in its place */
+    mov.l @(PLACED_DELTA, r12), r1
+    tst r1, r1
+    bt/s .L_no_copy
+    mov.l @(PLACED_PLACES, r12), r8
+    mov.l .L_dungeon_slot_0, r2
+    mov.l @r2, r3
+    sub r1, r2
+    mov.l @r2, r2
+    cmp/eq r2, r3
+    bt .L_no_copy
+    mov #0x0, r1
+.L_no_copy:
+    add r1, r8
+    mov.l @(PLACED_PLANES, r12), r0
+    add r1, r0
+    mov.l r0, @(PLANES, r12)
+    mov.l @(PLACED_STRIDE, r12), r9
     cmp/pl r11
     bt .L_draw_group
     bra .L_drawn
@@ -322,10 +356,12 @@ pieces_draw:
     mov r11, r10
 .L_draw_whole:
     sub r10, r11
-    mov.w @r9+, r0
-    mov.w @r9+, r1
-    mov.w @r9+, r2
-    mov.w @r9+, r3
+    mov.l @(NEXT_GROUP, r15), r5
+    mov.w @r5+, r0
+    mov.w @r5+, r1
+    mov.w @r5+, r2
+    mov.w @r5+, r3
+    mov.l r5, @(NEXT_GROUP, r15)
     mov.l @(BOX_X1, r12), r4
     cmp/gt r4, r0
     bt .L_skip_group
@@ -368,8 +404,7 @@ pieces_draw:
     cmp/hs r4, r0
     bf .L_draw_piece
 .L_skip_group:
-    mov #PIECE, r0
-    mulu.w r0, r10
+    mul.l r9, r10
     sts macl, r0
     bra .L_group_done
     add r0, r8
@@ -411,16 +446,11 @@ pieces_draw:
 .L_piece_far:
     dt r10
     bf/s .L_draw_piece
-    add #PIECE, r8
+    add r9, r8
     bra .L_group_done
     nop
 
 .L_piece_near:
-    mov r8, r1
-    add #-PLACE, r1
-    mov.l @r1, r1
-    cmp/pz r1
-    bf .L_piece_away
     /* does all of it look away from the eye? */
     mov.l @(PLANES, r12), r7
     tst r7, r7
@@ -490,11 +520,21 @@ pieces_draw:
     mov.l @(REACH, r15), r5
     cmp/pz r0
     bf .L_piece_done
-    /* the model of its brightness */
+    /* the piece itself: is it to be drawn, and the model of its brightness */
+    mov r11, r1
+    add r10, r1
+    mov #PIECE, r0
+    mulu.w r0, r1
+    mov.l @(WHOLE_END, r15), r2
+    sts macl, r1
+    sub r1, r2
+    mov.l r2, @(WHOLE, r15)
+    add #-PLACE, r2
+    mov.l @r2, r1
+    cmp/pz r1
+    bf .L_piece_done
     mov r12, r1
     add #LIGHT_STEPS-LIGHT_END, r1
-    mov r8, r2
-    add #-PLACE, r2
 .L_model:
     mov.l @r1+, r3
     cmp/hs r3, r13
@@ -524,7 +564,8 @@ pieces_draw:
     mov.l .L_main_FUN_06005380, r1
     jsr @r1
     mov.l @r15, r4
-    mov.w @(TURN_Z, r8), r0
+    mov.l @(WHOLE, r15), r1
+    mov.w @(TURN_Z, r1), r0
     tst r0, r0
     bt/s .L_no_z
     mov r0, r4
@@ -532,7 +573,8 @@ pieces_draw:
     jsr @r1
     nop
 .L_no_z:
-    mov.w @(TURN_Y, r8), r0
+    mov.l @(WHOLE, r15), r1
+    mov.w @(TURN_Y, r1), r0
     tst r0, r0
     bt/s .L_no_y
     mov r0, r4
@@ -540,7 +582,8 @@ pieces_draw:
     jsr @r1
     nop
 .L_no_y:
-    mov.w @(TURN_X, r8), r0
+    mov.l @(WHOLE, r15), r1
+    mov.w @(TURN_X, r1), r0
     tst r0, r0
     bt/s .L_no_x
     mov r0, r4
@@ -550,9 +593,10 @@ pieces_draw:
 .L_no_x:
     mov #0x1, r0
     shll16 r0
-    mov.l @(SIZE, r8), r4
-    mov.l @(SIZE+4, r8), r5
-    mov.l @(SIZE+8, r8), r6
+    mov.l @(WHOLE, r15), r1
+    mov.l @(SIZE, r1), r4
+    mov.l @(SIZE+4, r1), r5
+    mov.l @(SIZE+8, r1), r6
     cmp/eq r0, r4
     bf .L_sized
     cmp/eq r0, r5
@@ -573,7 +617,7 @@ pieces_draw:
 .L_piece_done:
     dt r10
     bt/s .L_group_done
-    add #PIECE, r8
+    add r9, r8
     bra .L_draw_piece
     nop
 .L_group_done:
@@ -582,7 +626,7 @@ pieces_draw:
     bra .L_draw_group
     nop
 .L_drawn:
-    add #REACH+4, r15
+    add #FRAME, r15
     lds.l @r15+, pr
     mov.l @r15+, r14
     mov.l @r15+, r13
@@ -607,6 +651,8 @@ pieces_draw:
     .4byte VAR_06046D10
 .L_VAR_060469E8:
     .4byte VAR_060469E8
+.L_dungeon_slot_0:
+    .4byte dungeon_slot_0
 .L_main_placed_begin:
     .4byte main_placed_begin
 .L_main_placed_seen:

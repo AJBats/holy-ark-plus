@@ -5,8 +5,13 @@ looks away from the eye before it does any other work for it (pieces_draw in src
 table(section) gives the map's model section with this behind it, and its first long leading there:
 
     long    where the first long led before
-    long    PLANES, or 0: no planes for this map
-    a word for each piece, in order, ending at PLANES (which is a multiple of 8)
+    long    PLACES, the first piece's place: three words
+    long    how far it is to the next one's: 6, or 56 if the places are still in the pieces, for want of room
+    long    PLANES, or 0: nothing is known of this map's pieces
+    long    how many longs to copy, from PLACES on, to
+    long    FAST; 0 longs in a dungeon
+    the places
+    a word for each piece, in order, ending at PLANES
     PLANES: planes, 8 bytes each: the normal (three words, 16384 is 1) and how far the plane is from the piece's place
 
 The low 12 bits of a piece's word are 0 if it can't be left out this way; else 4 * (its first plane's number) + (how
@@ -22,7 +27,13 @@ import struct
 MODELS = 0x00234000
 PIECES = 12
 PIECE = 56
+PLACE = 32                      # in a piece
+HEADER = 24
+MANY = 300                      # pieces that make the copy worth it
 LIMIT = 0x0027F800              # the table of groups, pieces.s
+# Fast memory behind every town's program, up to where the effects' are. A fight has its program there, from FIGHT on; so
+# pieces_draw looks at the long there before it trusts the copy, and the copy always reaches it.
+FAST, FIGHT, FAST_END = 0x0604D400, 0x0604E000, 0x06052000
 SLACK = 4
 MOST = 4                        # planes a piece
 # their programs change models or pieces as they run
@@ -95,7 +106,7 @@ def eighth(section, piece):
 def table(section, name):
     """The section with its table, and how many pieces have planes."""
     first, _, count = struct.unpack_from('>IIH', section)
-    base = (len(section) + 3) & ~3
+    base = len(section)
     numbers, listed, words = {}, [(0, 0, 0, 0)], []
     if name[:4] not in LEFT_ALONE:
         for i in range(count):
@@ -109,16 +120,31 @@ def table(section, name):
                 numbers[own] = 4 * len(listed) + len(own) - 1
                 listed += own
             words.append(turn << 12 | (numbers[own] if own else 0))
-    at = (base + 8 + 2 * len(words) + 7) & ~7
-    with_planes = sum(w % 4096 != 0 for w in words)
-    if not any(words) or MODELS + at + 8 * len(listed) > LIMIT:
-        at, words, listed, with_planes = 0, [], [], 0
-    out = bytearray(section.ljust(base, b'\0'))
-    struct.pack_into('>I', out, 0, MODELS + base)
-    out += struct.pack('>II', first, MODELS + at if at else 0)
-    if at:
-        out = out.ljust(at - 2 * len(words), b'\0')
+    def block(places):
+        """(what goes behind the header, where its PLANES are)"""
+        out = places.ljust((len(places) + 2 * len(words) + 7 & ~7) - 2 * len(words), b'\0')
         out += struct.pack(f'>{len(words)}H', *words)
-        for p in listed:
-            out += struct.pack('>4h', *p)
-    return bytes(out), with_planes
+        return out + b''.join(struct.pack('>4h', *p) for p in listed), len(out)
+
+    header = (base + 7 & ~7) + HEADER
+    places, stride, planes_at, copied = MODELS + PIECES + PLACE, PIECE, 0, 0
+    body = b''
+    if any(words):
+        own_places = b''.join(section[PIECES + PIECE * i + PLACE:][:6] for i in range(count))
+        for part in (own_places, b''):
+            body, planes_at = block(part)
+            if MODELS + header + len(body) <= LIMIT:
+                if part:
+                    places, stride = MODELS + header, 6
+                planes_at += MODELS + header
+                break
+        else:
+            body, planes_at = b'', 0
+    if stride == 6 and name[1] < '5' and count >= MANY and len(body) <= FAST_END - FAST:
+        body = body.ljust(FIGHT + 4 - FAST, b'\0')
+        body = body.ljust(len(body) + 3 & ~3, b'\0')
+        copied = len(body) // 4
+    out = bytearray(section.ljust(header - HEADER, b'\0'))
+    struct.pack_into('>I', out, 0, MODELS + header - HEADER)
+    out += struct.pack('>6I', first, places, stride, planes_at, copied, FAST)
+    return bytes(out + body), sum(w % 4096 != 0 for w in words) if planes_at else 0

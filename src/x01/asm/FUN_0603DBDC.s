@@ -14,10 +14,12 @@ FUN_0603DBDC:
     mov.w r1, @r2
     mov.l .L_pool_0603DC3C, r1
     mov.l @r1, r1
-    mov.l @r1+, r3
-    mov.l @r1, r1
-    mov.l .L_light_planes, r2
-    mov.l r1, @r2
+    mov.l .L_light_placed, r2
+    mov.l .L_main_placed_load, r0
+    sts.l pr, @-r15
+    jsr @r0
+    nop
+    lds.l @r15+, pr
     mov.l .L_VAR_06046D18_0603DC40, r2
     mov.l r3, @r2
     mov.l .L_VAR_06046D08_0603DC44, r2
@@ -44,8 +46,10 @@ FUN_0603DBDC:
     .2byte 0x00F0
     .2byte 0x0000
     .balign 4
-.L_light_planes:
-    .4byte light + LIGHT_END + PLANES
+.L_light_placed:
+    .4byte light + LIGHT_END + PLACED_DELTA
+.L_main_placed_load:
+    .4byte main_placed_load
 .L_pieces_group:
     .4byte pieces_group
 .L_VAR_06046D00_0603DC24:
