@@ -8,7 +8,8 @@ A program that is the disc's own byte for byte leaves its file alone. A changed 
 fits the sectors there. A file that outgrows its sectors moves behind the last file: the track grows, keeping its 150
 empty sectors before the audio, and the record of the audio track (CDDA2) and the volume size follow. Records keep
 their order, so the file numbers don't change. A map's program is a section of its MDX file, whose header says where each
-section is and how long: it is written anew, and sections behind a grown one move down.
+section is and how long: it is written anew, and sections behind a grown one move down. Every map's models get the table
+of tools/hidden_faces.py, which x01 looks for.
 """
 import os
 import re
@@ -18,8 +19,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cdimage import SECTOR, USER, Image  # noqa: E402
 from fast_shrink import fast_shrink  # noqa: E402
+from hidden_faces import table  # noqa: E402
 from programs import MAP, SECTION, mdx_sections, programs  # noqa: E402
 
+MODELS = 4                  # the section of an MDX file with the map's pieces and models
 GAP = 150                   # empty sectors between the last file and the audio track
 
 
@@ -69,6 +72,21 @@ def main():
         img.write(lba, whole.ljust(sectors(len(whole)) * USER, b'\0'))
         img.set_extent(at, lba, len(whole))
         changed.append(p.name)
+    pieces = 0
+    for path, lba, size, at in list(img.records()):
+        whole = img.read(lba, sectors(size))[:size] if path.endswith('.MDX') and size else b''
+        if not mdx_sections(whole):
+            continue
+        start, length = mdx_sections(whole)[MODELS]
+        new, n = table(whole[start:start + length], os.path.basename(path))
+        pieces += n
+        whole = with_section(whole, MODELS, new)
+        if sectors(len(whole)) > sectors(size):
+            lba, end = end, end + sectors(len(whole))
+            img.extend(max(track, end + GAP))
+            moved.append(path)
+        img.write(lba, whole.ljust(sectors(len(whole)) * USER, b'\0'))
+        img.set_extent(at, lba, len(whole))
     faces = 0
     if not own_models:
         for path, lba, size, _ in list(img.records()):
@@ -93,7 +111,7 @@ def main():
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
         f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
-    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {faces} faces shrink fast, {len(moved)} files moved to the end'
+    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {faces} faces shrink fast, {pieces} pieces know which way they look, {len(set(moved))} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 
 

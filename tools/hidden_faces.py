@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Work out, for every placed piece of a map, which way its faces look, so that the game can leave out a piece that
+looks away from the eye before it does any other work for it (pieces_draw in src/x01/asm/pieces.s).
+
+table(section) gives the map's model section with this behind it, and its first long leading there:
+
+    long    where the first long led before
+    long    PLANES, or 0: no planes for this map
+    a word for each piece, in order, ending at PLANES (which is a multiple of 8)
+    PLANES: planes, 8 bytes each: the normal (three words, 16384 is 1) and how far the plane is from the piece's place
+
+A piece's word is 0 if it can't be left out this way; else 4 * (its first plane's number) + (how many) - 1. With v from
+the eye to the piece's place, a plane looks away when normal * v + distance > 0; a piece is left out when all do. The
+second CPU's own test (06010468) decides by the sign of the same product, so nothing seen goes. SLACK covers the
+rounding: the game takes v in whole units.
+"""
+import math
+import struct
+
+MODELS = 0x00234000
+PIECES = 12
+PIECE = 56
+LIMIT = 0x0027F800              # the table of groups, pieces.s
+SLACK = 4
+MOST = 4                        # planes a piece
+# their programs change models or pieces as they run
+LEFT_ALONE = {'M123', 'M141', 'M146', 'M531', 'M602'}
+
+
+def turned(v, turns, size):
+    """A model's point where the piece has it: sized, then turned about x, y and z, as pieces_draw does."""
+    x, y, z = (a * b for a, b in zip(v, size))
+    s, c = math.sin(turns[0]), math.cos(turns[0])
+    y, z = y * c - z * s, y * s + z * c
+    s, c = math.sin(turns[1]), math.cos(turns[1])
+    x, z = x * c + z * s, z * c - x * s
+    s, c = math.sin(turns[2]), math.cos(turns[2])
+    return x * c - y * s, x * s + y * c, z
+
+
+def faces(section, model):
+    """[(normal, a point)] of a model, or None if one of its faces is seen from both sides."""
+    points, n_points, polygons, n, attributes = struct.unpack_from('>5I', section, model - MODELS)
+    out = []
+    for i in range(n):
+        if section[attributes - MODELS + 12 * i] & 1:
+            return None
+        at = polygons - MODELS + 20 * i
+        normal, first = struct.unpack_from('>3i', section, at), struct.unpack_from('>H', section, at + 12)[0]
+        if first >= n_points:
+            return None
+        out.append((normal, struct.unpack_from('>3i', section, points - MODELS + 12 * first)))
+    return out
+
+
+def planes(section, piece):
+    """The planes a piece can be left out by, or ()."""
+    q = struct.unpack_from('>8I3h3H3i', section, PIECES + PIECE * piece)
+    turns = [a * 2 * math.pi / 65536 for a in q[11:14]]
+    size = [a / 65536 for a in q[14:17]]
+    found = {}
+    for model in {m & 0x7FFFFFFF for m in q[:8]} - {0}:
+        own = faces(section, model)
+        if own is None:
+            return ()
+        for normal, point in own:
+            n = turned([a / 65536 for a in normal], turns, size)
+            p = turned([a / 65536 for a in point], turns, size)
+            length = math.sqrt(sum(a * a for a in n))
+            if length < 1e-3:
+                return ()
+            n = [a / length for a in n]
+            key = tuple(round(a * 16384) for a in n)
+            far = math.floor(sum(a * b for a, b in zip(n, p)) - SLACK)
+            found[key] = min(far, found.get(key, far))
+    if not found or len(found) > MOST or any(tuple(-a for a in k) in found for k in found):
+        return ()
+    return tuple(sorted((*k, d) for k, d in found.items()))
+
+
+def table(section, name):
+    """The section with its table, and how many pieces have planes."""
+    first, _, count = struct.unpack_from('>IIH', section)
+    base = (len(section) + 3) & ~3
+    numbers, listed, words = {}, [(0, 0, 0, 0)], []
+    if name[:4] not in LEFT_ALONE:
+        for i in range(count):
+            try:
+                own = planes(section, i)
+            except (struct.error, IndexError):  # M521 places something that isn't a model
+                own = ()
+            if own and own not in numbers:
+                numbers[own] = 4 * len(listed) + len(own) - 1
+                listed += own
+            words.append(numbers.get(own, 0) if own else 0)
+    at = (base + 8 + 2 * len(words) + 7) & ~7
+    with_planes = sum(w != 0 for w in words)
+    if not with_planes or MODELS + at + 8 * len(listed) > LIMIT or max(words) > 0x7FFF:
+        at, words, listed, with_planes = 0, [], [], 0
+    out = bytearray(section.ljust(base, b'\0'))
+    struct.pack_into('>I', out, 0, MODELS + base)
+    out += struct.pack('>II', first, MODELS + at if at else 0)
+    if at:
+        out = out.ljust(at - 2 * len(words), b'\0')
+        out += struct.pack(f'>{len(words)}H', *words)
+        for p in listed:
+            out += struct.pack('>4h', *p)
+    return bytes(out), with_planes

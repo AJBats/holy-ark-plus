@@ -14,7 +14,7 @@
 /* Pieces are looked at in groups of 16, by the least and greatest x and z of each: four words a group. The table lies
    behind the largest map's models (they end at 0027DCDA) and before the buffer at 00280000. A map without models has
    no count, only what was in memory: 4096 or more is none (the largest has 3731). */
-    .set GROUPS, 0x0027E000
+    .set GROUPS, 0x0027F800             /* tools/hidden_faces.py keeps clear of it */
     .set GROUP, 16
 
 /* light: the eye, then the squares of the distances where the brightness changes; the last is where drawing ends */
@@ -29,10 +29,14 @@
     .set FROM_X, 20                     /* less the eye, in whole units */
     .set FROM_Y, 24
     .set FROM_Z, 28
+/* Which way the pieces' faces look, made by tools/hidden_faces.py: a word a piece up to here, planes from here on.
+   0: this map has none */
+    .set PLANES, 32
+    .set TOWARDS, 36                    /* four words: from the eye to a piece, and 1 in 16384ths */
 
     .balign 4
 light:
-    .space 72
+    .space 84
 
 /* Makes light for this picture. The brightness was (distance - near) / ((far - near) / 8), rounded down, with nothing
    drawn from 8 on; the same steps, squared, need no root and no division. Uses r0-r7. */
@@ -290,6 +294,12 @@ pieces_draw:
     bf/s .L_from
     add #0x4, r2
 
+    mov #0x40, r0
+    shll8 r0
+    mov r12, r1
+    add #TOWARDS+6, r1
+    mov.w r0, @r1
+
     mov.l .L_VAR_060469EE, r1
     mov.w @r1, r11
     mov.l .L_groups, r9
@@ -404,7 +414,50 @@ pieces_draw:
     add #-PLACE, r1
     mov.l @r1, r1
     cmp/pz r1
-    bf .L_piece_done
+    bf .L_piece_away
+    /* does all of it look away from the eye? */
+    mov.l @(PLANES, r12), r7
+    tst r7, r7
+    bt .L_piece_towards
+    mov r11, r1
+    add r10, r1
+    add r1, r1
+    mov r7, r2
+    sub r1, r2
+    mov.w @r2, r2
+    mov #0x3, r1
+    tst r2, r2
+    bt/s .L_piece_towards
+    and r2, r1
+    sub r1, r2
+    add r2, r2
+    add r7, r2
+    mov r12, r14
+    add #TOWARDS+6, r14
+    mov.l @(FROM_Z, r12), r4
+    add r5, r4
+    mov.w r4, @-r14
+    mov.w r3, @-r14
+    mov.l @(FROM_X, r12), r4
+    add r6, r4
+    mov.w r4, @-r14
+.L_plane:
+    clrmac
+    mov r14, r7
+    mac.w @r2+, @r7+
+    mac.w @r2+, @r7+
+    mac.w @r2+, @r7+
+    mac.w @r2+, @r7+
+    add #-0x1, r1
+    sts macl, r4
+    cmp/pl r4
+    bf .L_piece_towards
+    cmp/pz r1
+    bt .L_plane
+.L_piece_away:
+    bra .L_piece_done
+    nop
+.L_piece_towards:
     shll16 r6
     mov.l r6, @r15
     shll16 r0

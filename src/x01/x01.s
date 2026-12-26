@@ -1,4 +1,5 @@
-/* The x01 program, its files in order. Nothing calls FUN_06045DB8 and FUN_06045EBC: left out, they make room for pieces.s. */
+/* The x01 program, its files in order. Nothing calls FUN_06040100, FUN_060446A0, FUN_06045DB8
+   and FUN_06045EBC: left out, they make room for pieces.s. */
     .include "src/slots.s"
     .include "src/x01/ram.s"
     .text
@@ -40,7 +41,6 @@
     .include "src/x01/asm/FUN_0603FD2C.s"
     .include "src/x01/asm/FUN_0603FD90.s"
     .include "src/x01/asm/FUN_060400E8.s"
-    .include "src/x01/asm/FUN_06040100.s"
     .include "src/x01/asm/FUN_06040154.s"
     .include "src/x01/asm/FUN_06040170.s"
     .include "src/x01/asm/FUN_0604018C.s"
@@ -187,7 +187,6 @@
     .include "src/x01/asm/FUN_06043BF0.s"
     .include "src/x01/asm/FUN_06044470.s"
     .include "src/x01/asm/FUN_060444A0.s"
-    .include "src/x01/asm/FUN_060446A0.s"
     .include "src/x01/asm/FUN_060446E4.s"
     .include "src/x01/asm/FUN_060446FC.s"
     .include "src/x01/asm/FUN_060447BC.s"
