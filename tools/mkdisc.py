@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Make a disc with our programs: the game's own data track with the programs that differ put in.
 
-usage: mkdisc.py <the game's .cue> <folder of programs .bin> <out folder>
+usage: mkdisc.py <the game's .cue> <folder of programs .bin> <out folder> [--own-models]
+--own-models leaves the map models as the game has them; without it tools/fast_shrink.py goes over them.
 
 A program that is the disc's own byte for byte leaves its file alone. A changed one goes where the old one was if it
 fits the sectors there. A file that outgrows its sectors moves behind the last file: the track grows, keeping its 150
@@ -16,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cdimage import SECTOR, USER, Image  # noqa: E402
+from fast_shrink import fast_shrink  # noqa: E402
 from programs import MAP, SECTION, mdx_sections, programs  # noqa: E402
 
 GAP = 150                   # empty sectors between the last file and the audio track
@@ -41,7 +43,8 @@ def with_section(whole, n, new):
 
 
 def main():
-    cue, folder, out = sys.argv[1:4]
+    own_models = '--own-models' in sys.argv
+    cue, folder, out = [a for a in sys.argv[1:] if a != '--own-models']
     source = os.path.dirname(os.path.abspath(cue))
     text = open(cue).read()
     data_track, audio = re.findall(r'FILE "([^"]+)"', text)
@@ -66,6 +69,18 @@ def main():
         img.write(lba, whole.ljust(sectors(len(whole)) * USER, b'\0'))
         img.set_extent(at, lba, len(whole))
         changed.append(p.name)
+    faces = 0
+    if not own_models:
+        for path, lba, size, _ in list(img.records()):
+            if path.endswith('.MDX') and size:
+                whole = img.read(lba, sectors(size))
+                new = bytearray(whole)
+                for i, (start, length) in enumerate(mdx_sections(whole[:size])):
+                    if i != SECTION:
+                        new[start:start + length], n = fast_shrink(whole[start:start + length])
+                        faces += n
+                if new != whole:
+                    img.write(lba, bytes(new))
     grown = len(img.raw) // SECTOR - track
     if grown:
         for lba, size, at in records.values():
@@ -78,7 +93,7 @@ def main():
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
         f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
-    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {len(moved)} files moved to the end'
+    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {faces} faces shrink fast, {len(moved)} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 
 
