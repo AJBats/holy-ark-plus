@@ -53,6 +53,7 @@ FUN_06010250:
     mov.l r0, @(12, r6)
     mov.l r1, @(28, r6)
     mov.l r2, @(44, r6)
+.L_placed_points:
     tst r9, r9
     bt/s .L_06010384
     add #0x20, r6

@@ -240,7 +240,10 @@ pieces_group:
 
 /* Draws the pieces. r4: how far around its place a piece reaches. light must be this picture's.
    r8 a piece's place, r9 the next group, r10 pieces left in this one, r11 pieces after it, r12 light + LIGHT_END,
-   r13 the distance's square, r14 the model. On the stack: the place in 65536ths, r4. */
+   r13 the distance's square, r14 the model. On the stack: the place in 65536ths and as seen (main's placed_seen), the
+   turn, r4. */
+    .set TURN, 24
+    .set REACH, 28
 pieces_draw:
     mov.l r8, @-r15
     mov.l r9, @-r15
@@ -252,7 +255,10 @@ pieces_draw:
     sts.l pr, @-r15
     mov.l .L_light_end, r12
     mov.l r4, @-r15
-    add #-0xC, r15
+    add #-REACH, r15
+    mov.l .L_main_placed_begin, r0
+    jsr @r0
+    nop
 
     /* the box this picture looks at, unless it takes the whole map */
     mov.l .L_main_VAR_0602190C, r1
@@ -418,16 +424,28 @@ pieces_draw:
     /* does all of it look away from the eye? */
     mov.l @(PLANES, r12), r7
     tst r7, r7
-    bt .L_piece_towards
+    bt/s .L_piece_towards
+    mov #0x0, r2
     mov r11, r1
     add r10, r1
     add r1, r1
     mov r7, r2
     sub r1, r2
-    mov.w @r2, r2
-    mov #0x3, r1
-    tst r2, r2
+    mov.w @r2, r4
+    extu.w r4, r2
+    shll2 r2
+    shll2 r2
+    shlr16 r2                           /* the turn's number, from 1; 0: none of the eight */
+    shll2 r4
+    shll2 r4
+    extu.w r4, r4
+    shlr2 r4
+    shlr2 r4
+    tst r4, r4
     bt/s .L_piece_towards
+    mov #0x3, r1
+    mov.l r2, @(TURN, r15)
+    mov r4, r2
     and r2, r1
     sub r1, r2
     add r2, r2
@@ -451,13 +469,15 @@ pieces_draw:
     add #-0x1, r1
     sts macl, r4
     cmp/pl r4
-    bf .L_piece_towards
+    bf .L_piece_turned
     cmp/pz r1
     bt .L_plane
 .L_piece_away:
     bra .L_piece_done
     nop
 .L_piece_towards:
+    mov.l r2, @(TURN, r15)
+.L_piece_turned:
     shll16 r6
     mov.l r6, @r15
     shll16 r0
@@ -465,9 +485,9 @@ pieces_draw:
     shll16 r5
     mov.l r5, @(8, r15)
     mov r15, r4
-    mov.l .L_main_FUN_060085AC, r0
+    mov.l .L_main_placed_seen, r0
     jsr @r0
-    mov.l @(12, r15), r5
+    mov.l @(REACH, r15), r5
     cmp/pz r0
     bf .L_piece_done
     /* the model of its brightness */
@@ -484,6 +504,17 @@ pieces_draw:
     mov.l @r2, r14
     tst r14, r14
     bt .L_piece_done
+    mov.l @(TURN, r15), r6
+    tst r6, r6
+    bt/s .L_other_turn
+    add #-0x1, r6
+    mov r14, r4
+    mov.l .L_main_placed_hand, r0
+    jsr @r0
+    mov r15, r5
+    bra .L_piece_done
+    nop
+.L_other_turn:
     /* its matrix: the view's, moved, turned about z, y and x, sized */
     mov.l .L_main_FUN_06004190, r0
     jsr @r0
@@ -551,7 +582,7 @@ pieces_draw:
     bra .L_draw_group
     nop
 .L_drawn:
-    add #0x10, r15
+    add #REACH+4, r15
     lds.l @r15+, pr
     mov.l @r15+, r14
     mov.l @r15+, r13
@@ -576,8 +607,12 @@ pieces_draw:
     .4byte VAR_06046D10
 .L_VAR_060469E8:
     .4byte VAR_060469E8
-.L_main_FUN_060085AC:
-    .4byte main_FUN_060085AC
+.L_main_placed_begin:
+    .4byte main_placed_begin
+.L_main_placed_seen:
+    .4byte main_placed_seen
+.L_main_placed_hand:
+    .4byte main_placed_hand
 .L_main_FUN_06004190:
     .4byte main_FUN_06004190
 .L_main_FUN_06005380:

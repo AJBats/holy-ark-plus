@@ -9,7 +9,9 @@ table(section) gives the map's model section with this behind it, and its first 
     a word for each piece, in order, ending at PLANES (which is a multiple of 8)
     PLANES: planes, 8 bytes each: the normal (three words, 16384 is 1) and how far the plane is from the piece's place
 
-A piece's word is 0 if it can't be left out this way; else 4 * (its first plane's number) + (how many) - 1. With v from
+The low 12 bits of a piece's word are 0 if it can't be left out this way; else 4 * (its first plane's number) + (how
+many) - 1. The high 4 bits are 0, or 1 to 8 for a piece that is only turned about y, by 0 to 7 eighths, and has the plain
+size: src/main/asm/placed.s has a short way for those. With v from
 the eye to the piece's place, a plane looks away when normal * v + distance > 0; a piece is left out when all do. The
 second CPU's own test (06010468) decides by the sign of the same product, so nothing seen goes. SLACK covers the
 rounding: the game takes v in whole units.
@@ -78,6 +80,18 @@ def planes(section, piece):
     return tuple(sorted((*k, d) for k, d in found.items()))
 
 
+def eighth(section, piece):
+    """1 to 8 for a piece turned by 0 to 7 eighths about y alone, at the plain size, its models aligned; else 0."""
+    q = struct.unpack_from('>8I3h3H3i', section, PIECES + PIECE * piece)
+    if q[11] or q[13] or q[12] % 8192 or q[14:17] != (65536,) * 3:
+        return 0
+    for model in {m & 0x7FFFFFFF for m in q[:8]} - {0}:
+        points, _, polygons, _, attributes = struct.unpack_from('>5I', section, model - MODELS)
+        if (model | points | polygons) % 4 or attributes % 2:
+            return 0
+    return 1 + q[12] // 8192
+
+
 def table(section, name):
     """The section with its table, and how many pieces have planes."""
     first, _, count = struct.unpack_from('>IIH', section)
@@ -86,16 +100,18 @@ def table(section, name):
     if name[:4] not in LEFT_ALONE:
         for i in range(count):
             try:
-                own = planes(section, i)
+                own, turn = planes(section, i), eighth(section, i)
             except (struct.error, IndexError):  # M521 places something that isn't a model
+                own, turn = (), 0
+            if len(listed) + len(own) > 1024:
                 own = ()
             if own and own not in numbers:
                 numbers[own] = 4 * len(listed) + len(own) - 1
                 listed += own
-            words.append(numbers.get(own, 0) if own else 0)
+            words.append(turn << 12 | (numbers[own] if own else 0))
     at = (base + 8 + 2 * len(words) + 7) & ~7
-    with_planes = sum(w != 0 for w in words)
-    if not with_planes or MODELS + at + 8 * len(listed) > LIMIT or max(words) > 0x7FFF:
+    with_planes = sum(w % 4096 != 0 for w in words)
+    if not any(words) or MODELS + at + 8 * len(listed) > LIMIT:
         at, words, listed, with_planes = 0, [], [], 0
     out = bytearray(section.ljust(base, b'\0'))
     struct.pack_into('>I', out, 0, MODELS + base)

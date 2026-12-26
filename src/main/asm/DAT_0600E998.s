@@ -17,6 +17,6 @@ DAT_0600E998:
     .4byte FUN_0600E9DC
     .4byte FUN_0600EA5E
     .4byte FUN_0600EC24
-    .4byte DAT_0600E9D8
+    .4byte placed_job
 DAT_0600E9D8:
     .byte 0x00, 0x0B, 0x74, 0xFC
