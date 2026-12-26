@@ -1,4 +1,4 @@
-/* The x01 program, its files in order. */
+/* The x01 program, its files in order. Nothing calls FUN_06045DB8 and FUN_06045EBC: left out, they make room for pieces.s. */
     .include "src/slots.s"
     .include "src/x01/ram.s"
     .text
@@ -10,14 +10,12 @@
     .include "src/x01/asm/FUN_0603DB88.s"
     .include "src/x01/asm/FUN_0603DBB0.s"
     .include "src/x01/asm/FUN_0603DBDC.s"
-    .include "src/x01/asm/FUN_0603DC58.s"
-    .include "src/x01/asm/FUN_0603DCDC.s"
     .include "src/x01/asm/FUN_0603DD88.s"
     .include "src/x01/asm/FUN_0603DD94.s"
     .include "src/x01/asm/FUN_0603DDE8.s"
     .include "src/x01/asm/FUN_0603DF70.s"
     .include "src/x01/asm/FUN_0603E118.s"
-    .include "src/x01/asm/FUN_0603E1F8.s"
+    .include "src/x01/asm/pieces.s"
     .include "src/x01/asm/FUN_0603E2DC.s"
     .include "src/x01/asm/FUN_0603E324.s"
     .include "src/x01/asm/FUN_0603E33C.s"
@@ -209,9 +207,7 @@
     .include "src/x01/asm/FUN_06045B9C.s"
     .include "src/x01/asm/FUN_06045CC8.s"
     .include "src/x01/asm/FUN_06045D28.s"
-    .include "src/x01/asm/FUN_06045DB8.s"
     .include "src/x01/asm/FUN_06045E38.s"
-    .include "src/x01/asm/FUN_06045EBC.s"
     .include "src/x01/asm/FUN_06045F34.s"
     .include "src/x01/asm/FUN_06045F58.s"
     .include "src/x01/asm/FUN_06045F80.s"

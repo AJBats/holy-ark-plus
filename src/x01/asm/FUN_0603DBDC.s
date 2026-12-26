@@ -33,12 +33,15 @@ FUN_0603DBDC:
     add #0x8, r3
     mov.w r1, @r2
     mov.l .L_VAR_06046A30_0603DC54, r1
-    rts
+    mov.l .L_pieces_group, r0
+    jmp @r0
     mov.l r3, @r1
 .L_wpool_0603DC20:
     .2byte 0x00F0
     .2byte 0x0000
     .balign 4
+.L_pieces_group:
+    .4byte pieces_group
 .L_VAR_06046D00_0603DC24:
     .4byte VAR_06046D00
 .L_pool_0603DC28:

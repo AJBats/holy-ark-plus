@@ -25,7 +25,7 @@ def run(cmd):
 
 
 def labels(elf, tools):
-    out = subprocess.run([tools + 'nm', '-g', elf], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([tools + 'nm', elf], capture_output=True, text=True, check=True).stdout
     return {x.split()[2]: int(x.split()[0], 16) for x in out.splitlines() if len(x.split()) == 3}
 
 
@@ -62,7 +62,11 @@ def build(p, a, extra=()):
         code, text = run(cmd)
         if code or 'arning' in text:
             return f'{p.name}: {text[:1500]}'
-    size = labels(stem + '.elf', a.tools)['program_end'] - p.base
+    names = labels(stem + '.elf', a.tools)
+    size = names['program_end'] - p.base
+    ram = names.get(p.name + '_ram')
+    if ram and p.base < ram < p.base + size:
+        return f'{p.name}: {p.base + size - ram} bytes too long, it runs into its variables'
     with open(stem + '.bin', 'rb') as f:
         data = f.read()[:size]
     if not data or len(data) != size:

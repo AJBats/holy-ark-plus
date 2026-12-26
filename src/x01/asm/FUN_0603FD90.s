@@ -123,6 +123,9 @@ FUN_0603FD90:
     bra .L_06040086
     nop
 .L_0603FE80:
+    mov.l .L_light_setup, r1
+    jsr @r1
+    nop
     mov.l .L_VAR_06046DE0_0603FF68, r9
     mov.l .L_VAR_06046D10_0603FF6C, r13
     mov.l .L_VAR_060469E8_0603FF70, r12
@@ -262,7 +265,7 @@ FUN_0603FD90:
 .L_main_FUN_060085AC_0603FF7C:
     .4byte main_FUN_060085AC
 .L_FUN_0603DCDC_0603FF80:
-    .4byte FUN_0603DCDC
+    .4byte light_at
 .L_0603FF84:
     bt/s .L_0603FFC0
     mov r10, r1
@@ -306,95 +309,9 @@ FUN_0603FD90:
     bra .L_0603FE8A
     nop
 .L_0603FFD0:
-    mov.l .L_VAR_060469EE_060400B0, r1
-    mov.w @r1, r10
-    mov.l .L_pool_060400A8, r8
-    tst r10, r10
-    bt .L_0604007A
-    mov.l .L_VAR_06046D10_060400B4, r14
-    mov.l .L_VAR_060469E8_060400B8, r13
-    mov.l .L_pool_060400BC, r11
-    mov.l .L_pool_060400C0, r12
-    mov.l .L_pool_060400C4, r9
-.L_0603FFE4:
-    mov.l .L_main_VAR_0602190C_060400C8, r1
-    mov.b @r1, r1
-    tst r1, r1
-    bf .L_06040014
-    mov.w @r9, r3
-    mov.w @r14, r1
-    cmp/ge r1, r3
-    bf/s .L_0604006A
-    mov r10, r1
-    mov.w @r11, r2
-    mov.l .L_VAR_06046D14_060400CC, r0
-    mov.w @r0, r1
-    cmp/ge r1, r2
-    bf/s .L_0604006A
-    mov r10, r1
-    mov.w @r13, r1
-    cmp/gt r1, r3
-    bt/s .L_0604006A
-    mov r10, r1
-    mov.l .L_VAR_060469EC_060400D0, r0
-    mov.w @r0, r1
-    cmp/gt r1, r2
-    bt/s .L_0604006A
-    mov r10, r1
-.L_06040014:
-    mov.l @r8, r1
-    cmp/pz r1
-    bf .L_06040068
-    mov.w @r9, r1
-    shll16 r1
-    mov.l r1, @r15
-    mov.w @r12, r1
-    mov r15, r4
-    shll16 r1
-    mov.l r1, @(4, r15)
-    mov.w @r11, r1
-    mov.l .L_main_FUN_060085AC_060400D4, r0
-    mov.l @(24, r15), r5
-    shll16 r1
-    jsr @r0
-    mov.l r1, @(8, r15)
-    cmp/eq #-0x2, r0
-    bt/s .L_06040068
-    mov r0, r1
-    cmp/eq #-0x1, r0
-    bt/s .L_0604006A
-    mov r10, r1
-    mov.l @(8, r15), r6
-    mov.l @(4, r15), r5
-    mov.l .L_FUN_0603DCDC_060400D8, r0
-    jsr @r0
-    mov.l @r15, r4
-    mov r0, r1
-    exts.w r1, r3
-    mov r3, r0
-    cmp/eq #-0x1, r0
-    bt/s .L_0604006A
-    mov r10, r1
-    mov r8, r7
-    add #0x26, r7
-    mov r8, r6
-    add #0x2C, r6
-    shll2 r0
-    mov.l @(r0, r8), r4
-    mov.l .L_FUN_0603E1F8_060400DC, r1
+    mov.l .L_pieces_draw, r1
     jsr @r1
-    mov r15, r5
-.L_06040068:
-    mov r10, r1
-.L_0604006A:
-    add #-0x1, r1
-    exts.w r1, r10
-    add #0x38, r11
-    add #0x38, r12
-    add #0x38, r9
-    tst r10, r10
-    bf/s .L_0603FFE4
-    add #0x38, r8
+    mov.l @(24, r15), r4
 .L_0604007A:
     mov.l .L_FUN_06044850_060400E0, r1
     jsr @r1
@@ -427,30 +344,10 @@ FUN_0603FD90:
     .4byte 0x0023400C
 .L_FUN_0603E2DC_060400AC:
     .4byte FUN_0603E2DC
-.L_VAR_060469EE_060400B0:
-    .4byte VAR_060469EE
-.L_VAR_06046D10_060400B4:
-    .4byte VAR_06046D10
-.L_VAR_060469E8_060400B8:
-    .4byte VAR_060469E8
-.L_pool_060400BC:
-    .4byte 0x00234030
-.L_pool_060400C0:
-    .4byte 0x0023402E
-.L_pool_060400C4:
-    .4byte 0x0023402C
-.L_main_VAR_0602190C_060400C8:
-    .4byte main_VAR_0602190C
-.L_VAR_06046D14_060400CC:
-    .4byte VAR_06046D14
-.L_VAR_060469EC_060400D0:
-    .4byte VAR_060469EC
-.L_main_FUN_060085AC_060400D4:
-    .4byte main_FUN_060085AC
-.L_FUN_0603DCDC_060400D8:
-    .4byte FUN_0603DCDC
-.L_FUN_0603E1F8_060400DC:
-    .4byte FUN_0603E1F8
+.L_light_setup:
+    .4byte light_setup
+.L_pieces_draw:
+    .4byte pieces_draw
 .L_FUN_06044850_060400E0:
     .4byte FUN_06044850
 .L_FUN_0603DB28_060400E4:

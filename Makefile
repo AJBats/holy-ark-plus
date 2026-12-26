@@ -1,6 +1,7 @@
 # make            the disc: build/disc/game.cue
-# make original   the game's own disc again, from src/: build/disc_original/game.cue
-# make check      every program built from src/ against the game's own, byte for byte (only holds while nothing is changed)
+# make original   the same with the game's own models: build/disc_original/game.cue
+# make check      every program built from src/ against the game's own, byte for byte. Both give the game's own only at
+#                 the git tag `original`; since then src/ has changes, and check lists the programs that have them
 # make moved      a test disc with the code of every program in another order: build/disc_moved/game.cue
 # make usage      what the project uses of its 5 GB
 PY  := .venv/Scripts/python.exe

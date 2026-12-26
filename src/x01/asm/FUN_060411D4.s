@@ -97,15 +97,17 @@ FUN_060411D4:
 .L_0604128C:
     jsr @r1
     nop
+    mov.l .L_regroup, r0
+    jmp @r0
     lds.l @r15+, pr
-    rts
-    nop
 .L_wpool_06041296:
     .2byte 0x00E8
 .L_wpool_06041298:
     .2byte 0x008A
     .2byte 0x0000
     .balign 4
+.L_regroup:
+    .4byte pieces_group
 .L_VAR_06046D70_0604129C:
     .4byte VAR_06046D70
 .L_FUN_06040BBC_060412A0:
