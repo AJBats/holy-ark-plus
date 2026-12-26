@@ -38,3 +38,11 @@ the source is worked on by hand from here on, so don't run it over `src/`.
 `tools/byte_march.py` shares no code with it and checks the result: every byte belongs to one block, and what it is.
 `make check` compares all 229 with the disc. `make moved` puts nearly every file of every program somewhere else, at the
 same size: an address that is still a number then leads to the wrong place.
+
+
+**Marked addresses.** The DMA table that carries a picture's commands to VDP1 marks its last entry in the top bit. `FUN_06013CB4`
+writes that entry as `DAT_06013DC2 + 0x80000000`. As the plain number 0x86013DC2 it kept pointing at the old place, so code
+moved in front of it left the list without an end, and the game hung before the title. No other address with a mark
+in its top bits is left as a number in any program.
+The reordered game has been played into Enrich (map 111): the same picture to the pixel as the original disc. A tool that
+hooks an address inside a program has to look it up in the .elf of the build it runs.

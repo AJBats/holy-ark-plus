@@ -146,6 +146,7 @@ FUN_06013CB4:
     .2byte 0x0400
 .L_wpool_06013DC0:
     .2byte 0x0080
+DAT_06013DC2:                               /* a VDP1 command that ends the list */
     .2byte 0x8000
     .balign 4
 .L_DAT_0601F4F4_06013DC4:
@@ -161,7 +162,7 @@ FUN_06013CB4:
 .L_pool_06013DD8:
     .4byte 0x060FFF2C
 .L_pool_06013DDC:
-    .4byte 0x86013DC2
+    .4byte DAT_06013DC2 + 0x80000000        /* the top bit marks the last entry of the DMA's table */
 .L_DAT_0601F4FC_06013DE0:
     .4byte DAT_0601F4FC
 .L_pool_06013DE4:
