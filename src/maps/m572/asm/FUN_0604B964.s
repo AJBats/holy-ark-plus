@@ -1,0 +1,326 @@
+/* FUN_0604B964: the disc's 0604B964-0604BBCF */
+    .global FUN_0604B964
+FUN_0604B964:
+    mov.l r8, @-r15
+    mov.l r9, @-r15
+    mov.l r10, @-r15
+    mov.l r11, @-r15
+    mov.l r12, @-r15
+    mov.l r13, @-r15
+    mov.l r14, @-r15
+    sts.l pr, @-r15
+    add #-0x4C, r15
+    exts.w r4, r4
+    mov.l r4, @(60, r15)
+    mov.l .L_main_VAR_06021710_0604BB64, r8
+    mov.l @r8, r2
+    mov.w .L_wpool_0604BB54, r0
+    mov.l @(r0, r2), r1
+    mov.w .L_wpool_0604BB56, r12
+    mov.l r1, @(36, r15)
+    mov r2, r0
+    mov.l @(r0, r12), r1
+    mov.w .L_wpool_0604BB58, r14
+    mov.l r1, @(40, r15)
+    mov.l @(r0, r14), r1
+    mov.l .L_main_VAR_060218E0_0604BB68, r13
+    mov.l r1, @(44, r15)
+    mov.l @r13, r2
+    mov.w .L_wpool_0604BB54, r0
+    mov.l @(r0, r2), r1
+    mov.l r1, @(48, r15)
+    mov r2, r0
+    mov.l @(r0, r12), r1
+    mov.l r1, @(52, r15)
+    mov.l @(r0, r14), r1
+    mov.l r1, @(56, r15)
+    mov.l .L_FUN_0604AFA0_0604BB6C, r1
+    jsr @r1
+    mov #0x0, r10
+    mov.l .L_x03_slot_27_0604BB70, r13
+    mov.l @r13, r0
+    mov #0x44, r13
+    add r15, r13
+    mov.l r0, @r13
+    mov #0x44, r13
+    add r15, r13
+    mov.l @r13, r13
+    mov.l .L_pool_0604BB74, r4
+    jsr @r13
+    nop
+    mov.l .L_main_VAR_060218E0_0604BB68, r0
+    mov.l @r0, r3
+    mov.l @r8, r7
+    mov.w .L_wpool_0604BB54, r0
+    mov.l @(r0, r3), r1
+    mov.l @(r0, r7), r2
+    sub r2, r1
+    mov.l r1, @(24, r15)
+    mov r3, r0
+    mov.l @(r0, r12), r1
+    mov r7, r0
+    mov.l @(r0, r12), r2
+    mov.l .L_main_FUN_06006074_0604BB78, r9
+    sub r2, r1
+    mov.l r1, @(28, r15)
+    mov r3, r0
+    mov.l @(r0, r14), r1
+    mov.l .L_pool_0604BB7C, r8
+    mov r7, r0
+    mov.l @(r0, r14), r2
+    mov r8, r5
+    mov.l @(24, r15), r4
+    sub r2, r1
+    jsr @r9
+    mov.l r1, @(32, r15)
+    mov r0, r1
+    mov.l r1, @r15
+    mov.l @(28, r15), r4
+    jsr @r9
+    mov r8, r5
+    mov r0, r2
+    mov.l .L_pool_0604BB80, r1
+    add r2, r1
+    mov.l r1, @(4, r15)
+    mov.l @(32, r15), r4
+    jsr @r9
+    mov r8, r5
+    mov r0, r1
+    mov.l r1, @(8, r15)
+    mov.l .L_x04_slot_40_0604BB84, r11
+    swap.w r1, r7
+    exts.w r7, r7
+    shll16 r7
+    mov.l @(4, r15), r6
+    mov #0x0, r4
+    mov.w @r15, r5
+    swap.w r6, r6
+    exts.w r6, r6
+    shll16 r6
+    mov.l r10, @-r15
+    mov.l @r11, r13
+    jsr @r13
+    shll16 r5
+    mov #0x4, r0
+    mov.l @(12, r15), r7
+    add r15, r0
+    mov.l @(8, r15), r6
+    mov #0x8, r4
+    mov.w @r0, r5
+    swap.w r7, r7
+    exts.w r7, r7
+    shll16 r7
+    swap.w r6, r6
+    exts.w r6, r6
+    shll16 r6
+    mov.l r10, @-r15
+    mov.l @r11, r13
+    jsr @r13
+    shll16 r5
+    mov.l .L_x03_slot_25_0604BB88, r1
+    mov #0x48, r0
+    add r15, r0
+    mov #0x48, r13
+    mov.l @r1, r1
+    add r15, r13
+    mov.l r1, @r0
+    mov.l @r13, r13
+    jsr @r13
+    mov #0x0, r4
+    mov.l .L_x04_slot_1_0604BB8C, r0
+    mov.l @r0, r13
+    mov #0x50, r0
+    mov.l r13, @(r0, r15)
+    mov #0x50, r0
+    mov.l @(r0, r15), r0
+    jsr @r0
+    mov #0xC, r4
+    mov.l .L_x03_slot_27_0604BB70, r13
+    mov.l @r13, r0
+    mov #0x48, r13
+    add r15, r13
+    mov.l r0, @r13
+    mov #0x48, r13
+    add r15, r13
+    mov.l @r13, r13
+    mov.w .L_wpool_0604BB5A, r4
+    jsr @r13
+    nop
+    mov.w .L_wpool_0604BB5C, r8
+    mov.l @(32, r15), r4
+    jsr @r9
+    mov r8, r5
+    mov r0, r1
+    mov.l r1, @(20, r15)
+    mov.l @(36, r15), r4
+    jsr @r9
+    mov r8, r5
+    mov r0, r1
+    mov.l r1, @(24, r15)
+    mov.l @(40, r15), r4
+    jsr @r9
+    mov r8, r5
+    mov r0, r1
+    mov.l r1, @(28, r15)
+    swap.w r1, r7
+    exts.w r7, r7
+    shll16 r7
+    mov #0x4C, r0
+    mov #0x0, r4
+    mov.l @(24, r15), r6
+    mov #0x4C, r13
+    mov.l @(20, r15), r5
+    swap.w r6, r6
+    exts.w r6, r6
+    shll16 r6
+    swap.w r5, r5
+    exts.w r5, r5
+    mov.l r10, @-r15
+    add r15, r0
+    mov.l @r11, r11
+    add r15, r13
+    mov.l r11, @r0
+    mov.l @r13, r13
+    jsr @r13
+    shll16 r5
+    mov.l .L_x04_slot_39_0604BB90, r2
+    mov.l .L_main_VAR_060218E0_0604BB68, r0
+    mov.l @r0, r1
+    mov #0x50, r13
+    mov r1, r0
+    mov.w @(r0, r14), r7
+    mov #0x8, r4
+    mov.w @(r0, r12), r6
+    shll16 r7
+    mov.w .L_wpool_0604BB54, r0
+    mov.w @(r0, r1), r5
+    shll16 r6
+    mov #0x1, r1
+    mov.l r1, @-r15
+    add r15, r13
+    mov #0x50, r0
+    mov.l @r2, r2
+    add r15, r0
+    mov.l r2, @r13
+    mov.l @r0, r0
+    jsr @r0
+    shll16 r5
+    mov.l .L_main_VAR_060218E0_0604BB68, r13
+    mov.w .L_wpool_0604BB5E, r3
+    mov.w .L_wpool_0604BB60, r1
+    mov.l @r13, r2
+    mov.w .L_wpool_0604BB62, r4
+    mov r2, r0
+    mov.l r1, @(r0, r3)
+    mov.l .L_x04_slot_47_0604BB94, r1
+    mov #0x50, r13
+    add r15, r13
+    mov #0x50, r0
+    mov.l @r1, r1
+    add r15, r0
+    mov.l r1, @r13
+    mov.l @r0, r0
+    jsr @r0
+    mov #0x0, r5
+    mov.l .L_x04_slot_1_0604BB8C, r13
+    mov.l @r13, r0
+    mov #0x50, r13
+    add r15, r13
+    mov.l r0, @r13
+    mov #0x50, r13
+    add r15, r13
+    mov.l @r13, r13
+    jsr @r13
+    mov #0x1E, r4
+    mov #0x0, r8
+    add #0x10, r15
+    mov.l .L_main_VAR_060214C0_0604BB98, r9
+.L_0604BB38:
+    mov.l @r9, r1
+    mov.l .L_pool_0604BB9C, r2
+    add r2, r1
+    mov.l r1, @r9
+    mov.l .L_x04_slot_1_0604BB8C, r1
+    mov.l @r1, r0
+    jsr @r0
+    mov #0x1, r4
+    mov r8, r1
+    add #0x1, r1
+    exts.w r1, r8
+    mov #0xF, r1
+    bra .L_0604BBA0
+    cmp/gt r1, r8
+.L_wpool_0604BB54:
+    .2byte 0x0094
+.L_wpool_0604BB56:
+    .2byte 0x0098
+.L_wpool_0604BB58:
+    .2byte 0x009C
+.L_wpool_0604BB5A:
+    .2byte 0x2000
+.L_wpool_0604BB5C:
+    .2byte 0x6666
+.L_wpool_0604BB5E:
+    .2byte 0x00EC
+.L_wpool_0604BB60:
+    .2byte 0x1A00
+.L_wpool_0604BB62:
+    .2byte 0xF4A0
+    .balign 4
+.L_main_VAR_06021710_0604BB64:
+    .4byte main_VAR_06021710
+.L_main_VAR_060218E0_0604BB68:
+    .4byte main_VAR_060218E0
+.L_FUN_0604AFA0_0604BB6C:
+    .4byte FUN_0604AFA0
+.L_x03_slot_27_0604BB70:
+    .4byte x03_slot_27
+.L_pool_0604BB74:
+    .4byte 0x00008000
+.L_main_FUN_06006074_0604BB78:
+    .4byte main_FUN_06006074
+.L_pool_0604BB7C:
+    .4byte 0x00013333
+.L_pool_0604BB80:
+    .4byte 0xFFE80000
+.L_x04_slot_40_0604BB84:
+    .4byte x04_slot_40
+.L_x03_slot_25_0604BB88:
+    .4byte x03_slot_25
+.L_x04_slot_1_0604BB8C:
+    .4byte x04_slot_1
+.L_x04_slot_39_0604BB90:
+    .4byte x04_slot_39
+.L_x04_slot_47_0604BB94:
+    .4byte x04_slot_47
+.L_main_VAR_060214C0_0604BB98:
+    .4byte main_VAR_060214C0
+.L_pool_0604BB9C:
+    .4byte 0x0000C000
+.L_0604BBA0:
+    bf .L_0604BB38
+    mov.w .L_wpool_0604BBC4, r4
+    mov.l .L_main_FUN_06015A90_0604BBC8, r1
+    jsr @r1
+    nop
+    mov.l @(60, r15), r0
+    mov.l .L_main_VAR_060214D0_0604BBCC, r1
+    mov.l r0, @(8, r1)
+    add #0x4C, r15
+    lds.l @r15+, pr
+    mov.l @r15+, r14
+    mov.l @r15+, r13
+    mov.l @r15+, r12
+    mov.l @r15+, r11
+    mov.l @r15+, r10
+    mov.l @r15+, r9
+    rts
+    mov.l @r15+, r8
+.L_wpool_0604BBC4:
+    .2byte 0x00B1
+    .2byte 0x0000
+    .balign 4
+.L_main_FUN_06015A90_0604BBC8:
+    .4byte main_FUN_06015A90
+.L_main_VAR_060214D0_0604BBCC:
+    .4byte main_VAR_060214D0

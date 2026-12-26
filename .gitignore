@@ -1,0 +1,7 @@
+# The game's own files and what is built from them stay out of git
+extracted/
+build/
+.venv/
+__pycache__/
+*.mcs
+*.mc0

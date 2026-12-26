@@ -1,0 +1,40 @@
+# The game's programs
+
+Shining the Holy Ark (USA), MK-81306 V1.003. The disc has 229 SH-2 programs. `tools/programs.py` lists them.
+
+| Program | File | Runs at | What it is |
+|---|---|---|---|
+| main | 1ST.BIN | 06004000-0601F938 | always in memory: the start, Sega's libraries, loading, what the others call |
+| x03 | X03.BIN | 0602C000 | loaded once |
+| x01 | X01.BIN | 0603D800 | |
+| maps, 102 of them | Mnnn.MDX, its third section | 0604A000 | what happens in one map |
+| dungeons | X6*.BIN | 0604E000 | |
+| effects | EFCnnn.CPX | 06052000 | a spell's or an attack's picture show |
+| x08, x08bg, x08mini | X08*.BIN | 06052000 | |
+| x06 | X06.BIN | 06058000 | |
+| x02 | X02.BIN | 06065000 | |
+| x16 | X16.BIN | 06069000 | |
+| x78, x79 | X78.BIN, X79.BIN | 06094000, 060A0000 | |
+| x04 | X04.BIN | 060BA000 | |
+| x05 | X05.BIN | 060CC000 | |
+
+X07.BIN and X09.BIN are data. M105E, M513A and M513B are no maps. m821 and m911 are the makers' own test maps, linked
+to an older main program: some of what they call isn't there any more.
+
+## How they know each other
+
+- Everyone calls and reads main by address: `main_<label>` in the source. The linker has the address from main's build.
+- The others are entered through the table of addresses at their start: `<program>_slot_<n>`, src/slots.s. The table
+  stays at its place and in its order; what it leads to can move.
+- Main can't get longer: its variables start 8 bytes behind it (0601F940) and go up to x03. 111 of its functions are
+  reached by nothing the tracer knows of; one of those has to go before anything is added.
+- An overlay's variables stand behind it, named in its `ram.s` and counted from `<program>_ram`.
+
+## How the source was made
+
+`tools/make_source.py` follows the code from each program's start and tables and writes one file a function. It ran once;
+the source is worked on by hand from here on, so don't run it over `src/`.
+
+`tools/byte_march.py` shares no code with it and checks the result: every byte belongs to one block, and what it is.
+`make check` compares all 229 with the disc. `make moved` puts nearly every file of every program somewhere else, at the
+same size: an address that is still a number then leads to the wrong place.

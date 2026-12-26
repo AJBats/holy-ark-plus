@@ -1,0 +1,4 @@
+/* DAT_0604B380: the disc's 0604B380-0604B387, data */
+    .global DAT_0604B380
+DAT_0604B380:
+    .byte 0x00, 0x0A, 0x00, 0x7E, 0x00, 0x7F, 0xFF, 0xFF

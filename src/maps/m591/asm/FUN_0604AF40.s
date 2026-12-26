@@ -1,0 +1,24 @@
+/* FUN_0604AF40: the disc's 0604AF40-0604AF67 */
+    .global FUN_0604AF40
+FUN_0604AF40:
+    sts.l pr, @-r15
+    mov #0x0, r1
+    mov.l r1, @-r15
+    mov.l .L_pool_0604AF60, r1
+    mov.l r1, @-r15
+    mov.l .L_FUN_0604BF34_0604AF64, r1
+    mov #0x0, r7
+    mov #0x0, r6
+    mov #0x8, r5
+    jsr @r1
+    mov #0x0, r4
+    add #0x8, r15
+    lds.l @r15+, pr
+    rts
+    nop
+    .2byte 0x0000
+    .balign 4
+.L_pool_0604AF60:
+    .4byte 0x00250000
+.L_FUN_0604BF34_0604AF64:
+    .4byte FUN_0604BF34

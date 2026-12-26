@@ -1,0 +1,108 @@
+/* FUN_060553E8: the disc's 060553E8-060554A7
+ * Nothing in the program leads here. */
+    .global FUN_060553E8
+FUN_060553E8:
+    mov.l r14, @-r15
+    mov.l .L_pool_060554A4, r1
+    mov.l @r1, r1
+    tst r1, r1
+    bf/s .L_060553F8
+    mov r15, r14
+    bra .L_0605549C
+    mov #0x2, r0
+.L_060553F8:
+    mov.l @r1, r1
+    mov.w .L_wpool_060554A2, r0
+    mov r1, r4
+    mov r1, r6
+    add #0x38, r6
+    mov r6, r5
+    mov.l @(r0, r1), r3
+    add #0x54, r5
+    mov.l @r5, r2
+    mov #0x7, r1
+    cmp/hi r1, r2
+    bf/s .L_0605549A
+    add #0x4, r4
+    mov r6, r1
+    mov.l @(4, r3), r7
+    add #0x70, r1
+    mov.l r7, @(20, r6)
+    mov.l @r1, r1
+    cmp/hi r1, r7
+    bt/s .L_0605549C
+    mov #0x3, r0
+    mov.l @r5, r1
+    cmp/hs r7, r1
+    bf/s .L_0605549C
+    mov #0x1, r0
+    mov.l @(60, r3), r2
+    movt r1
+    cmp/hi r1, r2
+    bf/s .L_06055456
+    mov r3, r1
+    add #0x48, r1
+    mov.l @r1, r0
+    cmp/eq #-0x1, r0
+    bf/s .L_06055456
+    mov r3, r1
+    add #0x58, r1
+    mov.l @r1, r0
+    cmp/eq #-0x1, r0
+    bt/s .L_06055456
+    mov r3, r1
+    add #0x44, r1
+    mov.l @r1, r1
+    mov r7, r2
+    add r1, r2
+    mov r3, r1
+    bra .L_0605545A
+    add #0x54, r1
+.L_06055456:
+    mov.l @(20, r6), r2
+    add #0x44, r1
+.L_0605545A:
+    mov.l @r1, r1
+    add r1, r2
+    mov r6, r1
+    add #0x54, r1
+    mov.l @r1, r7
+    cmp/hs r2, r7
+    bf/s .L_0605549C
+    mov #0x1, r0
+    mov.l @(60, r3), r1
+    mov r3, r2
+    add #-0x1, r1
+    shll2 r1
+    shll2 r1
+    add r1, r2
+    mov r2, r1
+    mov.l @(4, r3), r3
+    add #0x40, r1
+    mov.l @r1, r1
+    add #0x44, r2
+    add r1, r3
+    mov.l @r2, r1
+    add r1, r3
+    mov.l @(8, r4), r1
+    cmp/hi r3, r1
+    bf/s .L_06055492
+    cmp/hs r1, r7
+    mov r3, r1
+    cmp/hs r1, r7
+.L_06055492:
+    bf/s .L_0605549C
+    mov #0x1, r0
+    bra .L_0605549C
+    mov #0x0, r0
+.L_0605549A:
+    mov #0x1, r0
+.L_0605549C:
+    mov r14, r15
+    rts
+    mov.l @r15+, r14
+.L_wpool_060554A2:
+    .2byte 0x0180
+    .balign 4
+.L_pool_060554A4:
+    .4byte 0x060CAE74

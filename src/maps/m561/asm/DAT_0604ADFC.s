@@ -1,0 +1,4 @@
+/* DAT_0604ADFC: the disc's 0604ADFC-0604AE03, data */
+    .global DAT_0604ADFC
+DAT_0604ADFC:
+    .byte 0x00, 0x38, 0x00, 0x37, 0xFF, 0xFF, 0x00, 0x00

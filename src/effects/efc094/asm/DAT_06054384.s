@@ -1,0 +1,41 @@
+/* DAT_06054384: the disc's 06054384-06056A7F, data */
+    .global DAT_06054384
+    .balign 4
+DAT_06054384:
+    .4byte DAT_060542C4
+    .4byte DAT_060542DC
+    .4byte DAT_060542E4
+    .4byte DAT_060542F0
+    .4byte DAT_060542F8
+    .4byte DAT_06054300
+    .4byte DAT_06054308
+    .4byte DAT_06054310
+    .4byte DAT_06054318
+    .4byte DAT_06054320
+    .4byte DAT_06054328
+    .4byte DAT_0605433C
+    .4byte .L_06054348
+    .4byte .L_0605437C
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+DAT_060543C4:
+    .space 176
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+DAT_06054480:
+    .space 96
+    .byte 0x00, 0x00, 0x00, 0x00
+DAT_060544E4:
+    .space 128
+    .byte 0x00, 0x00, 0x00, 0x00
+DAT_06054568:
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+DAT_06054570:
+    .2byte 0x0000
+DAT_06054572:
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+DAT_06054580:
+    .space 512
+DAT_06054780:
+    .space 128
+    .byte 0x00, 0x00, 0x00, 0x00
+DAT_06054804:
+    .incbin "extracted/EFC094.CPX", 0x2804, 0x227C

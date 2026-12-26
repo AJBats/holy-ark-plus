@@ -1,0 +1,26 @@
+/* The m511 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m511/ram.s"
+    .text
+    .include "src/maps/m511/asm/DAT_0604A000.s"
+    .include "src/maps/m511/asm/FUN_0604A018.s"
+    .include "src/maps/m511/asm/FUN_0604A068.s"
+    .include "src/maps/m511/asm/FUN_0604A1A8.s"
+    .include "src/maps/m511/asm/FUN_0604A228.s"
+    .include "src/maps/m511/asm/FUN_0604A35C.s"
+    .include "src/maps/m511/asm/FUN_0604A3C8.s"
+    .include "src/maps/m511/asm/FUN_0604A598.s"
+    .include "src/maps/m511/asm/FUN_0604B130.s"
+    .include "src/maps/m511/asm/FUN_0604B150.s"
+    .include "src/maps/m511/asm/FUN_0604B2FC.s"
+    .include "src/maps/m511/asm/FUN_0604B3AC.s"
+    .include "src/maps/m511/asm/FUN_0604B3C0.s"
+    .include "src/maps/m511/asm/FUN_0604B55C.s"
+    .include "src/maps/m511/asm/FUN_0604B5F4.s"
+    .include "src/maps/m511/asm/FUN_0604B844.s"
+    .include "src/maps/m511/asm/FUN_0604B8EC.s"
+    .include "src/maps/m511/asm/FUN_0604B9B8.s"
+    .include "src/maps/m511/asm/DAT_0604BA84.s"
+    .include "src/maps/m511/asm/DAT_0604BC28.s"
+    .global program_end
+program_end:

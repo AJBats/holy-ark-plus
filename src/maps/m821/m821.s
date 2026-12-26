@@ -1,0 +1,28 @@
+/* The m821 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m821/ram.s"
+    .text
+    .include "src/maps/m821/asm/DAT_0604A000.s"
+    .include "src/maps/m821/asm/FUN_0604A004.s"
+    .include "src/maps/m821/asm/DAT_0604A024.s"
+    .include "src/maps/m821/asm/FUN_0604A038.s"
+    .include "src/maps/m821/asm/FUN_0604A088.s"
+    .include "src/maps/m821/asm/FUN_0604A1C8.s"
+    .include "src/maps/m821/asm/FUN_0604A24A.s"
+    .include "src/maps/m821/asm/FUN_0604A250.s"
+    .include "src/maps/m821/asm/FUN_0604A274.s"
+    .include "src/maps/m821/asm/FUN_0604A29C.s"
+    .include "src/maps/m821/asm/FUN_0604A2C0.s"
+    .include "src/maps/m821/asm/DAT_0604A2E0.s"
+    .include "src/maps/m821/asm/DAT_0604A2EC.s"
+    .include "src/maps/m821/asm/FUN_0604A350.s"
+    .include "src/maps/m821/asm/FUN_0604A7C8.s"
+    .include "src/maps/m821/asm/DAT_0604A808.s"
+    .include "src/maps/m821/asm/DAT_0604A810.s"
+    .include "src/maps/m821/asm/FUN_0604A848.s"
+    .include "src/maps/m821/asm/FUN_0604A950.s"
+    .include "src/maps/m821/asm/FUN_0604A9F8.s"
+    .include "src/maps/m821/asm/FUN_0604AAC4.s"
+    .include "src/maps/m821/asm/DAT_0604ABE4.s"
+    .global program_end
+program_end:

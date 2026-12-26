@@ -1,0 +1,5 @@
+/* DAT_06014BC0: the disc's 06014BC0-06014BDF, data */
+    .global DAT_06014BC0
+DAT_06014BC0:
+    .asciz "UNSUPPORTED PERIPHERAL DEVICE"
+    .byte 0x00, 0x00

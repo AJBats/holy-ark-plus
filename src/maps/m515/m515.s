@@ -1,0 +1,28 @@
+/* The m515 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m515/ram.s"
+    .text
+    .include "src/maps/m515/asm/DAT_0604A000.s"
+    .include "src/maps/m515/asm/FUN_0604A018.s"
+    .include "src/maps/m515/asm/FUN_0604A068.s"
+    .include "src/maps/m515/asm/FUN_0604A1A8.s"
+    .include "src/maps/m515/asm/FUN_0604A228.s"
+    .include "src/maps/m515/asm/FUN_0604A22C.s"
+    .include "src/maps/m515/asm/FUN_0604A570.s"
+    .include "src/maps/m515/asm/FUN_0604A644.s"
+    .include "src/maps/m515/asm/FUN_0604A750.s"
+    .include "src/maps/m515/asm/FUN_0604B030.s"
+    .include "src/maps/m515/asm/FUN_0604B928.s"
+    .include "src/maps/m515/asm/FUN_0604BB68.s"
+    .include "src/maps/m515/asm/FUN_0604BD0C.s"
+    .include "src/maps/m515/asm/FUN_0604C05C.s"
+    .include "src/maps/m515/asm/FUN_0604C0B8.s"
+    .include "src/maps/m515/asm/FUN_0604C0FC.s"
+    .include "src/maps/m515/asm/FUN_0604C13C.s"
+    .include "src/maps/m515/asm/FUN_0604C1C0.s"
+    .include "src/maps/m515/asm/FUN_0604C268.s"
+    .include "src/maps/m515/asm/FUN_0604C334.s"
+    .include "src/maps/m515/asm/DAT_0604C400.s"
+    .include "src/maps/m515/asm/DAT_0604C41C.s"
+    .global program_end
+program_end:

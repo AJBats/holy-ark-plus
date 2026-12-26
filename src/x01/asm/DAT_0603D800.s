@@ -1,0 +1,67 @@
+/* DAT_0603D800: the disc's 0603D800-0603D8EF, data */
+    .global DAT_0603D800
+    .balign 4
+DAT_0603D800:
+    .4byte FUN_0603D8F0
+    .4byte FUN_0603DCDC
+    .4byte FUN_0603DD94
+    .4byte FUN_0603DD88
+DAT_0603D810:
+    .4byte FUN_0603DDE8
+    .4byte FUN_0603E118
+    .4byte FUN_0603E408
+    .4byte FUN_0603E438
+    .4byte FUN_0603E564
+    .4byte FUN_0603EA20
+    .4byte FUN_0603E6A8
+    .4byte FUN_0603E834
+    .4byte FUN_0603EBF0
+    .4byte FUN_0603EDA0
+DAT_0603D838:
+    .4byte FUN_0603EEE4
+    .4byte FUN_0604018C
+    .4byte FUN_060410BC
+    .4byte FUN_060411D4
+    .4byte FUN_06040F74
+    .4byte FUN_06041044
+    .4byte FUN_06040FF0
+DAT_0603D854:
+    .4byte FUN_060412D8
+    .4byte FUN_06041308
+    .4byte FUN_0604107C
+    .4byte FUN_060407F4
+    .4byte FUN_0604134C
+    .4byte FUN_06041368
+    .4byte FUN_06041390
+    .4byte FUN_060413B0
+    .4byte FUN_060413E4
+    .4byte FUN_06041400
+    .4byte FUN_06041430
+    .4byte FUN_0604144C
+    .4byte FUN_0604147C
+    .4byte FUN_06041498
+    .4byte FUN_060414C8
+    .4byte FUN_060414E4
+    .4byte FUN_06041528
+    .4byte FUN_06041544
+    .4byte FUN_06041554
+    .4byte FUN_06043BF0
+    .4byte FUN_0603FD08
+    .4byte FUN_06041578
+    .4byte FUN_060416F0
+    .4byte FUN_0603DB88
+    .4byte FUN_0603DBB0
+    .4byte FUN_06044C7C
+    .4byte FUN_06045428
+    .4byte FUN_060461E8
+    .4byte FUN_06045F34
+    .4byte FUN_06045F58
+    .4byte FUN_06045F80
+    .4byte FUN_06045FC4
+    .4byte FUN_06045FF0
+    .4byte FUN_060460A4
+    .4byte FUN_060460D0
+    .4byte FUN_06046480
+    .4byte FUN_06044B88
+    .4byte FUN_06044B94
+    .4byte FUN_0603DF70

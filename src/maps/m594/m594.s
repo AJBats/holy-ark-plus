@@ -1,0 +1,27 @@
+/* The m594 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m594/ram.s"
+    .text
+    .include "src/maps/m594/asm/DAT_0604A000.s"
+    .include "src/maps/m594/asm/FUN_0604A018.s"
+    .include "src/maps/m594/asm/FUN_0604A068.s"
+    .include "src/maps/m594/asm/FUN_0604A1A8.s"
+    .include "src/maps/m594/asm/FUN_0604A228.s"
+    .include "src/maps/m594/asm/FUN_0604A33C.s"
+    .include "src/maps/m594/asm/FUN_0604A438.s"
+    .include "src/maps/m594/asm/FUN_0604A49C.s"
+    .include "src/maps/m594/asm/FUN_0604A554.s"
+    .include "src/maps/m594/asm/FUN_0604A568.s"
+    .include "src/maps/m594/asm/FUN_0604A610.s"
+    .include "src/maps/m594/asm/FUN_0604A668.s"
+    .include "src/maps/m594/asm/FUN_0604A6D8.s"
+    .include "src/maps/m594/asm/FUN_0604A7C4.s"
+    .include "src/maps/m594/asm/FUN_0604A8B0.s"
+    .include "src/maps/m594/asm/FUN_0604AA44.s"
+    .include "src/maps/m594/asm/FUN_0604AB14.s"
+    .include "src/maps/m594/asm/FUN_0604ABE0.s"
+    .include "src/maps/m594/asm/FUN_0604AC88.s"
+    .include "src/maps/m594/asm/FUN_0604AD54.s"
+    .include "src/maps/m594/asm/DAT_0604AE30.s"
+    .global program_end
+program_end:

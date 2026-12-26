@@ -1,0 +1,58 @@
+/* FUN_0606E610: the disc's 0606E610-0606E673 */
+    .global FUN_0606E610
+FUN_0606E610:
+    mov.l r14, @-r15
+    sts.l pr, @-r15
+    add #-0x4, r15
+    mov.l @(20, r4), r2
+    mov.l @(28, r2), r1
+    tst r1, r1
+    bf/s .L_0606E64A
+    mov r15, r14
+    mov.l .L_pool_0606E660, r6
+    mov.l @(32, r2), r4
+    mov #0x0, r3
+    mov.l r3, @-r15
+    mov.l .L_main_FUN_0601C934_0606E664, r0
+    mov r14, r7
+    jsr @r0
+    mov #0x0, r5
+    tst r0, r0
+    bf/s .L_0606E640
+    add #0x4, r15
+    mov.l .L_main_FUN_0601D12C_0606E668, r0
+    jsr @r0
+    nop
+    tst r0, r0
+    bt .L_0606E652
+.L_0606E640:
+    mov.l .L_FUN_0606CC30_0606E66C, r1
+    jsr @r1
+    mov r0, r4
+    bra .L_0606E654
+    mov #0x0, r0
+.L_0606E64A:
+    mov.l .L_main_FUN_0601BC94_0606E670, r0
+    jsr @r0
+    mov.l @(16, r4), r4
+    mov.l r0, @r14
+.L_0606E652:
+    mov.l @r14, r0
+.L_0606E654:
+    add #0x4, r14
+    mov r14, r15
+    lds.l @r15+, pr
+    rts
+    mov.l @r15+, r14
+    .2byte 0x0000
+    .balign 4
+.L_pool_0606E660:
+    .4byte 0x7FFFFFFF
+.L_main_FUN_0601C934_0606E664:
+    .4byte main_FUN_0601C934
+.L_main_FUN_0601D12C_0606E668:
+    .4byte main_FUN_0601D12C
+.L_FUN_0606CC30_0606E66C:
+    .4byte FUN_0606CC30
+.L_main_FUN_0601BC94_0606E670:
+    .4byte main_FUN_0601BC94

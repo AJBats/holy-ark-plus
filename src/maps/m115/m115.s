@@ -1,0 +1,25 @@
+/* The m115 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m115/ram.s"
+    .text
+    .include "src/maps/m115/asm/DAT_0604A000.s"
+    .include "src/maps/m115/asm/FUN_0604A018.s"
+    .include "src/maps/m115/asm/FUN_0604A068.s"
+    .include "src/maps/m115/asm/FUN_0604A1A8.s"
+    .include "src/maps/m115/asm/FUN_0604A228.s"
+    .include "src/maps/m115/asm/FUN_0604A22C.s"
+    .include "src/maps/m115/asm/FUN_0604A230.s"
+    .include "src/maps/m115/asm/FUN_0604A234.s"
+    .include "src/maps/m115/asm/FUN_0604A310.s"
+    .include "src/maps/m115/asm/FUN_0604A350.s"
+    .include "src/maps/m115/asm/FUN_0604A604.s"
+    .include "src/maps/m115/asm/FUN_0604A794.s"
+    .include "src/maps/m115/asm/FUN_0604A8FC.s"
+    .include "src/maps/m115/asm/FUN_0604AA88.s"
+    .include "src/maps/m115/asm/FUN_0604AB34.s"
+    .include "src/maps/m115/asm/FUN_0604ABDC.s"
+    .include "src/maps/m115/asm/FUN_0604ACA8.s"
+    .include "src/maps/m115/asm/DAT_0604AD74.s"
+    .include "src/maps/m115/asm/DAT_0604AE00.s"
+    .global program_end
+program_end:

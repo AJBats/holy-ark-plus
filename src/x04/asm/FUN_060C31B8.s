@@ -1,0 +1,89 @@
+/* FUN_060C31B8: the disc's 060C31B8-060C3257 */
+    .global FUN_060C31B8
+FUN_060C31B8:
+    mov.l r8, @-r15
+    mov.l r9, @-r15
+    mov.l r10, @-r15
+    mov.l r11, @-r15
+    mov.l r12, @-r15
+    sts.l pr, @-r15
+    exts.w r6, r6
+    add #0x10, r4
+    mov.w @r4, r1
+    mov.w .L_wpool_060C324C, r0
+    mov.w @(r0, r5), r2
+    add #0x50, r1
+    sub r2, r1
+    mov r1, r2
+    rotl r2
+    movt r2
+    add r2, r1
+    shar r1
+    exts.w r1, r10
+    muls.w r6, r10
+    mov.l .L_pool_060C3250, r1
+    sts macl, r2
+    dmuls.l r1, r2
+    mov.w .L_wpool_060C324E, r0
+    sts mach, r1
+    shar r1
+    shar r1
+    shar r1
+    shar r1
+    shar r1
+    shll r2
+    subc r2, r2
+    sub r2, r1
+    exts.w r1, r10
+    mov.b @(r0, r5), r1
+    tst r1, r1
+    bt/s .L_060C3210
+    mov #0x1, r12
+    mov r10, r1
+    rotl r1
+    movt r1
+    add r10, r1
+    shar r1
+    exts.w r1, r10
+.L_060C3210:
+    cmp/pz r10
+    bt/s .L_060C3218
+    mov r10, r0
+    add #0x7, r0
+.L_060C3218:
+    mov r0, r8
+    shar r8
+    shar r8
+    shar r8
+    exts.w r8, r8
+    mov.l .L_main_FUN_0601606C_060C3254, r9
+    jsr @r9
+    mov r8, r4
+    mov r0, r11
+    jsr @r9
+    mov r8, r4
+    mov r10, r1
+    add r11, r1
+    sub r0, r1
+    exts.w r1, r10
+    cmp/ge r12, r10
+    bt .L_060C323C
+    mov r12, r10
+.L_060C323C:
+    lds.l @r15+, pr
+    mov.l @r15+, r12
+    mov.l @r15+, r11
+    mov r10, r0
+    mov.l @r15+, r10
+    mov.l @r15+, r9
+    rts
+    mov.l @r15+, r8
+.L_wpool_060C324C:
+    .2byte 0x0086
+.L_wpool_060C324E:
+    .2byte 0x00C3
+    .balign 4
+.L_pool_060C3250:
+    .4byte 0x51EB851F
+.L_main_FUN_0601606C_060C3254:
+    .4byte main_FUN_0601606C

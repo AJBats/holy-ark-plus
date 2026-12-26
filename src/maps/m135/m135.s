@@ -1,0 +1,26 @@
+/* The m135 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m135/ram.s"
+    .text
+    .include "src/maps/m135/asm/DAT_0604A000.s"
+    .include "src/maps/m135/asm/FUN_0604A018.s"
+    .include "src/maps/m135/asm/FUN_0604A068.s"
+    .include "src/maps/m135/asm/FUN_0604A1A8.s"
+    .include "src/maps/m135/asm/FUN_0604A228.s"
+    .include "src/maps/m135/asm/FUN_0604A354.s"
+    .include "src/maps/m135/asm/FUN_0604A498.s"
+    .include "src/maps/m135/asm/FUN_0604A538.s"
+    .include "src/maps/m135/asm/FUN_0604A59C.s"
+    .include "src/maps/m135/asm/FUN_0604A608.s"
+    .include "src/maps/m135/asm/FUN_0604AD5C.s"
+    .include "src/maps/m135/asm/FUN_0604AF3C.s"
+    .include "src/maps/m135/asm/FUN_0604B054.s"
+    .include "src/maps/m135/asm/FUN_0604B1A4.s"
+    .include "src/maps/m135/asm/FUN_0604B2D0.s"
+    .include "src/maps/m135/asm/FUN_0604B348.s"
+    .include "src/maps/m135/asm/FUN_0604B3F0.s"
+    .include "src/maps/m135/asm/FUN_0604B4BC.s"
+    .include "src/maps/m135/asm/DAT_0604B588.s"
+    .include "src/maps/m135/asm/DAT_0604B6A0.s"
+    .global program_end
+program_end:

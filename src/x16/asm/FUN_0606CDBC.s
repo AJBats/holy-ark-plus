@@ -1,0 +1,43 @@
+/* FUN_0606CDBC: the disc's 0606CDBC-0606CE03 */
+    .global FUN_0606CDBC
+FUN_0606CDBC:
+    mov.l r14, @-r15
+    mov r15, r14
+    mov.w @r4, r1
+    mov r1, r0
+    cmp/eq #-0x1, r0
+    bt/s .L_0606CDCC
+    mov #0x40, r2
+    mov #0x41, r2
+.L_0606CDCC:
+    mov r4, r1
+    add #0x2, r1
+    mov.w @r1, r1
+    mov r1, r0
+    cmp/eq #-0x1, r0
+    bt/s .L_0606CDDE
+    mov r4, r1
+    mov #0x2, r0
+    or r0, r2
+.L_0606CDDE:
+    add #0x4, r1
+    mov.w @r1, r1
+    mov r1, r0
+    cmp/eq #-0x1, r0
+    bt/s .L_0606CDEE
+    mov r4, r1
+    mov #0x4, r0
+    or r0, r2
+.L_0606CDEE:
+    add #0x8, r1
+    mov.w @r1, r1
+    mov r1, r0
+    cmp/eq #-0x1, r0
+    bt/s .L_0606CDFE
+    mov r14, r15
+    mov #0x8, r0
+    or r0, r2
+.L_0606CDFE:
+    mov r2, r0
+    rts
+    mov.l @r15+, r14
