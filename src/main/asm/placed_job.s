@@ -25,30 +25,9 @@ placed_job:
     mov r15, r4
     mov.l .L_placed_done_at, r1
     mov.l r1, @-r15
-    mov.l @(40, gbr), r0
-    mov r9, r2
-    shll2 r2
-    mov r2, r11
-    add r11, r2
-    add r11, r2
-    shll2 r11
-    add r0, r11
-    mov.l @(12, r11), r1
-    mov #-0x1, r14
-    mov.l @(108, gbr), r0
-    shll8 r14
-    mov.l r1, @(0, r14)
-    swap.w r0, r5
-    exts.w r5, r5
-    mov.l r5, @(16, r14)
-    exts.w r0, r7
-    mov.l r7, @(20, r14)
-    mov r0, r8
-    mov.l r4, @-r15
-    add #-0xC, r2
     mov.l .L_placed_points_at, r1
     jmp @r1
-    add r2, r10
+    mov.l r4, @-r15
 .L_placed_done:
     add #0xC, r15
     mov.l @r15+, r4

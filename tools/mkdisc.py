@@ -2,7 +2,7 @@
 """Make a disc with our programs: the game's own data track with the programs that differ put in.
 
 usage: mkdisc.py <the game's .cue> <folder of programs .bin> <out folder> [--own-models]
---own-models leaves the map models as the game has them; without it tools/turn_textures.py and tools/fast_shrink.py
+--own-models leaves the map models as the game has them; without it tools/turn_textures.py, tools/two_ways.py and tools/fast_shrink.py
 go over them (the turned maps are kept in build/turned, by what they were made from).
 
 A program that is the disc's own byte for byte leaves its file alone. A changed one goes where the old one was if it
@@ -25,9 +25,12 @@ from battle_files import labels, moved as with_our_main  # noqa: E402
 from build_programs import TOOLS  # noqa: E402
 from cdimage import SECTOR, USER, Image  # noqa: E402
 from fast_shrink import fast_shrink  # noqa: E402
-from hidden_faces import table  # noqa: E402
+from hidden_faces import FACES, LEFT_ALONE, LIMIT, table  # noqa: E402
+from hidden_faces import MODELS as MODELS_AT  # noqa: E402
 from programs import MAP, ROOT, SECTION, mdx_sections, programs  # noqa: E402
 from turn_textures import turn_map  # noqa: E402
+from trim_textures import trim  # noqa: E402
+from two_ways import better_seen, two_ways  # noqa: E402
 
 TEXTURES, MODELS = 1, 4     # the sections of an MDX file with the map's textures, and its pieces and models
 TURNED = os.path.join(ROOT, 'build', 'turned')
@@ -53,14 +56,28 @@ def with_section(whole, n, new):
     return out.ljust(len(whole), b'\0') if len(out) <= len(whole) else out
 
 
-def turned_map(sections):
-    """turn_map's answer, from build/turned if it is there."""
-    tools = b''.join(open(os.path.join(ROOT, 'tools', f), 'rb').read() for f in ('turn_textures.py', 'lzw16.py'))
-    path = os.path.join(TURNED, hashlib.sha1(tools + b''.join(sections)).hexdigest())
+def turned_map(name, one, four):
+    """What tools/turn_textures.py and then tools/two_ways.py make of a map's two sections: (the sections, how many faces and how many
+    textures turned, where the pairs of models begin, how many there are). From build/turned if it is there."""
+    key = [name.encode(), one, four]
+    for f in ('turn_textures.py', 'lzw16.py', 'two_ways.py', 'trim_textures.py', 'hidden_faces.py', 'seen.py'):
+        with open(os.path.join(ROOT, 'tools', f), 'rb') as file:
+            key.append(file.read())
+    path = os.path.join(TURNED, hashlib.sha1(b''.join(key)).hexdigest())
     if os.path.exists(path):
         with open(path, 'rb') as f:
             return pickle.load(f)
-    out = turn_map(sections)
+    walked = re.fullmatch(r'M\d{3}\.MDX', name)
+    trimmed = 0
+    if walked and name[:4] not in LEFT_ALONE:
+        room = (FACES if name[1] < '5' else LIMIT) - MODELS_AT - len(table(four, name)[0])
+        one, four, trimmed, _ = trim(one, four, room - 64)
+    one, four, faces, textures = turn_map((one, four), (lambda *own: better_seen(*own, name[:4])) if walked else None)
+    pairs = None, 0
+    if walked:
+        room = (FACES if name[1] < '5' else LIMIT) - MODELS_AT - len(table(four, name)[0])
+        one, four, *pairs = two_ways(one, four, name[:4], room)
+    out = one, four, faces, textures, pairs[0], pairs[1], trimmed
     with open(f'{path}.{os.getpid()}', 'wb') as f:
         pickle.dump(out, f)
     os.replace(f'{path}.{os.getpid()}', path)
@@ -68,7 +85,7 @@ def turned_map(sections):
 
 
 def turn_all(img):
-    """{map's path: (its two sections with the textures turned that draw in fewer lines then, how many faces, how many textures)}"""
+    """{map's path: what turned_map makes of it}"""
     os.makedirs(TURNED, exist_ok=True)
     maps = []
     for path, lba, size, _ in img.records():
@@ -76,9 +93,9 @@ def turn_all(img):
             whole = img.read(lba, sectors(size))
             parts = mdx_sections(whole[:size])
             if parts:
-                maps.append((path, *(whole[at:at + n] for at, n in (parts[TEXTURES], parts[MODELS]))))
+                maps.append((path, os.path.basename(path), *(whole[at:at + n] for at, n in (parts[TEXTURES], parts[MODELS]))))
     with Pool(min(6, os.cpu_count() or 1)) as pool:
-        news = pool.map(turned_map, [tuple(m[1:]) for m in maps], chunksize=2)
+        news = pool.starmap(turned_map, [m[1:] for m in maps], chunksize=2)
     return {m[0]: new for m, new in zip(maps, news)}
 
 
@@ -127,7 +144,7 @@ def main():
             for i, section in zip((TEXTURES, MODELS), turned[path]):
                 whole = with_section(whole, i, section)
         start, length = mdx_sections(whole)[MODELS]
-        new, n = table(whole[start:start + length], os.path.basename(path))
+        new, n = table(whole[start:start + length], os.path.basename(path), pairs=turned[path][4] if path in turned else None)
         pieces += n
         whole = with_section(whole, MODELS, new)
         if sectors(len(whole)) > sectors(size):
@@ -160,7 +177,7 @@ def main():
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
         f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
-    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {sum(t[2] for t in turned.values())} faces turned, {faces} shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
+    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {sum(t[2] for t in turned.values())} faces turned, {sum(t[5] for t in turned.values())} models have two ways, {sum(t[6] for t in turned.values())} textures have their empty borders cut off, {faces} shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 
 

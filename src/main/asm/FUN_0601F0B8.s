@@ -3,7 +3,6 @@
     .global FUN_0601F0B8
 FUN_0601F0B8:
     mov.l r14, @-r15
-    mov r15, r14
     mov.l @r15+, r14
     rts
     nop

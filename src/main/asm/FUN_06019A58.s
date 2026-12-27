@@ -21,12 +21,10 @@ FUN_06019A58:
     add #0xA, r1
     mov #0x0, r2
     mov.b r2, @r1
-    mov r14, r1
-    add #0xB, r1
-    mov.b r2, @r1
-    mov r14, r1
-    add #0x8, r1
-    mov.b r2, @r1
+    mov r2, r0
+    mov.b r0, @(0xB, r14)
+    mov r2, r0
+    mov.b r0, @(0x8, r14)
     mov r14, r1
     add #0x9, r1
     mov.b r2, @r1

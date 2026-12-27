@@ -218,12 +218,20 @@ def animated(section1):
         first = v == -2
 
 
-def turn_map(sections):
-    """(section 1, section 4, faces turned, textures turned) of a map; unchanged where it isn't of this kind."""
+def usual(one, four):
+    """Whether these are a map's sections with nothing but models as models() reads them; M521 has a few of another kind"""
+    return len(one) >= 256 and bool(models(four)) and all(v < np for _, np, f, nf, _ in models(four) for i in range(nf)
+                                                          for v in struct.unpack_from('>4H', four, f + 20 * i + 12))
+
+
+def turn_map(sections, measure=None):
+    """(section 1, section 4, faces turned, textures turned) of a map; unchanged where it isn't of this kind. measure: what gives
+    the textures to turn in place of better_turned, or None where it doesn't know"""
     one, four = sections
-    all_known = all(v < np for _, np, f, nf, _ in models(four) for i in range(nf)
-                    for v in struct.unpack_from('>4H', four, f + 20 * i + 12))         # M521 has a few of another kind
-    if len(one) < 256 or not models(four) or not all_known:
+    if not usual(one, four):
         return one, four, 0, 0
     stay = animated(one) | users(four)[1] | unknown(four)
-    return turn(one, four, {t: g for t, g in better_turned(one, four).items() if t not in stay})
+    wanted = measure and measure(one, four)
+    if wanted is None:
+        wanted = better_turned(one, four)
+    return turn(one, four, {t: g for t, g in wanted.items() if t not in stay})

@@ -161,9 +161,11 @@ placed_load:
     mov.l @r15+, r1
     mov.l @r1+, r4
     mov.l @r1+, r5
-    mov.l @r1, r7
+    mov.l @r1+, r7
+    mov.l @r1, r0
     mov.l .L_placed_swaps, r1
     mov.l r7, @r1
+    mov.l r0, @(4, r1)
     tst r7, r7
     bt .L_load_done
     mov.l .L_placed_models, r6
@@ -257,9 +259,6 @@ placed_leave:
    memory behind the map, so that the copies in fast memory outlast the menu */
 placed_faces:
     .4byte dungeon_slot_0
-/* placed_swap's list while the map's models are in fast memory, else 0 */
-placed_swaps:
-    .4byte 0
 
 /* A new picture: no turn is worked out yet. If something else has come over the models in fast memory, they are given up.
    r4: the end of x01's light, which begins with the place that pieces are shaded by the distance from. That is the eye, but for
@@ -391,6 +390,12 @@ placed_hand:
     tst r1, r1
     bt .L_hand_turn
 .L_hand_piece:
+    mov.l @(PLACED_PAIRS, r0), r2
+    cmp/hs r2, r4
+    bf .L_hand_one
+    add #-0x1, r4
+    add r1, r4
+.L_hand_one:
     mov r6, r1
     add r6, r1
     add r6, r1
@@ -417,8 +422,6 @@ placed_hand:
     rts
     nop
 .L_hand_turn:
-    mov #0x1, r1
-    mov.b r1, @(r0, r6)
     sts.l pr, @-r15
     mov.l r4, @-r15
     mov.l r5, @-r15
@@ -443,6 +446,20 @@ placed_hand:
     add #0x1, r1
     mov.l @(28, gbr), r0
     mov r0, r3
+    /* its x and z across the screen, the first row: is x's square less than z's? */
+    mov.l @r3, r0
+    mov.l @(8, r3), r7
+    mov r0, r2
+    add r7, r2
+    sub r7, r0
+    xor r2, r0
+    cmp/pz r0
+    bt/s .L_hand_side
+    mov #0x1, r2
+    mov #1+PLACED_MODEL, r2
+.L_hand_side:
+    mov.l .L_placed_known, r0
+    mov.b r2, @(r0, r6)
     mov.l @(72, gbr), r0
     mov r0, r2
     mov #0x3C, r0
@@ -471,8 +488,10 @@ placed_hand:
     mov.l @r15+, r6
     mov.l @r15+, r5
     mov.l @r15+, r4
-    bra .L_hand_piece
     lds.l @r15+, pr
+    mov.l .L_placed_known, r0
+    bra .L_hand_piece
+    mov.b @(r0, r6), r1
     .balign 4
 .L_placed_known:
     .4byte placed_known
@@ -486,11 +505,19 @@ placed_hand:
     .4byte FUN_060040A0
 .L_placed_pop:
     .4byte FUN_060041C4
-/* one byte a turn: worked out in this picture; then, a long, whether this picture is shaded from another place than the eye */
+/* one byte a turn: 0 until it's worked out in this picture, then 1, or 1 + PLACED_MODEL if the turn's own x runs more into the screen than
+   across it; then, a long, whether this picture is shaded from another place than the eye */
     .set PLACED_LAMP, 8
+    .set PLACED_PAIRS, 16
+    .set PLACED_MODEL, 20
     .global placed_known
 placed_known:
     .space 12
+/* placed_swap's list while the map's models are in fast memory, else 0; then where the map's pairs of models begin, tools/two_ways.py, or -1:
+   the second is the one to draw when the piece's own x runs into the screen */
+placed_swaps:
+    .4byte 0
+    .4byte -1
 /* The second CPU's alone: it reads and writes them through its cache. Twelve longs a turn, like every matrix. */
     .balign 16
 placed_turns:

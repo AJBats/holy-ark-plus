@@ -18,8 +18,7 @@ FUN_0602D670:
     mov.l @r1, r0
     jsr @r0
     mov #0x3D, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602D69C
     bra .L_0602DD66
     nop
@@ -102,8 +101,7 @@ FUN_0602D670:
     mov.l @r1, r0
     jsr @r0
     mov #0x3C, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602D738
     bra .L_0602DB68
     nop
@@ -194,8 +192,7 @@ DAT_0602D7B0:
     mov.l @r1, r0
     jsr @r0
     mov #0x7B, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602D758
 .L_0602D7DA:
     mov.l .L_FUN_0602D578_0602D834, r0
@@ -273,41 +270,13 @@ DAT_0602D7B0:
     mov r10, r2
     add #-0x1, r2
     cmp/hi r1, r2
-    bt/s .L_0602D888
-    mov r2, r1
-    add r1, r1
-    mova DAT_0602D860, r0
-    mov.w @(r0, r1), r1
-    add r1, r0
-    jmp @r0
-    nop
-    .balign 4
-.L_base_0602D860:
-DAT_0602D860:
-    .2byte .L_0602D868 - .L_base_0602D860
-    .2byte .L_0602D870 - .L_base_0602D860
-    .2byte .L_0602D878 - .L_base_0602D860
-    .2byte .L_0602D880 - .L_base_0602D860
-.L_0602D868:
+    bt .L_0602D888
+    shll2 r2
+    shll2 r2
+    add #0x2, r2
     mov.w .L_wpool_0602D944, r0
-    mov #0x2, r1
     bra .L_0602D758
-    mov.w r1, @(r0, r9)
-.L_0602D870:
-    mov.w .L_wpool_0602D944, r0
-    mov #0x12, r1
-    bra .L_0602D758
-    mov.w r1, @(r0, r9)
-.L_0602D878:
-    mov.w .L_wpool_0602D944, r0
-    mov #0x22, r1
-    bra .L_0602D758
-    mov.w r1, @(r0, r9)
-.L_0602D880:
-    mov.w .L_wpool_0602D944, r0
-    mov #0x32, r1
-    bra .L_0602D758
-    mov.w r1, @(r0, r9)
+    mov.w r2, @(r0, r9)
 .L_0602D888:
     mov.w .L_wpool_0602D944, r1
     add r9, r1
@@ -316,9 +285,8 @@ DAT_0602D860:
     bra .L_0602D758
     mov.w r0, @r1
 .L_0602D894:
-    mov.w .L_wpool_0602D946, r1
-    mov r9, r2
-    add r1, r2
+    mov.w .L_wpool_0602D946, r2
+    add r9, r2
     mov.b @r2, r1
     add r10, r1
     bra .L_0602D758
@@ -350,8 +318,7 @@ DAT_0602D860:
     mov.l @r1, r0
     jsr @r0
     mov #0x60, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602D8DE
     mov.l .L_main_VAR_060262FE_0602D964, r1
     mov.w @r1, r1
@@ -370,9 +337,8 @@ DAT_0602D860:
     bra .L_0602D758
     mov.b r10, @(r0, r9)
 .L_0602D8F0:
-    mov.w .L_wpool_0602D94C, r1
-    mov r9, r2
-    add r1, r2
+    mov.w .L_wpool_0602D94C, r2
+    add r9, r2
     mov.w @r2, r1
     add r10, r1
     bra .L_0602D758
@@ -384,9 +350,8 @@ DAT_0602D860:
     bra .L_0602DC62
     add #0x1, r13
 .L_0602D908:
-    mov.w .L_wpool_0602D94E, r1
-    mov r9, r2
-    add r1, r2
+    mov.w .L_wpool_0602D94E, r2
+    add r9, r2
     mov.w @r2, r1
     bra .L_0602DB5A
     add #-0x2, r1
@@ -500,30 +465,9 @@ DAT_0602D860:
     cmp/eq r2, r1
     bf .L_0602DA02
 .L_0602D9D2:
-    mov.l .L_pool_0602DAF0, r8
-    mov r12, r0
-    mov.l @r11, r1
-    shll2 r0
-    mov.l @(r0, r1), r4
-    mov.l .L_main_FUN_06014588_0602DAF4, r0
-    jsr @r0
-    mov r8, r5
-    mov.w .L_wpool_0602DAD2, r0
-    mov #0x10, r1
-    mov.w @(r0, r9), r6
-    mov #0x1, r7
-    mov.w .L_wpool_0602DAD4, r0
-    mov.w @(r0, r9), r5
-    extu.w r6, r6
-    mov.w .L_wpool_0602DAD6, r0
-    mov.w @(r0, r9), r4
-    extu.w r5, r5
-    extu.w r4, r4
-    mov.l r1, @-r15
-    mov.l .L_main_FUN_06016600_0602DAF8, r0
-    jsr @r0
-    mov.l r8, @-r15
-    add #0x8, r15
+    mov r12, r5
+    bsr pose_later
+    mov r9, r4
 .L_0602DA02:
     mov.l .L_main_FUN_060041C4_0602DAFC, r0
     jsr @r0
@@ -569,33 +513,19 @@ DAT_0602D860:
     mov r3, r2
     sub r4, r2
     mov.l r2, @r1
-    mov r9, r1
-    add #0x54, r1
-    mov.l r2, @r1
-    mov r9, r1
-    add #0x60, r1
+    mov.l r2, @(12, r1)
     mov r4, r2
     add r3, r2
-    mov.l r2, @r1
-    mov r9, r1
-    add #0x6C, r1
-    mov.l r2, @r1
-    mov r9, r1
-    add #0x4C, r1
+    mov.l r2, @(24, r1)
+    mov.l r2, @(36, r1)
     mov r11, r3
     sub r7, r3
-    mov.l r3, @r1
-    mov r9, r1
-    add #0x58, r1
+    mov.l r3, @(4, r1)
+    mov.l r3, @(40, r1)
     neg r11, r2
     sub r7, r2
-    mov.l r2, @r1
-    mov r9, r1
-    add #0x64, r1
-    mov.l r2, @r1
-    mov r9, r1
-    add #0x70, r1
-    mov.l r3, @r1
+    mov.l r2, @(16, r1)
+    mov.l r2, @(28, r1)
     mov r8, r1
     add #0x2, r1
     mov.w @r1, r1
@@ -611,22 +541,17 @@ DAT_0602D860:
     add #0x4, r1
     mov.w @r1, r2
     mov r2, r0
+    mov #0x20, r2
     cmp/eq #0x2, r0
-    bt/s .L_0602DB1E
-    mov #0x2, r1
-    cmp/gt r1, r2
-    bt/s .L_0602DAC0
+    bt .L_0602DB34
+    mov #0x28, r2
     cmp/eq #0x1, r0
-    bt/s .L_0602DB00
-    mov r9, r3
-    bra .L_0602DB34
-    nop
-.L_0602DAC0:
+    bt .L_0602DB34
+    mov #0x0, r2
     cmp/eq #0x9, r0
-    bt/s .L_0602DB10
-    mov r9, r3
+    bt .L_0602DB34
     bra .L_0602DB34
-    nop
+    mov #0x8, r2
 .L_wpool_0602DACA:
     .2byte 0x00E8
 .L_wpool_0602DACC:
@@ -639,8 +564,6 @@ DAT_0602D860:
     .2byte 0x00D8
 .L_wpool_0602DAD4:
     .2byte 0x00D6
-.L_wpool_0602DAD6:
-    .2byte 0x0082
 .L_wpool_0602DAD8:
     .2byte 0x0086
     .2byte 0x0000
@@ -655,56 +578,21 @@ DAT_0602D860:
     .4byte 0x00800000
 .L_main_FUN_060085AC_0602DAEC:
     .4byte main_FUN_060085AC
-.L_pool_0602DAF0:
-    .4byte 0x0607C000
-.L_main_FUN_06014588_0602DAF4:
-    .4byte main_FUN_06014588
-.L_main_FUN_06016600_0602DAF8:
-    .4byte main_FUN_06016600
 .L_main_FUN_060041C4_0602DAFC:
     .4byte main_FUN_060041C4
-.L_0602DB00:
-    mov.w .L_wpool_0602DB30, r1
-    add r1, r3
-    mov.w @r3, r2
-    mov.w .L_wpool_0602DB32, r1
-    mov r2, r0
-    and r1, r0
-    bra .L_0602DB44
-    or #0x28, r0
-.L_0602DB10:
-    mov.w .L_wpool_0602DB30, r1
-    add r1, r3
-    mov.w @r3, r1
-    mov.w .L_wpool_0602DB32, r2
-    and r2, r1
-    bra .L_0602DB46
-    mov.w r1, @r3
-.L_0602DB1E:
-    mov.w .L_wpool_0602DB30, r1
-    mov r9, r3
-    add r1, r3
-    mov.w @r3, r2
-    mov.w .L_wpool_0602DB32, r1
-    mov r2, r0
-    and r1, r0
-    bra .L_0602DB44
-    or #0x20, r0
-.L_wpool_0602DB30:
-    .2byte 0x0084
-.L_wpool_0602DB32:
-    .2byte 0xFFC7
 .L_0602DB34:
-    mov.w .L_wpool_0602DC84, r1
-    mov r9, r3
-    add r1, r3
-    mov.w @r3, r2
-    mov.w .L_wpool_0602DC86, r1
-    mov r2, r0
+    mov.w .L_pose_mode, r3
+    add r9, r3
+    mov.w @r3, r0
+    mov.w .L_pose_mask, r1
     and r1, r0
-    or #0x8, r0
-.L_0602DB44:
+    or r2, r0
+    bra .L_0602DB46
     mov.w r0, @r3
+.L_pose_mode:
+    .2byte 0x0084
+.L_pose_mask:
+    .2byte 0xFFC7
 .L_0602DB46:
     mov.w @r8, r1
     mov.w .L_wpool_0602DC88, r0
@@ -713,17 +601,15 @@ DAT_0602D860:
     mov.w .L_wpool_0602DC8A, r0
     mov.b r12, @(r0, r9)
 .L_0602DB50:
-    mov.w .L_wpool_0602DC8C, r1
-    mov r9, r2
-    add r1, r2
+    mov.w .L_wpool_0602DC8C, r2
+    add r9, r2
     mov.w @r2, r1
     add r10, r1
 .L_0602DB5A:
     mov.w r1, @r2
 .L_0602DB5C:
-    mov.w .L_wpool_0602DC8C, r1
-    mov r9, r2
-    add r1, r2
+    mov.w .L_wpool_0602DC8C, r2
+    add r9, r2
     mov.w @r2, r1
     add #-0x1, r1
     mov.w r1, @r2
@@ -735,15 +621,13 @@ DAT_0602D860:
     tst r1, r1
     bf/s .L_0602DC60
     mov r2, r0
-    and #0x40, r0
-    tst r0, r0
+    tst #0x40, r0
     bt .L_0602DB8A
     mov.l .L_x04_slot_138_0602DC9C, r1
     mov.l @r1, r0
     jsr @r0
     mov #0x3E, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bf .L_0602DC60
 .L_0602DB8A:
     mov.l .L_main_FUN_06004190_0602DCA0, r0
@@ -879,10 +763,6 @@ DAT_0602D860:
     extu.b r0, r1
     bra .L_0602DCE0
     tst r1, r1
-.L_wpool_0602DC84:
-    .2byte 0x0084
-.L_wpool_0602DC86:
-    .2byte 0xFFC7
 .L_wpool_0602DC88:
     .2byte 0x0082
 .L_wpool_0602DC8A:
@@ -974,15 +854,13 @@ DAT_0602D860:
     mov.l @r12, r0
     jsr @r0
     mov #0x27, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602DD3E
     mov.l @r12, r0
     mov.w .L_wpool_0602DD7A, r4
     jsr @r0
     nop
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602DD3E
     mov.l .L_FUN_0603B228_0602DD98, r0
     jsr @r0
@@ -992,15 +870,13 @@ DAT_0602D860:
     mov.l @r8, r0
     jsr @r0
     mov #0x58, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bt .L_0602DD66
     mov.l .L_x04_slot_138_0602DDA0, r1
     mov.l @r1, r0
     jsr @r0
     mov #0x2D, r4
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bf .L_0602DD66
     mov.l @r8, r0
     jsr @r0
@@ -1044,3 +920,121 @@ DAT_0602D860:
     .4byte x04_slot_138
 .L_FUN_0603B4A4_0602DDA4:
     .4byte FUN_0603B4A4
+
+/* Unpacking a person's picture takes 7.5 ms. It waits until everything that is drawn has been handed to the other CPU: pose_draw
+   runs as the last of the frame's tasks, and takes one person a frame. Somebody without a picture so far gets theirs at once.
+   r4: the person, r5: the picture's number. */
+pose_later:
+    mov.w .L_pose_number, r0
+    mov.b @(r0, r4), r3
+    add #0x1, r3
+    tst r3, r3
+    bt/s pose_show
+    mov.b r5, @(r0, r4)
+    mova pose_people, r0
+    mov r0, r1
+    mov #0x4, r2
+.L_pose_look:
+    mov.l @r1+, r3
+    tst r3, r3
+    bt .L_pose_free
+    cmp/eq r3, r4
+    bt .L_pose_task
+    dt r2
+    bf .L_pose_look
+    bra pose_show
+    nop
+.L_pose_free:
+    mov.l r4, @-r1
+.L_pose_task:
+    mov.l .L_pose_draw, r4
+    mov.l .L_pose_add_task, r0
+    jmp @r0
+    mov #0x1, r5
+
+pose_draw:
+    mova pose_people, r0
+    mov #0x4, r1
+.L_pose_next:
+    mov.l @r0+, r4
+    tst r4, r4
+    bf .L_pose_one
+    dt r1
+    bf .L_pose_next
+    rts
+    nop
+.L_pose_one:
+    mov #0x0, r1
+    bra pose_show
+    mov.l r1, @-r0
+
+/* r4: a person. Shows the picture they are to have, if they are still there and of the kind with packed pictures. */
+pose_show:
+    mov.l r8, @-r15
+    sts.l pr, @-r15
+    mov r4, r8
+    mov.w .L_pose_there, r0
+    mov.l @(r0, r8), r1
+    tst r1, r1
+    bt .L_pose_done
+    mov.w .L_pose_packed, r0
+    mov.b @(r0, r8), r1
+    tst r1, r1
+    bt .L_pose_done
+    mov.w .L_pose_pictures, r0
+    mov.l @(r0, r8), r2
+    tst r2, r2
+    bt .L_pose_done
+    mov.w .L_pose_number, r0
+    mov.b @(r0, r8), r0
+    cmp/eq #-0x1, r0
+    bt/s .L_pose_done
+    extu.b r0, r0
+    shll2 r0
+    mov.l .L_pose_unpack, r1
+    mov.l .L_pose_buffer, r5
+    jsr @r1
+    mov.l @(r0, r2), r4
+    mov.w .L_pose_height, r0
+    mov.w @(r0, r8), r6
+    add #-0x2, r0
+    mov.w @(r0, r8), r5
+    mov.w .L_pose_texture, r0
+    mov.w @(r0, r8), r4
+    mov #0x10, r1
+    mov.l r1, @-r15
+    mov.l .L_pose_buffer, r1
+    mov.l r1, @-r15
+    mov.l .L_pose_send, r0
+    jsr @r0
+    mov #0x1, r7
+    add #0x8, r15
+.L_pose_done:
+    lds.l @r15+, pr
+    rts
+    mov.l @r15+, r8
+.L_pose_there:
+    .2byte 0x00BC
+.L_pose_packed:
+    .2byte 0x010E
+.L_pose_pictures:
+    .2byte 0x00E8
+.L_pose_number:
+    .2byte 0x0113
+.L_pose_height:
+    .2byte 0x00D8
+.L_pose_texture:
+    .2byte 0x0082
+    .balign 4
+pose_people:
+    .4byte 0, 0, 0, 0
+.L_pose_draw:
+    .4byte pose_draw
+.L_pose_add_task:
+    .4byte main_FUN_06014A14
+.L_pose_unpack:
+    .4byte main_FUN_06014588
+.L_pose_buffer:
+    .4byte 0x0607C000
+.L_pose_send:
+    .4byte main_FUN_06016600

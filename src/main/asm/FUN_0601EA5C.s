@@ -10,15 +10,12 @@ FUN_0601EA5C:
     mov.l r2, @(4, r14)
     mov #0x46, r1
     mov.b r1, @r14
-    mov r14, r1
-    add #0x1, r1
-    mov.b r5, @r1
-    mov r14, r1
-    add #0x2, r1
-    mov.b r6, @r1
-    mov r14, r1
-    add #0x3, r1
-    mov.b r7, @r1
+    mov r5, r0
+    mov.b r0, @(0x1, r14)
+    mov r6, r0
+    mov.b r0, @(0x2, r14)
+    mov r7, r0
+    mov.b r0, @(0x3, r14)
     mov r14, r1
     add #0x4, r1
     mov.b r4, @r1

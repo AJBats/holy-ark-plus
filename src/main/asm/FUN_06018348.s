@@ -5,7 +5,6 @@ FUN_06018348:
     mov.l .L_VAR_06020708_060183BC, r7
     mov.l @r7, r3
     mov.b @r3, r1
-    extu.b r1, r1
     tst r1, r1
     bt/s .L_0601838E
     mov r15, r14

@@ -4,7 +4,6 @@ FUN_0601BB98:
     mov.l r14, @-r15
     mov.l @(4, r4), r2
     mov.l @(44, r4), r1
-    mov r15, r14
     mul.l r1, r2
     mov.l @r15+, r14
     sts macl, r2

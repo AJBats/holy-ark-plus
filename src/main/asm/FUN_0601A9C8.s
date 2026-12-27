@@ -2,7 +2,6 @@
     .global FUN_0601A9C8
 FUN_0601A9C8:
     mov.l r14, @-r15
-    mov r15, r14
     mov r4, r1
     add r1, r1
     add r4, r1

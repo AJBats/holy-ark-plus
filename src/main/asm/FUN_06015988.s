@@ -20,20 +20,17 @@ FUN_06015988:
 .L_060159A6:
     mov #0x2, r3
     mov.l r3, @r15
-    mov r15, r1
-    add #0x4, r1
-    mov.b r9, @r1
+    mov r9, r0
+    mov.b r0, @(0x4, r15)
     mov r15, r1
     add #0x5, r1
     mov #0x0, r2
     mov.b r2, @r1
     mov.l r3, @(8, r15)
-    mov r15, r1
-    add #0xC, r1
-    mov.b r9, @r1
-    mov r15, r1
-    add #0xD, r1
-    mov.b r2, @r1
+    mov r9, r0
+    mov.b r0, @(0xC, r15)
+    mov r2, r0
+    mov.b r0, @(0xD, r15)
     mov r15, r1
     add #0x10, r1
     mov.b r7, @r1

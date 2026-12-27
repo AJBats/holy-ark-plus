@@ -21,18 +21,14 @@ FUN_06016F80:
     mov.w .L_wpool_06017010, r1
     or r7, r1
     mov.w r1, @r2
-    mov r15, r1
-    add #0x8, r1
-    mov.w r3, @r1
-    mov r15, r1
-    add #0xA, r1
-    mov.w r3, @r1
-    mov r15, r1
-    add #0x1C, r1
-    mov.w r3, @r1
-    mov r15, r1
-    add #0x1E, r1
-    mov.w r3, @r1
+    mov r3, r0
+    mov.w r0, @(0x8, r15)
+    mov r3, r0
+    mov.w r0, @(0xA, r15)
+    mov r3, r0
+    mov.w r0, @(0x1C, r15)
+    mov r3, r0
+    mov.w r0, @(0x1E, r15)
     mov.w .L_wpool_06017012, r1
     add r1, r4
     exts.w r4, r4
@@ -40,30 +36,22 @@ FUN_06016F80:
     exts.w r5, r5
     add r1, r6
     exts.w r6, r6
-    mov r15, r1
-    add #0xC, r1
-    mov.w r4, @r1
-    mov r15, r1
-    add #0xE, r1
-    mov.w r5, @r1
-    mov r15, r1
-    add #0x10, r1
-    mov.w r6, @r1
-    mov r15, r1
-    add #0x12, r1
-    mov.w r5, @r1
-    mov r15, r1
-    add #0x14, r1
-    mov.w r6, @r1
-    mov r15, r1
-    add #0x16, r1
-    mov.w r5, @r1
-    mov r15, r1
-    add #0x18, r1
-    mov.w r4, @r1
-    mov r15, r1
-    add #0x1A, r1
-    mov.w r5, @r1
+    mov r4, r0
+    mov.w r0, @(0xC, r15)
+    mov r5, r0
+    mov.w r0, @(0xE, r15)
+    mov r6, r0
+    mov.w r0, @(0x10, r15)
+    mov r5, r0
+    mov.w r0, @(0x12, r15)
+    mov r6, r0
+    mov.w r0, @(0x14, r15)
+    mov r5, r0
+    mov.w r0, @(0x16, r15)
+    mov r4, r0
+    mov.w r0, @(0x18, r15)
+    mov r5, r0
+    mov.w r0, @(0x1A, r15)
     mov.l .L_VAR_060214C4_06017014, r1
     mov.l .L_FUN_0600F6F4_06017018, r0
     mov.l @r1, r5

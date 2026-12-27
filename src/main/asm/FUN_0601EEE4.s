@@ -2,7 +2,6 @@
     .global FUN_0601EEE4
 FUN_0601EEE4:
     mov.l r14, @-r15
-    mov r15, r14
     stc sr, r0
     and #0xF0, r0
     mov r0, r2

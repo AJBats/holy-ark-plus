@@ -44,7 +44,6 @@ FUN_06014E38:
     mov.w .L_wpool_06014F0A, r2
 .L_06014E86:
     mov.w @r9, r1
-    exts.w r1, r1
     tst r1, r1
     bt .L_06014E86
     mov.w @r9, r1
@@ -67,7 +66,6 @@ FUN_06014E38:
     mov.l .L_VAR_0602B428_06014F24, r2
 .L_06014EAE:
     mov.b @r2, r1
-    exts.b r1, r1
     cmp/pl r1
     bf .L_06014EAE
 /* The next list is closed at once, while VDP1 may still be drawing the last one: the list goes to VDP1's memory with the

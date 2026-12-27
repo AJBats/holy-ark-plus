@@ -5,7 +5,7 @@
 
 Only what the tools here made and can make again: the folders and files directly inside the places in PLACES, judged one by
 one. A folder counts as old when everything in it is. A file KEEP in a folder, or NAME.KEEP beside a file, holds it. Never
-touched: anything outside build/, the disc and the programs in use, the notes and scripts in build/scratch (SMALL bytes or
+touched: anything outside build/, build/sdcard, saves, the disc with its lists and the programs in use, the notes and scripts in build/scratch (SMALL bytes or
 less), links to other folders, and whatever a program has open.
 """
 import os
@@ -19,9 +19,10 @@ from disk_cap import GB, REPARSE, on_disk  # noqa: E402
 
 DAYS = 3
 SMALL = 64 << 10
+SAVES = '.bkr', '.bcr', '.bup', '.sav', '.srm'      # a console's or a cartridge's memory, whoever played
 BUILD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build')
-PLACES = {'med': r'(?!slot\d$).*', 'shots': r'.*\.png', 'states': r'.*\.mcs', 'hw': r'.*', 'sdcard': r'.*', 'seen': r'.*',
-          'scratch': r'.*\.(bin|png|mcs|txt|log|json|avi|mp4|mkv|wav)', '.': r'disc_\w+|old\d*|moved'}
+PLACES = {'med': r'(?!slot\d$).*', 'shots': r'.*\.png', 'states': r'.*\.mcs', 'hw': r'.*', 'seen': r'.*',
+          'scratch': r'.*\.(bin|png|mcs|txt|log|json|avi|mp4|mkv|wav)', '.': r'disc_(?!lists$)\w+|old\d*|moved'}
 
 
 def is_link(path):
@@ -30,8 +31,8 @@ def is_link(path):
 
 
 def contents(path):
-    """Every file in path, or None when a link to elsewhere is in it."""
-    if is_link(path):
+    """Every file in path, or None when a link to elsewhere or a save is in it."""
+    if is_link(path) or path.lower().endswith(SAVES):
         return None
     if os.path.isfile(path):
         return [path]

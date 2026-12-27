@@ -35,7 +35,6 @@ FUN_06015AE0:
     cmp/eq #0x1, r0
     bf/s .L_06015B5C
     mov.w @r15, r1
-    extu.w r1, r1
     tst r1, r1
     bf .L_06015B5C
 .L_06015B28:

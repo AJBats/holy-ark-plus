@@ -15,9 +15,8 @@ FUN_0601EC80:
     add #0x8, r9
     mov #0x54, r1
     mov.b r1, @r14
-    mov r14, r1
-    add #0x2, r1
-    mov.w r5, @r1
+    mov r5, r0
+    mov.w r0, @(0x2, r14)
     mov r14, r1
     add #0x4, r1
     mov.b r4, @r1

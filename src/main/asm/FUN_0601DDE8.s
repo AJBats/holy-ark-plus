@@ -3,7 +3,6 @@
     .global FUN_0601DDE8
 FUN_0601DDE8:
     mov.l r14, @-r15
-    mov r15, r14
     mov.l .L_pool_0601DDF8, r1
     mov.w @r1, r1
     mov.l @r15+, r14

@@ -19,9 +19,8 @@ FUN_06016564:
     mov r9, r4
     mov #0x8, r2
     mov.w r2, @r8
-    mov r8, r1
-    add #0x2, r1
-    mov.w r2, @r1
+    mov r2, r0
+    mov.w r0, @(0x2, r8)
     mov r8, r1
     add #0x4, r1
     mov #0x0, r3

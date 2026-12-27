@@ -10,7 +10,6 @@ FUN_06008494:
     bt/s .L_060084A8
     mov #0x0, r1
     neg r0, r0
-    mov #-0x1, r1
 .L_060084A8:
     mov r0, r2
     mov.w @(128, gbr), r0

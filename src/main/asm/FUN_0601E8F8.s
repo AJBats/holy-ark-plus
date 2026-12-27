@@ -12,9 +12,8 @@ FUN_0601E8F8:
     mov.b r1, @r14
     mov r14, r2
     add #0x1, r2
-    mov r5, r1
-    add #0x1, r1
-    mov.b @r1, r1
+    mov.b @(0x1, r5), r0
+    mov r0, r1
     mov.l .L_FUN_0601EE54_0601E964, r0
     mov.b r1, @r2
     mov r14, r2

@@ -56,8 +56,7 @@ FUN_06017680:
     mov.l .L_FUN_06018348_06017740, r0
     jsr @r0
     nop
-    extu.b r0, r1
-    tst r1, r1
+    tst #0xFF, r0
     bf/s .L_060176F6
     mov #0x0, r5
     mov.l .L_VAR_060206E4_0601773C, r1
@@ -74,7 +73,6 @@ FUN_06017680:
     mov.w r1, @r3
     mov.l @r2, r2
     mov.w @r2, r1
-    extu.w r1, r1
     tst r1, r1
     bt/s .L_06017726
     mov #0x1F, r6
@@ -86,7 +84,6 @@ FUN_06017680:
     cmp/gt r6, r3
     bf .L_06017714
     mov.w @r2, r1
-    extu.w r1, r1
     tst r1, r1
     bf/s .L_06017714
     mov #0x0, r3

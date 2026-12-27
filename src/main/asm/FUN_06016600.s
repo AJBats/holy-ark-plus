@@ -32,11 +32,8 @@ FUN_06016600:
     cmp/hi r1, r9
     bt/s .L_060166F6
     mov r0, r12
-    mov r8, r1
-    add #0x4, r1
-    mov.w @r1, r1
-    extu.w r1, r1
-    tst r1, r1
+    mov.w @(4, r8), r0
+    tst r0, r0
     bt .L_0601667A
     mov.w @r8, r1
     extu.w r1, r1
@@ -92,28 +89,16 @@ FUN_06016600:
     shar r1
     mov.w r1, @r3
     mov.w r10, @r8
-    mov r8, r1
-    add #0x2, r1
-    mov.w r11, @r1
-    mov r8, r3
-    mov r2, r1
-    cmp/pz r1
-    bt/s .L_060166C0
-    add #0x4, r3
-    add #0x7, r1
-.L_060166C0:
-    shar r1
-    shar r1
-    shar r1
-    mov.w r1, @r3
-    mov r8, r2
-    add #0x6, r2
-    mov r10, r1
-    shlr2 r1
-    shlr r1
-    shll8 r1
-    or r11, r1
-    mov.w r1, @r2
+    mov r1, r0
+    mov.w r0, @(4, r8)
+    mov r11, r0
+    mov.w r0, @(2, r8)
+    mov r10, r0
+    shlr2 r0
+    shlr r0
+    shll8 r0
+    or r11, r0
+    mov.w r0, @(6, r8)
     mov.l .L_pool_06016724, r1
     mov r7, r8
     tst r14, r14

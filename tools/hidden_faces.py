@@ -17,6 +17,7 @@ table(section) gives the map's model section with this behind it, and its first 
     long    how many longs that is
     long    where the list for main's placed_swap is, or 0: how many models, then for each where it is and where its points, its
             faces and its attributes are when they are copied
+    long    where the pairs of models of tools/two_ways.py begin, or -1
     the places
     a word for each piece, in order, ending at PLANES
     PLANES: planes, 8 bytes each: the normal (three words, 16384 is 1) and how far the plane is from the piece's place
@@ -37,7 +38,7 @@ MODELS = 0x00234000
 PIECES = 12
 PIECE = 56
 PLACE = 32                      # in a piece
-HEADER = 44
+HEADER = 48
 MANY = 300                      # pieces that make the copy worth it
 LIMIT = 0x0027F800              # the table of groups, pieces.s
 # Fast memory behind every town's program, up to where the effects' are. A fight has its program there, from FIGHT on; so
@@ -118,11 +119,13 @@ def eighth(section, piece):
     return 1 + q[12] // 8192
 
 
-def fast_models(section):
+def fast_models(section, pairs=None):
     """(the bytes for MODELS_FAST, the list for placed_swap): the parts of models that most pieces use, as far as they fit."""
     count = struct.unpack_from('>H', section, 8)[0]
     users = Counter(m & 0x7FFFFFFF for i in range(count)
                     for m in struct.unpack_from('>8I', section, PIECES + PIECE * i) if m & 0x7FFFFFFF)
+    for model in [m for m in users if pairs and m >= pairs]:
+        users[model + 20] = users[model]
     parts, uses = {}, Counter()
     for model, n in users.items():
         points, n_points, polygons, n_polygons, attributes = struct.unpack_from('>5I', section, model - MODELS)
@@ -143,8 +146,8 @@ def fast_models(section):
     return bytes(image), struct.pack('>I', len(swaps) // 16) + swaps
 
 
-def table(section, name, sets=True):
-    """The section with its table, and how many pieces have planes. sets: False to leave data/seen's file out."""
+def table(section, name, sets=True, pairs=None):
+    """The section with its table, and how many pieces have planes. sets: False to leave data/seen's file out. pairs: where they begin"""
     with_sets = sets
     first, _, count = struct.unpack_from('>IIH', section)
     base = len(section)
@@ -202,12 +205,12 @@ def table(section, name, sets=True):
     body = body.ljust(len(body) + 3 & ~3, b'\0')
     models, longs, swaps_at = 0, 0, 0
     if planes_at and name[1] < '5':
-        image, swaps = fast_models(section)
+        image, swaps = fast_models(section, pairs)
         if MODELS + header + len(body) + len(image) + len(swaps) <= LIMIT and len(swaps) > 4:
             models, longs = MODELS + header + len(body), len(image) // 4
             swaps_at = models + len(image)
             body += image + swaps
     town = name[1] < '5' and name[:4] not in LEFT_ALONE
     faces = FACES if town and MODELS + header + len(body) <= FACES else FIGHT
-    out += struct.pack('>11I', first, places, stride, planes_at, copied, FAST, sets, faces, models, longs, swaps_at)
+    out += struct.pack('>12I', first, places, stride, planes_at, copied, FAST, sets, faces, models, longs, swaps_at, pairs or 0xFFFFFFFF)
     return bytes(out + body), sum(w % 4096 != 0 for w in words) if planes_at else 0

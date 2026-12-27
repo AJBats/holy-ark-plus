@@ -67,8 +67,7 @@ FUN_0601D848:
     mov.l .L_FUN_0601E188_0601D94C, r0
     jsr @r0
     mov #0x17, r4
-    mov r0, r1
-    tst r1, r1
+    tst r0, r0
     bt/s .L_0601D8DC
     mov #0x0, r11
     mov.l @r8, r1
@@ -219,8 +218,7 @@ FUN_0601D848:
     mov.l .L_FUN_0601E1BC_0601DA40, r0
     jsr @r0
     add #0xC, r4
-    mov r0, r1
-    tst r1, r1
+    tst r0, r0
     bt .L_0601D9F6
     mov.l @r8, r1
     mov.w .L_wpool_0601DA26, r2

@@ -45,30 +45,22 @@ FUN_0601701C:
     exts.w r4, r4
     add r1, r6
     exts.w r6, r6
-    mov r15, r1
-    add #0xC, r1
-    mov.w r4, @r1
-    mov r15, r1
-    add #0xE, r1
-    mov.w r5, @r1
-    mov r15, r1
-    add #0x10, r1
-    mov.w r6, @r1
-    mov r15, r1
-    add #0x12, r1
-    mov.w r5, @r1
-    mov r15, r1
-    add #0x14, r1
-    mov.w r6, @r1
-    mov r15, r1
-    add #0x16, r1
-    mov.w r7, @r1
-    mov r15, r1
-    add #0x18, r1
-    mov.w r4, @r1
-    mov r15, r1
-    add #0x1A, r1
-    mov.w r7, @r1
+    mov r4, r0
+    mov.w r0, @(0xC, r15)
+    mov r5, r0
+    mov.w r0, @(0xE, r15)
+    mov r6, r0
+    mov.w r0, @(0x10, r15)
+    mov r5, r0
+    mov.w r0, @(0x12, r15)
+    mov r6, r0
+    mov.w r0, @(0x14, r15)
+    mov r7, r0
+    mov.w r0, @(0x16, r15)
+    mov r4, r0
+    mov.w r0, @(0x18, r15)
+    mov r7, r0
+    mov.w r0, @(0x1A, r15)
     mov.l .L_VAR_060214C4_060170BC, r1
     mov.l .L_FUN_0600F6F4_060170C0, r0
     mov.l @r1, r5

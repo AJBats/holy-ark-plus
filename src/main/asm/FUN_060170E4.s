@@ -11,7 +11,6 @@ FUN_060170E4:
     sts.l pr, @-r15
     mov.l .L_DAT_0601F8AE_06017268, r1
     mov.b @r1, r1
-    exts.b r1, r1
     tst r1, r1
     bt/s .L_06017104
     add #-0xC, r15

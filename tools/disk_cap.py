@@ -32,7 +32,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def on_disk(path, stat):
     """The bytes a file takes: fewer than its length only if Windows keeps it compressed. Small ones aren't looked up."""
-    if stat.st_size < 1 << 20 or os.name != 'nt':
+    if stat.st_size < 1 << 12 or os.name != 'nt':
         return stat.st_size
     ask = ctypes.windll.kernel32.GetCompressedFileSizeW
     ask.restype = ctypes.c_uint32

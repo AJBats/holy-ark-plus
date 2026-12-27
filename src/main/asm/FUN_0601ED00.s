@@ -11,9 +11,8 @@ FUN_0601ED00:
     mov.l r2, @(4, r14)
     mov #0x55, r1
     mov.b r1, @r14
-    mov r14, r1
-    add #0x2, r1
-    mov.w r5, @r1
+    mov r5, r0
+    mov.w r0, @(0x2, r14)
     mov.l r6, @(4, r14)
     mov r14, r1
     add #0x4, r1
