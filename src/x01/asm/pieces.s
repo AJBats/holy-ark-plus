@@ -191,7 +191,8 @@ light_at:
     .set WHOLE_END, 40
     .set SEEN_NEXT, 44                  /* the next group's word of the picture's set, or 0 */
     .set SEEN_BITS, 48                  /* this group's: its next piece is bit 31 */
-    .set FRAME, 52
+    .set EYE, 52                        /* less than 0, in whole units: x, y, z. light has where the shading counts from */
+    .set FRAME, 64
 pieces_draw:
     mov.l r8, @-r15
     mov.l r9, @-r15
@@ -205,6 +206,8 @@ pieces_draw:
     add #-FRAME, r15
     mov.l r4, @(REACH, r15)
     mov.l .L_main_placed_begin, r0
+    mov r15, r5
+    add #EYE, r5
     jsr @r0
     mov r12, r4
 
@@ -462,11 +465,13 @@ pieces_draw:
     add r7, r2
     mov r12, r14
     add #TOWARDS+6, r14
-    mov.l @(FROM_Z, r12), r4
+    mov.l @(EYE+8, r15), r4
     add r5, r4
     mov.w r4, @-r14
-    mov.w r3, @-r14
-    mov.l @(FROM_X, r12), r4
+    mov.l @(EYE+4, r15), r4
+    add r0, r4
+    mov.w r4, @-r14
+    mov.l @(EYE, r15), r4
     add r6, r4
     mov.w r4, @-r14
 .L_plane:

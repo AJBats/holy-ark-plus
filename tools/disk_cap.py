@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 LIMIT_GB = 5
 WARN_GB = 4
-STOP_GB = 4.7
+STOP_GB = 4.85
 WORKTREE_GB = 0.7         # what one worktree should use of its own
 WORKTREE_STOP_GB = 1.5    # and where nothing more is written in it
 CACHE_S = 600

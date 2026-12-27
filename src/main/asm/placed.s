@@ -262,10 +262,12 @@ placed_swaps:
     .4byte 0
 
 /* A new picture: no turn is worked out yet. If something else has come over the models in fast memory, they are given up.
-   r4: the end of x01's light, which begins with the eye. Maps that don't shade by distance leave
-   it as the last map had it, but which way a piece's faces look depends on it, so here it comes from the view's matrix:
-   its place, turned back. Uses r0-r7. */
+   r4: the end of x01's light, which begins with the place that pieces are shaded by the distance from. That is the eye, but for
+   a map with a lamp; maps that don't shade by distance leave it as the last map had it, and get the eye there.
+   r5: where the eye goes, less than 0 and in whole units: x, y and z, from the view's matrix, its place turned back.
+   Uses r0-r7. */
     .set EYE_BEFORE, 40                 /* LIGHT_END in x01's pieces.s */
+    .set LAMP, 64                       /* the shading's place is another than the eye, if so far from it */
     .global placed_begin
 placed_begin:
     mov.l .L_begin_models, r1
@@ -274,21 +276,20 @@ placed_begin:
     cmp/eq r0, r1
     bt .L_begin_turns
     sts.l pr, @-r15
+    mov.l r5, @-r15
     bsr placed_leave
     mov.l r4, @-r15
     mov.l @r15+, r4
+    mov.l @r15+, r5
     lds.l @r15+, pr
 .L_begin_turns:
     mov.l .L_placed_known, r1
     mov #0x0, r0
     mov.l r0, @r1
     mov.l r0, @(4, r1)
-    mov.l .L_begin_shading, r1
-    mov.b @r1, r0
-    tst r0, r0
-    bf .L_begin_done
+    mov.l r4, @-r15
+    mov r5, r4
     mov.l @(28, gbr), r0
-    add #-EYE_BEFORE, r4
     mov r0, r5
     mov #0x3, r7
 .L_begin_axis:
@@ -311,9 +312,39 @@ placed_begin:
     dt r7
     bf/s .L_begin_axis
     add #-0x2C, r5
-.L_begin_done:
+    mov.l .L_begin_shading, r1
+    mov.b @r1, r3
+    mov #0x3, r7
+    mov #0x0, r6
+    mov.l @r15+, r5
+    add #-EYE_BEFORE, r5
+    add #-0xC, r4
+.L_begin_whole:
+    mov.l @r4, r1
+    tst r3, r3
+    bf .L_begin_shaded
+    mov.l r1, @r5
+.L_begin_shaded:
+    mov.l @r5+, r2
+    sub r1, r2
+    swap.w r2, r2
+    exts.w r2, r2
+    add #LAMP, r2
+    mov #2*LAMP-1, r0
+    cmp/hs r0, r2
+    bf .L_begin_near
+    mov #0x1, r6
+.L_begin_near:
+    neg r1, r1
+    swap.w r1, r1
+    exts.w r1, r1
+    mov.l r1, @r4
+    dt r7
+    bf/s .L_begin_whole
+    add #0x4, r4
+    mov.l .L_placed_known, r1
     rts
-    nop
+    mov.l r6, @(PLACED_LAMP, r1)
     .balign 4
 .L_begin_shading:
     .4byte VAR_0602180C
@@ -455,10 +486,11 @@ placed_hand:
     .4byte FUN_060040A0
 .L_placed_pop:
     .4byte FUN_060041C4
-/* one byte a turn: worked out in this picture */
+/* one byte a turn: worked out in this picture; then, a long, whether this picture is shaded from another place than the eye */
+    .set PLACED_LAMP, 8
     .global placed_known
 placed_known:
-    .space 8
+    .space 12
 /* The second CPU's alone: it reads and writes them through its cache. Twelve longs a turn, like every matrix. */
     .balign 16
 placed_turns:
@@ -529,13 +561,17 @@ placed_gone:
 /* The set of pieces that can be seen from where this picture is taken, or 0: draw them all. The player stands BACK in front of
    the eye; if that is on one of the parts of ways of tools/seen.py's file, at a height the eye has there, with a level view and
    a zoom that one of the files is for, the part's set for the direction holds all that shows. While a piece that hides others is out of
-   its place, a door that opens, it doesn't.
+   its place, a door that opens, or while the picture is shaded from another place than the eye, it doesn't.
    r12: x01's light + LIGHT_END, whose fields these are; r1: x01's list of the pieces that are out, or -1. Gives r0; uses all but r12. */
     .global placed_set
 placed_set:
     mov.l @(PLACED_SEEN, r12), r7
     tst r7, r7
     bt .L_mover_hides
+    mov.l .L_set_known, r0
+    mov.l @(PLACED_LAMP, r0), r0
+    tst r0, r0
+    bf .L_mover_hides
     mov r7, r5
     add #HIDES_NOTHING, r5
     mov.w @r5, r0
@@ -783,6 +819,8 @@ placed_set:
     .balign 4
 .L_seen_part:
     .4byte seen_part
+.L_set_known:
+    .4byte placed_known
 seen_part:
     .2byte 0
     .balign 4

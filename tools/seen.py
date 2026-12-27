@@ -341,6 +341,8 @@ def one_file(img, name, longest, taken):
         cuts = max(1, math.floor(math.dist(w[:3], w[3:]) / most))
         ends = [tuple(round(a + (b - a) * i / cuts) for a, b in zip(w[:3], w[3:])) for i in range(cuts + 1)]
         for a, b in zip(ends, ends[1:]):
+            if a[::2] == b[::2]:        # a shaft, straight down: the game could be anywhere on a part of no length
+                continue
             for p in (a, b):
                 for q in at_point.setdefault(p, []):
                     links += [(q * DIRECTIONS + d, len(parts) * DIRECTIONS + d) for d in range(DIRECTIONS)]
