@@ -190,7 +190,7 @@ light_at:
     .set WHOLE, 36
     .set WHOLE_END, 40
     .set SEEN_NEXT, 44                  /* the next group's word of the picture's set, or 0 */
-    .set SEEN_BITS, 48                  /* this group's: its last piece is bit 0 */
+    .set SEEN_BITS, 48                  /* this group's: its next piece is bit 31 */
     .set FRAME, 52
 pieces_draw:
     mov.l r8, @-r15
@@ -315,6 +315,16 @@ pieces_draw:
     tst r4, r4
     bt .L_skip_group
 .L_group_seen:
+    shll16 r4                           /* the first piece's bit to the top, in the last group too */
+    mov #GROUP, r5
+    sub r10, r5
+.L_first_bit:
+    tst r5, r5
+    bt .L_first_on_top
+    shll r4
+    bra .L_first_bit
+    add #-0x1, r5
+.L_first_on_top:
     mov.l r4, @(SEEN_BITS, r15)
     mov.l @(BOX_X1, r12), r4
     cmp/gt r4, r0
@@ -364,13 +374,10 @@ pieces_draw:
     add r0, r8
 
 .L_draw_piece:
-    mov.l .L_bits, r2
-    mov r10, r0
-    add r0, r0
-    mov.w @(r0, r2), r2
     mov.l @(SEEN_BITS, r15), r1
-    tst r2, r1
-    bt .L_piece_far
+    shll r1
+    bf/s .L_piece_far
+    mov.l r1, @(SEEN_BITS, r15)
     mov.w @r8, r6
     mov.l @(BOX_X1, r12), r1
     cmp/gt r1, r6
@@ -404,6 +411,18 @@ pieces_draw:
     add r1, r13
     cmp/hs r2, r13
     bf .L_piece_near
+    mov #0x20, r1                       /* dungeons take a piece away by sinking it, 10000 deep */
+    shll8 r1
+    cmp/gt r1, r3
+    bf .L_piece_far
+    mov r8, r2
+    add #-PLACE, r2
+.L_piece_gone:
+    mov.l .L_main_placed_gone, r0
+    jsr @r0
+    nop
+    bra .L_piece_done
+    nop
 .L_piece_far:
     dt r10
     bf/s .L_draw_piece
@@ -493,7 +512,7 @@ pieces_draw:
     add #-PLACE, r2
     mov.l @r2, r1
     cmp/pz r1
-    bf .L_piece_done
+    bf .L_piece_gone
     mov r12, r1
     add #LIGHT_STEPS-LIGHT_END, r1
 .L_model:
@@ -598,16 +617,12 @@ pieces_draw:
     rts
     mov.l @r15+, r8
     .balign 4
-bits:                                   /* a piece's bit, by how many are left in its group */
-    .2byte 0, 0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0080
-    .2byte 0x0100, 0x0200, 0x0400, 0x0800, 0x1000, 0x2000, 0x4000, 0x8000
-    .balign 4
-.L_bits:
-    .4byte bits
 .L_movers:
     .4byte VAR_06046D70
 .L_main_placed_set:
     .4byte main_placed_set
+.L_main_placed_gone:
+    .4byte main_placed_gone
 .L_light_end:
     .4byte light + LIGHT_END
 .L_groups:

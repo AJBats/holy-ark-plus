@@ -464,37 +464,120 @@ placed_known:
 placed_turns:
     .space 384
 
-/* The set of pieces that can be seen from where this picture is taken, or 0: draw them all. The player stands BACK in front of
-   the eye; if that is on one of the parts of ways of tools/seen.py's file, at a height the eye has there, with a level view as
-   wide as the map's, the part's set for the direction holds all that shows. While a piece is out of its place, a door
-   that opens, it doesn't.
-   r12: x01's light + LIGHT_END, whose fields these are; r1: x01's list of the pieces that are out, or -1. Gives r0; uses all but r12. */
     .set PLACED_SEEN, 60
     .set PLACED_FROM_Y, 24
     .set BACK, 42                       /* as in tools/seen.py */
-    .set MOVERS, 52
+    .set MOVERS, 52                     /* x01's things of their own: a word each, -1: none, and MOVER_FIRST on from there each one's 0xE8 bytes */
+    .set MOVER_FIRST, 0x70
     .set PARTS, 0                       /* the file: how many parts */
-    .set FOCAL, 6                       /* how far the eye is from the window */
+    .set PIECES, 4
+    .set FOCAL, 6                       /* how far the eye is from the window, at least */
     .set FIRST_STEP, 8                  /* the brightness of its pieces: the squares light_setup in x01 makes */
     .set LAST_STEP, 12
-    .set PARTS_BEGIN, 16
+    .set LONGEST, 16                    /* how far the eye may be from the window at most */
+    .set NEXT_FILE, 18                  /* how many words on is a file that holds when the camera is zoomed in more, or 0 */
+    .set HIDES_NOTHING, 20              /* how many words on is a byte for each piece, 1 if it hides nothing, or 0 */
+    .set PARTS_BEGIN, 22
     .set PART_SIZE, 44                  /* a part: its ends, x z x z, then these */
     .set PART_LOW, 8                    /* the least and the most the eye is above 0 */
     .set PART_HIGH, 10
     .set PART_SETS, 12                  /* for each direction where its set is, in words from the file's start */
+    .set GONE_SET, 44                      /* pieces.s's SEEN_NEXT: where it is in this picture's set, or 0 */
+
+/* pieces.s in x01 found a piece of this picture's set taken away. If it hid others, the map's sets are wrong from now on: no more
+   of them until the next map. r2: the piece; r12: x01's light + LIGHT_END. May use r0-r7. */
+    .global placed_gone
+placed_gone:
+    mov.l @(GONE_SET, r15), r0
+    tst r0, r0
+    bt .L_gone_known
+    mov.l @(PLACED_SEEN, r12), r7
+    tst r7, r7
+    bt .L_gone_known
+    mov r7, r1
+    add #HIDES_NOTHING, r1
+    mov.w @r1, r0
+    extu.w r0, r0
+    tst r0, r0
+    bt .L_gone_hid
+    add r0, r0
+    add r0, r7
+    /* its number: how far it is from the first, / 56 */
+    mov.l .L_gone_first, r1
+    sub r1, r2
+    shlr2 r2
+    shlr r2
+    mov.w .L_gone_seventh, r1
+    mulu.w r1, r2
+    sts macl, r0
+    shlr16 r0
+    mov.b @(r0, r7), r0
+    tst r0, r0
+    bf .L_gone_known
+.L_gone_hid:
+    mov #0x0, r0
+    mov.l r0, @(PLACED_SEEN, r12)
+.L_gone_known:
+    rts
+    nop
+.L_gone_seventh:
+    .2byte 9363                         /* 65536 / 7, rounded up */
+    .balign 4
+.L_gone_first:
+    .4byte 0x0023400C
+
+/* The set of pieces that can be seen from where this picture is taken, or 0: draw them all. The player stands BACK in front of
+   the eye; if that is on one of the parts of ways of tools/seen.py's file, at a height the eye has there, with a level view and
+   a zoom that one of the files is for, the part's set for the direction holds all that shows. While a piece that hides others is out of
+   its place, a door that opens, it doesn't.
+   r12: x01's light + LIGHT_END, whose fields these are; r1: x01's list of the pieces that are out, or -1. Gives r0; uses all but r12. */
     .global placed_set
 placed_set:
     mov.l @(PLACED_SEEN, r12), r7
     tst r7, r7
-    bt .L_seen_none
+    bt .L_mover_hides
+    mov r7, r5
+    add #HIDES_NOTHING, r5
+    mov.w @r5, r0
+    extu.w r0, r0
+    tst r0, r0
+    bt/s .L_movers
+    mov #0x0, r5
+    add r0, r0
+    mov r0, r5
+    add r7, r5
+.L_movers:
     mov #MOVERS, r2
-    mov #-0x1, r3
+    mov r1, r4
+    add #MOVER_FIRST, r4
+    mov.w .L_mover_piece, r0
+    add r0, r4
+    mov.w .L_mover_size, r3
+    mov.w @(PIECES, r7), r0
+    mov r0, r6
 .L_mover:
     mov.w @r1+, r0
-    cmp/eq r3, r0
-    bf .L_seen_none
+    cmp/eq #-0x1, r0
+    bt .L_mover_next
+    mov.w @r4, r0                       /* the piece it was; below 0 or beyond the last: something else */
+    cmp/hs r6, r0
+    bt .L_mover_next
+    tst r5, r5
+    bt .L_mover_hides
+    mov.b @(r0, r5), r0
+    tst r0, r0
+    bf .L_mover_next
+.L_mover_hides:
+    rts
+    mov #0x0, r0
+.L_mover_piece:
+    .2byte 0x8A
+.L_mover_size:
+    .2byte 0xE8
+.L_mover_next:
     dt r2
-    bf .L_mover
+    bf/s .L_mover
+    add r3, r4
     mov.l @(LAST_STEP, r7), r2          /* a piece's model goes by its distance */
     mov.l @r12, r3
     cmp/eq r3, r2
@@ -509,8 +592,22 @@ placed_set:
     swap.w r0, r2
     exts.w r2, r2
     mov.w @(FOCAL, r7), r0              /* wider shows more; narrower leaves out more of what is near */
-    cmp/eq r0, r2
+    cmp/ge r0, r2
     bf .L_seen_none
+.L_zoom:
+    mov r7, r1
+    add #LONGEST, r1
+    mov.w @r1+, r0
+    cmp/gt r0, r2
+    bf .L_zoom_held
+    mov.w @r1, r0
+    extu.w r0, r0
+    tst r0, r0
+    bt .L_seen_none
+    add r0, r0
+    bra .L_zoom
+    add r0, r7
+.L_zoom_held:
     mov.l @(28, gbr), r0
     mov r0, r1
     mov.l @(20, r1), r2                 /* the view's matrix: 1 when it is level */

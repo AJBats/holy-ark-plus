@@ -4,7 +4,7 @@
    In, all little-endian: how many faces, pieces, views, sets; a face: 12 floats (its corners), 3 floats (its normal), its
    piece, 1 if it hides what is behind it, 1 if it is seen from both sides, at which of the eight steps of distance the piece
    looks like this (a bit each, 1 the nearest); how far each step reaches (8 floats);
-   the map's reach around a place and its FOCAL (two floats); a piece: its place (3 floats); for each piece
+   the map's reach around a place, its FOCAL and the longest at which the sets are to hold too (three floats); a piece: its place (3 floats); for each piece
    which of the map's boxes it is out of (a bit each); a view: the eye (3 floats), sine and cosine of its heading, its set, which
    boxes the player is in: the game may leave out what is outside, so that hides nothing.
    A piece has a model for each step: near ones are single bricks, far ones whole walls, and some have none. Each
@@ -117,7 +117,7 @@ int main(void)
     Face *face = many(f, sizeof *face, faces);
     float *reach = many(f, sizeof *reach, 8), around = *(float *)many(f, sizeof(float), 1);
     FOCAL = *(float *)many(f, sizeof(float), 1) * SCALE;
-    NEAR_EYE = FOCAL / SCALE / 4 + 1.6f;
+    NEAR_EYE = *(float *)many(f, sizeof(float), 1) / 4 + 1.6f;
     float (*place)[3] = many(f, sizeof *place, pieces);
     uint32_t *outside = many(f, sizeof *outside, pieces);
     View *view = many(f, sizeof *view, views);

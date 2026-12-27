@@ -11,11 +11,17 @@ There is room for few sets in a big map, so they are joined: two that become one
 the one now draws for nothing in the other's pictures; what is outside the other's pictures costs nothing. The cheapest
 go first, until the map has room for the rest (ROOM, and what tools/hidden_faces.py leaves) and none is left that costs next to nothing.
 
-The file: how many parts, how many bytes a set, how many pieces, how far the eye is from the window, rounded down (words):
-a map's program may zoom; the squares of how far the first and the last step of distance reach (longs): without
-these the sets are not valid; for each part PART_WORDS words: its ends (x z x z), the least and the most that the eye is above 0
-on it, and for each direction where its set is, in words from the file's start; then the sets, a word for 16 pieces, the last
-of them bit 0. Pieces that a story's flag swaps for others hide nothing.
+The file: how many parts, how many bytes a set, how many pieces, how far the eye is from the window at least, rounded down
+(words); the squares of how far the first and the last step of distance reach (longs): without these the sets are not valid; how far
+the eye is from the window at most, how many words on another such file begins that holds for more, or 0, and how many words on
+is a byte for each piece, 1 if it hides nothing, or 0 if there's no such table (words); for each part
+PART_WORDS words: its ends (x z x z), the least and the most that the eye is above 0 on it, and for each direction where
+its set is, in words from the file's start; then the sets, a word for 16 pieces, the last of them bit 0.
+The first file is for the map's own view. When somebody talks, the camera zooms in, and the game leaves out more of what is near: a
+wall that hid something may be gone. So towns and houses have a second one, where nothing nearer than that hides anything.
+Pieces that a story's flag swaps for others hide nothing, nor do those that the map's program
+takes away or moves as the map begins (data/gone.txt, from the running game). While one is moved that does hide something, the
+sets aren't used: that's what the table is for.
 """
 import glob
 import heapq
@@ -50,6 +56,9 @@ WOODS = tuple((OPEN, OPEN, OPEN, z) for z in (480, 580, 730)) + ((OPEN, -400, OP
 TOWER = ((-2920, 1960, -1960, 2920), (-1480, 1640, -840, 2280), (-4840, 3240, -4200, 3880))
 BOXES = {'M106': ((-40, OPEN, OPEN, OPEN), (OPEN, -280, OPEN, OPEN)), 'M121': CASTLE, 'M125': CASTLE, 'M126': CASTLE, 'M131': WOODS, 'M161': WOODS,
          'M611': TOWER, 'M612': TOWER, 'M613': TOWER, 'M614': TOWER}
+SOMETIMES = ('M514',)             # maps whose program changes the eye's height only at a point in the story
+TALK = 375                      # how far the eye is from the window as the camera has zoomed in on somebody
+HEAD_BYTES = 22
 CHEAP = 2e-4                    # screens painted for nothing, for joining two sets though there is room
 # in the map's header: whether brightness goes by distance, its two numbers for that, how far around its place a piece reaches,
 # and the angle of the view
@@ -75,6 +84,18 @@ def solid_textures(section1):
             w, h, at = struct.unpack_from('>HHI', raw, 8 + 8 * t)
             texels = struct.unpack_from(f'>{w * h}H', raw, 8 + 8 * n + at)
             out[first + t] = all(v & 0x8000 for v in texels)
+    return out
+
+
+def gone(name):
+    """The pieces of data/gone.txt: a map, and numbers and spans of numbers"""
+    out = set()
+    with open('data/gone.txt') as f:
+        for line in f:
+            of, *spans = line.split()
+            for span in spans if of == name else ():
+                a, _, b = span.partition('-')
+                out |= set(range(int(a), int(b or a) + 1))
     return out
 
 
@@ -183,7 +204,11 @@ def heights(name):
                 near = text.rfind('VAR_060214C8', 0, m.end())
                 if m[3] == reg and 0 <= near and text.count('\n', near, m.end()) <= 12 and int(m[1], 16) >= 0x20:
                     found.add(int(m[1], 16))
-    return sorted(found) or [UP]
+        found |= {UP + int(more, 16) for more in re.findall(     # some add to it
+            r'mov\.l \.L_main_VAR_060214C8_\w+, r2\n    mov\.w @r2, r1\n(?:    mov\.l .*\n)?    add #0x([0-9A-F]+), r1\n    mov\.w r1, @r2\n', text)}
+    if not found or name in SOMETIMES:
+        found.add(UP)
+    return sorted(found)
 
 
 def direction(c, s):
@@ -280,18 +305,36 @@ def compiled():
 
 
 def make(img, name):
+    """Writes the map's file; what to say about it"""
+    first, said = one_file(img, name, None, 0)
+    if not first:
+        return said
+    second = b''
+    if name[1] < '5':
+        second, more = one_file(img, name, TALK, len(first))
+        said += '\n    zoomed in: ' + more.split(': ', 1)[1]
+    if second:
+        first = first[:18] + struct.pack('>H', len(first) // 2) + first[20:]
+    os.makedirs('data/seen', exist_ok=True)
+    with open(f'data/seen/{name}.bin', 'wb') as f:
+        f.write(first + second)
+    return said
+
+
+def one_file(img, name, longest, taken):
+    """(a file whose sets hold up to this distance of the eye from the window, or the map's own; b'' if there's nothing to be had, what to say about it)"""
     lba, size = next((lba, size) for path, lba, size, _ in img.records() if os.path.basename(path) == name + '.MDX')
     whole = img.read(lba, (size + 2047) // 2048)[:size]
     part = [whole[at:at + n] for at, n in mdx_sections(whole)]
     models = own_section(part[4])
-    faces, places = town_faces(models, solid_textures(part[1]), swapped(part[1]))
+    faces, places = town_faces(models, solid_textures(part[1]), loose := swapped(part[1]) | gone(name))
     ways, points = net(models)
     if not ways:
-        return f'{name}: nowhere to walk'
+        return b'', f'{name}: nowhere to walk'
     n = len(places)
     even = (n + 15) // 16 * 2
     free = (FACES if name[1] < '5' else LIMIT) - MODELS - len(table(models, name, sets=False)[0])
-    room = min(ROOM, free - 64)
+    room = min(ROOM, free - 64 - taken - n)
     most = max(PART, sum(math.dist(w[:3], w[3:]) for w in ways) / min(PARTS, room / 6 / 2 / PART_WORDS))
     parts, links, at_point = [], [], {}
     for w in ways:
@@ -305,14 +348,14 @@ def make(img, name):
             parts.append((*a, *b))
     for k in range(len(parts)):
         links += [(k * DIRECTIONS + d, k * DIRECTIONS + e) for d in range(DIRECTIONS) for e in range(d + 1, DIRECTIONS)]
-    head = 16 + 2 * PART_WORDS * len(parts)
+    head = HEAD_BYTES + 2 * PART_WORDS * len(parts)
     if room < head + 4 * even:
-        return f'{name}: no room'
+        return b'', f'{name}: no room'
     shape = struct.unpack_from('>I', part[1])[0] - HEAD
     focal = 176 / math.tan(struct.unpack_from('>H', part[1], shape + ANGLE)[0] * math.pi / 65536)
     reach, ups = reaches(part[1]), heights(name)
     owners = [struct.unpack_from('<i', f, 60)[0] for f in faces]
-    shared = struct.pack('<10f', *reach, struct.unpack_from('>H', part[1], shape + AROUND)[0], focal)
+    shared = struct.pack('<11f', *reach, struct.unpack_from('>H', part[1], shape + AROUND)[0], focal, longest or focal)
     shared += b''.join(struct.pack('<3f', *p) for p in places)
     shared += b''.join(struct.pack('<I', boxes(name, x, z, False)) for x, _, z in places)
     tool, jobs = compiled(), max(1, (os.cpu_count() or 2) * 3 // 4)
@@ -342,19 +385,17 @@ def make(img, name):
     lone[:, :n] = sets
     if n % 16:                          # the last group has fewer: its last piece is bit 0 too
         lone[:, -16:] = np.roll(lone[:, -16:], 16 - n % 16, axis=1)
-    out = struct.pack('>4H2I', len(parts), even, n, int(focal), int(reach[0] ** 2), int(reach[7] ** 2))
+    out = struct.pack('>4H2I3H', len(parts), even, n, int(focal), int(reach[0] ** 2), int(reach[7] ** 2), int(longest or focal), 0, (head + even * len(sets)) // 2 if loose else 0)
     for k, w in enumerate(parts):
         own = [(head + even * which[DIRECTIONS * k + d]) // 2 for d in range(DIRECTIONS)]
         out += struct.pack(f'>6h{DIRECTIONS}H', w[0], w[2], w[3], w[5], min(ups) - max(w[1], w[4]) - 1, max(ups) - min(w[1], w[4]) + 1, *own)
-    out += np.packbits(lone, axis=1).tobytes()
-    os.makedirs('data/seen', exist_ok=True)
-    with open(f'data/seen/{name}.bin', 'wb') as f:
-        f.write(out)
+    out += np.packbits(lone, axis=1).tobytes() + bytes(i in loose for i in range(n)) * bool(loose)
+    out += b'\0' * (-len(out) % 4)
     whole_map, now, best = paint.sum(1), (paint * sets[which]).sum(1), (paint * seen).sum(1)
     heavy = np.argsort(whole_map)[-max(1, len(whole_map) // 20):]
     say = '; '.join(f'{a.mean():.2f} -> {b.mean():.2f} ({c.mean():.2f} with room for all)' for a, b, c in
                     ((whole_map, now, best), (whole_map[heavy], now[heavy], best[heavy])))
-    return (f'{name}: {n} pieces, {len(faces)} faces, {points} points, {len(ways)} ways, {len(parts)} parts, eye {ups} up, {sum(d[2] for d in done)} views, '
+    return out, (f'{name}: {n} pieces, {len(faces)} faces, {points} points, {len(ways)} ways, {len(parts)} parts, eye {ups} up, {sum(d[2] for d in done)} views, '
             f'{len(sets)} sets, {len(out)} bytes of {free}\n    screens painted, middle and in the heaviest twentieth: {say}')
 
 

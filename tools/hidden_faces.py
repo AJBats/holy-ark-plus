@@ -6,7 +6,8 @@ table(section) gives the map's model section with this behind it, and its first 
 
     long    where the first long led before
     long    PLACES, the first piece's place: three words
-    long    how far it is to the next one's: 6, or 56 if the places are still in the pieces, for want of room
+    long    how far it is to the next one's: 6, or 56 if the places are still in the pieces: in a dungeon, whose program moves some,
+            and for want of room
     long    PLANES, or 0: nothing is known of this map's pieces
     long    how many longs to copy, from PLACES on, to
     long    FAST; 0 longs in a dungeon
@@ -51,6 +52,7 @@ SLACK = 4
 MOST = 4                        # planes a piece
 # their programs change models or pieces as they run
 LEFT_ALONE = {'M123', 'M141', 'M146', 'M531', 'M602'}
+UNPROVEN = {'M161', 'M301', 'M512', 'M515', 'M621', 'M622'}     # nobody has walked in these with data/seen's file: a film's, or not to be warped to
 
 
 def turned(v, turns, size):
@@ -170,7 +172,7 @@ def table(section, name, sets=True):
     body = b''
     if any(words):
         own_places = b''.join(section[PIECES + PIECE * i + PLACE:][:6] for i in range(count))
-        for part in (own_places, b''):
+        for part in (own_places, b'') if name[1] < '5' else (b'',):     # a dungeon's program moves pieces: their places as they are
             body, planes_at = block(part)
             if MODELS + header + len(body) <= LIMIT:
                 if part:
@@ -187,7 +189,7 @@ def table(section, name, sets=True):
     struct.pack_into('>I', out, 0, MODELS + header - HEADER)
     seen, sets = b'', 0
     file = os.path.join('data', 'seen', name[:4] + '.bin')
-    if with_sets and any(words) and os.path.exists(file):
+    if with_sets and any(words) and name[:4] not in UNPROVEN and os.path.exists(file):
         with open(file, 'rb') as f:
             seen = f.read()
         if struct.unpack_from('>H', seen, 4)[0] != count:
