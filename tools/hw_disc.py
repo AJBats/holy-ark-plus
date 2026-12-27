@@ -1,4 +1,4 @@
-"""hw_disc.py <disc> <main.elf or -> <out> [--trace | --spots]: a disc that plays itself, for speed tests on a Saturn with nobody at the pad.
+"""hw_disc.py <disc> <main.elf or -> <out> [--trace | --spots | --at=MAP,TALK:X,Z,WAY[:X,Z,WAY...]]: a disc that plays itself, for speed tests on a Saturn with nobody at the pad.
 
 It presses through the opening, which leads to Enrich (map 111) instead of the menu, and turns and walks there over and over, by the count of
 vertical blanks. Its saves are cut off: everything that leads to the Saturn's save library leads to a stand-in that tells of one
@@ -8,7 +8,10 @@ from; -: the game's own. The script takes the place of three functions of main t
 --trace: it walks for half a minute, notes when each CPU and VDP1 finish every picture (hw_trace.s), and then plays the
 notes on the screen for hw_trace.py.
 --spots: the same, but it stands for five seconds at each of the three heavy spots that Alan found in Enrich, and then
-walks from the last. hw_trace.py --spots takes them apart."""
+walks from the last. hw_trace.py --spots takes them apart.
+--at: the same at places in another map, after pressing C over and over for so many fields, for whoever talks there first. A place may have a Y, for the
+floor there: X,Z,WAY,Y."""
+import math
 import os
 import struct
 import subprocess
@@ -25,10 +28,24 @@ SCRIPT = [('map', OPENING), (180, NONE), (6, START), (150, NONE), (6, START), (2
 ROOM = ('FUN_060183C4', 336)            # and FUN_0601842C, FUN_060184A4
 TRACED = SCRIPT[:SCRIPT.index('again')] + [(1, 0x2)] + SCRIPT[SCRIPT.index('again') + 1:] + [(1, 0x1), 'again', (2, 0)]
 # steps that put the player somewhere: a halfword so many longs into PLAYER, as -2 less that. They look at the place 80 ahead
-PLAYER, PUT = 0x060219C4, {name: -2 - at // 4 for name, at in dict(x=0, z=8, way=0x48, to_x=0x11C, to_z=0x124).items()}
+PLAYER, PUT = 0x060219C4, {name: -2 - at // 4 for name, at in dict(x=0, y=4, z=8, way=0x48, to_x=0x11C, to_z=0x124).items()}
 SPOTS = [step for x, z, way, to_x, to_z in ((40, 5, 0, 120, 5), (135, 5, 0, 215, 5), (135, -560, 0x4000, 135, -480))
          for step in (('x', x), ('z', z), ('to_x', to_x), ('to_z', to_z), ('way', way), (120, NONE), (300, NONE))]
 STANDING = SCRIPT[:SCRIPT.index('again')] + [(1, 0x2)] + SPOTS + [(240, UP), (240, RIGHT), (240, UP), (1, 0x1), 'again', (2, 0)]
+
+
+def standing(places):
+    steps = []
+    for x, z, way, *y in places:
+        a = way * math.tau / 65536
+        for name, value in dict(x=x, z=z, y=y and y[0], to_x=round(x + 80 * math.cos(a)), to_z=round(z + 80 * math.sin(a)),
+                                way=(way + 0x8000) % 65536 - 0x8000).items():
+            if name != 'y' or value:
+                steps.append((name, value))
+        steps.append((420, NONE))
+    return steps
+
+
 TRACE_ROOM = ('FUN_06077634', 0x06078168 - 0x06077634)      # X02's: no step of the script gets there
 SAVE_VECTOR, SAVE_INIT = 0x06000354, 0x06000358
 
@@ -79,7 +96,7 @@ hook:
     mov.l r2, @r1
     mov.l r3, @(4, r1)
 .Lpress:
-TRACE_STEP    mov.l .Lpad, r3
+TRACE_STEPTALK_STEP    mov.l .Lpad, r3
     mov.l @r3, r3
     mov #0x2, r0
     mov.b r0, @r3
@@ -88,6 +105,9 @@ TRACE_STEP    mov.l .Lpad, r3
     mov.l .Lreal, r0
     jmp @r0
     nop
+    .ifdef talks
+.Ltalk: .2byte 0xFDFF
+    .endif
     .balign 4
 .Lstate: .4byte state
 .Lmap: .4byte 0x06021888
@@ -133,6 +153,18 @@ save_init: .4byte save_start
 /* partition, format, state, write, read, delete, directory, compare, date, date */
 save_table: .4byte 0, save_none, save_refused, save_state, save_refused, save_refused, save_refused, save_none
     .4byte save_refused, save_refused, save_refused
+'''
+# in the hook: a step that presses C again and again, button 4
+TALK, TALK_STEP = 0x4, '''    mov r6, r0
+    tst #0x4, r0
+    bf .Lno_talk
+    mov.l .Lstate, r1
+    mov.l @(4, r1), r0
+    mov #-0x1, r6
+    tst #0x10, r0
+    bf .Lno_talk
+    mov.w .Ltalk, r6
+.Lno_talk:
 '''
 # in the hook: a step of the script for the trace, buttons 1 and 2, which no pad has
 TRACE_STEP = '''    mov r6, r0
@@ -195,7 +227,13 @@ def labels(elf):
 
 def main():
     spots = '--spots' in sys.argv
-    trace = spots or '--trace' in sys.argv
+    where = next((x[5:].split(':') for x in sys.argv if x.startswith('--at=')), None)
+    first, script = ENRICH, STANDING if spots else SCRIPT
+    if where:
+        first, talk = map(int, where[0].split(','))
+        script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE)] + [(talk, TALK)] * bool(talk) + [(1, 0x2)]
+        script += standing([[int(v, 0) for v in place.split(',')] for place in where[1:]]) + [(1, 0x1), 'again', (2, 0)]
+    trace = spots or bool(where) or '--trace' in sys.argv
     disc, elf, out = [x for x in sys.argv[1:] if not x.startswith('--')]
     names = labels(elf)
     menu_names = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x02.elf'))
@@ -227,8 +265,9 @@ def main():
     menu_code, menu_label = built('build/scratch/hw_menu', '    .text\n' + text, menu_room, swaps)
     assert len(menu_code) <= TRACE_ROOM[1], len(menu_code)
 
-    text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '')
-    for step in STANDING if spots else TRACED if trace else SCRIPT:
+    text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '').replace('TALK_STEP', TALK_STEP if where else '')
+    text = '    .set talks, 1\n' * bool(where) + text
+    for step in TRACED if '--trace' in sys.argv else script:
         if step == 'again':
             text += 'again:\n'
         else:
@@ -269,11 +308,11 @@ def main():
         data[i:i + len(menu_code)] = menu_code
 
     def opening(data):
-        first, size = struct.unpack_from('>II', data, 8 * SECTION)
+        at, size = struct.unpack_from('>II', data, 8 * SECTION)
         menu = struct.pack('>H', MENU)
-        assert data.count(menu, first, first + size) == 1
-        i = data.index(menu, first)
-        data[i:i + 2] = struct.pack('>H', ENRICH)
+        assert data.count(menu, at, at + size) == 1
+        i = data.index(menu, at)
+        data[i:i + 2] = struct.pack('>H', first)
 
     change('1ST.BIN', main_program)
     change(f'M{OPENING}.MDX', opening)

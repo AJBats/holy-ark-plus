@@ -1,33 +1,69 @@
 #!/usr/bin/env python3
-"""seen.py DISC.cue MAP: which placed pieces of a town can be seen from where. Writes data/seen/MAP.bin, which mkdisc.py takes along.
+"""seen.py DISC.cue MAP...: which placed pieces of a map can be seen from where. Writes data/seen/MAP.bin, which mkdisc.py takes along.
 
-A town is walked on a net: points, and the ways between them. The eye keeps BACK units behind the player and UP above, and
-the player may look anywhere from anywhere on a way. So every way gets a set of pieces: all that show in any picture from
-it, taken by tools/seen.c every STEP units at TURNS headings, and as many times again at places and headings by chance,
-which don't step over the same moments.
+A map is walked on nets: points, and the ways between them. The eye keeps BACK units behind the player and some way above
+(heights()), and the player may look anywhere from anywhere on a way. So the ways are cut into parts of PART units or more, and
+each part gets a set of pieces for each of 16 directions: all that show in any picture from it, taken by tools/seen.c
+every STEP units at TURNS headings, and as many times again at places and headings by chance, which don't step over the
+same moments.
 
-The file: how many ways, how many bytes a set, how many pieces, how far the eye is above 0 (words); the squares
-of how far the first and the last step of distance reach, without which the sets are not valid (longs); for each way its
-ends (x z x z, words); then the sets, a word for 16 pieces, the last of them bit 0. Pieces that a story's flag swaps for others
-hide nothing.
+There is room for few sets in a big map, so they are joined: two that become one show what either shows. That costs what
+the one now draws for nothing in the other's pictures; what is outside the other's pictures costs nothing. The cheapest
+go first, until the map has room for the rest (ROOM, and what tools/hidden_faces.py leaves) and none is left that costs next to nothing.
+
+The file: how many parts, how many bytes a set, how many pieces, how far the eye is from the window, rounded down (words):
+a map's program may zoom; the squares of how far the first and the last step of distance reach (longs): without
+these the sets are not valid; for each part PART_WORDS words: its ends (x z x z), the least and the most that the eye is above 0
+on it, and for each direction where its set is, in words from the file's start; then the sets, a word for 16 pieces, the last
+of them bit 0. Pieces that a story's flag swaps for others hide nothing.
 """
+import glob
+import heapq
 import math
 import os
 import random
+import re
 import struct
 import subprocess
 import sys
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np  # noqa: E402
+
 from cdimage import Image  # noqa: E402
-from hidden_faces import MODELS, PIECE, PIECES, PLACE, turned  # noqa: E402
+from hidden_faces import FACES, FAST, LEFT_ALONE, LIMIT, MODELS, PIECE, PIECES, PLACE, table, turned  # noqa: E402
 from programs import mdx_sections  # noqa: E402
 from turn_textures import HEAD, textures  # noqa: E402
 
-BACK, UP = 42, 68
+BACK, UP = 42, 56               # unless the map's program says another height
 STEP, TURNS = 4, 96
-FAR, NEAR, AROUND = 0xAC, 0xB0, 0xB4          # in the map's header: its two numbers for the brightness, and how far around its place a piece reaches
+PART, PARTS = 40, 160           # units a part of a way has at least, and about how many parts a map gets
+DIRECTIONS, PART_WORDS = 16, 22
+ROOM = 48 << 10                 # bytes for a map's file at most
+OPEN = 0x8000
+# The boxes some maps' programs set as the player comes to a place or by the story (x01's FUN_0603FD08), and nothing outside is drawn: x z x z,
+# the least ones first
+CASTLE = ((-480, -1200, 480, OPEN), (OPEN, -1560, 480, -1040), (-320, -1760, 320, -1400), (-480, OPEN, 320, -1600), (-900, -2280, -400, -1350))
+WOODS = tuple((OPEN, OPEN, OPEN, z) for z in (480, 580, 730)) + ((OPEN, -400, OPEN, 540),)
+TOWER = ((-2920, 1960, -1960, 2920), (-1480, 1640, -840, 2280), (-4840, 3240, -4200, 3880))
+BOXES = {'M106': ((-40, OPEN, OPEN, OPEN), (OPEN, -280, OPEN, OPEN)), 'M121': CASTLE, 'M125': CASTLE, 'M126': CASTLE, 'M131': WOODS, 'M161': WOODS,
+         'M611': TOWER, 'M612': TOWER, 'M613': TOWER, 'M614': TOWER}
+CHEAP = 2e-4                    # screens painted for nothing, for joining two sets though there is room
+# in the map's header: whether brightness goes by distance, its two numbers for that, how far around its place a piece reaches,
+# and the angle of the view
+SHADING, FAR, NEAR, AROUND, ANGLE = 0xA4, 0xAC, 0xB0, 0xB4, 0xC8
+EVERYWHERE = 65535.99999999
 GCC = '../../TombRaiderSaturn/TombRaiderSaturn/toolchain/winlibs-i686/mingw32/bin/gcc.exe'
+
+
+def own_section(section):
+    """The game's own part of a map's models: a built disc has the table of tools/hidden_faces.py behind it."""
+    at = struct.unpack_from('>I', section)[0] - MODELS
+    if 0 < at <= len(section) - 44 and struct.unpack_from('>I', section, at + 20)[0] == FAST:
+        return section[at:at + 4] + section[4:at]
+    return section
 
 
 def solid_textures(section1):
@@ -92,6 +128,8 @@ def model_faces(section, solid, model, at, i, place, turns, size, stays):
 def reaches(section1):
     """How far each of the eight steps of distance reaches, as light_setup in src/x01/asm/pieces.s works it out."""
     head = struct.unpack_from('>I', section1)[0]
+    if struct.unpack_from('>b', section1, head + SHADING - HEAD)[0] == 0:
+        return [EVERYWHERE] * 8         # the first model at every distance
     def byte(field):
         at = struct.unpack_from('>I', section1, head + field - HEAD)[0]
         return struct.unpack_from('>b', section1, at - HEAD)[0]
@@ -103,17 +141,17 @@ def reaches(section1):
 
 
 def net(section):
-    """[(x, z, x, z)]: the ways, found from the longest net of points in the section"""
+    """([(x, y, z, x, y, z)], how many points): the ways of all nets of points in the section"""
     def point(at):
         if not 0 <= at <= len(section) - 16 or at % 4:
             return None
         x, y, z, n, links, _ = struct.unpack_from('>4h2I', section, at)
         links -= MODELS
-        if not 0 < n <= 8 or not 0 <= links <= len(section) - 8 * n:
+        if not 0 < n <= 64 or not 0 <= links <= len(section) - 8 * n:
             return None
         to = [struct.unpack_from('>I', section, links + 8 * k + 4)[0] for k in range(n)]
         return (x, y, z), [a - MODELS for a in to if a]
-    best, looked = {}, set()
+    looked, ways = {}, set()
     for start in range(0, len(section) - 16, 4):
         if start in looked:
             continue
@@ -128,74 +166,202 @@ def net(section):
                 found[at] = p
                 todo += p[1]
         # a way leads back too
-        if good and all(at in found[q][1] for at in found for q in found[at][1]):
-            looked |= set(found)
-            if len(found) > len(best):
-                best = found
-    ways = {tuple(sorted((a, b))) for a in best for b in best[a][1]}
-    return [(*best[a][0], *best[b][0]) for a, b in sorted(ways)], len(best)
+        if good and len(found) > 1 and all(at in found[q][1] for at in found for q in found[at][1]):
+            looked |= found
+            ways |= {tuple(sorted((found[a][0], found[b][0]))) for a in found for b in found[a][1]}
+    return [(*a, *b) for a, b in sorted(ways) if a != b], len(looked)
 
 
-def main():
-    cue, name = sys.argv[1:]
-    img = Image(cue.replace('.cue', '.bin') if os.path.exists(cue.replace('.cue', '.bin')) else cue)
+def heights(name):
+    """How far above the player the eye is: what the map's program stores in 060214C8."""
+    found = set()
+    for path in glob.glob(f'src/maps/{name.lower()}/asm/*.s'):
+        with open(path) as f:
+            text = f.read()
+        for reg in re.findall(r'mov\.l \.L_main_VAR_060214C8_\w+, (r\d+)\n', text):
+            for m in re.finditer(r'mov #0x([0-9A-F]+), (r\d+)\n(?:.*\n){0,2}?\s*mov\.w \2, @(r\d+)\n', text):
+                near = text.rfind('VAR_060214C8', 0, m.end())
+                if m[3] == reg and 0 <= near and text.count('\n', near, m.end()) <= 12 and int(m[1], 16) >= 0x20:
+                    found.add(int(m[1], 16))
+    return sorted(found) or [UP]
+
+
+def direction(c, s):
+    """0 to 15 for a heading, the nearest sixteenth, as main's placed_set works it out."""
+    a, b = abs(c), abs(s)
+    k = (5 * b > a) + (3 * b > 2 * a) + (2 * b > 3 * a) + (b > 5 * a)
+    k = 8 - k if c < 0 else k
+    return -k % 16 if s < 0 else k
+
+
+def boxes(name, x, z, inside):
+    """Which of the map's boxes the place is in, or out of, a bit each"""
+    out = 0
+    for i, (x0, z0, x1, z1) in enumerate(BOXES.get(name, ())):
+        within = all(b == OPEN or a <= b for a, b in ((x, x1), (z, z1))) and all(a == OPEN or a <= b for a, b in ((x0, x), (z0, z)))
+        out |= (within == inside) << i
+    return out
+
+
+def part_views(name, k, part, ups, chance):
+    """[(set, a view as seen.c wants it)] from a part"""
+    x0, y0, z0, x1, y1, z1 = part
+    out = []
+    steps = max(1, math.ceil(math.dist((x0, z0), (x1, z1)) / STEP))
+    for up in ups:
+        for s in range(steps + 1):
+            for t in range(2 * TURNS):
+                u, way = s / steps, (t + (s % 2) / 2) * 2 * math.pi / TURNS
+                if t >= TURNS:
+                    u, way = chance.random(), chance.random() * 2 * math.pi
+                x, y, z = (a + (b - a) * u for a, b in ((x0, x1), (y0, y1), (z0, z1)))
+                c, sn = math.cos(way), math.sin(way)
+                # near its edge, a view is in both directions
+                for d in {direction(math.cos(way + e), math.sin(way + e)) for e in (-.01, .01)}:
+                    out.append(struct.pack('<5fiI', x - BACK * c, y - up, z - BACK * sn, sn, c, DIRECTIONS * k + d, boxes(name, x, z, True)))
+    return out
+
+
+def joined(seen, paint, links, bytes_each, room):
+    """[which set each cell gets], [the sets]: cells joined until they fit, by what that paints for nothing."""
+    weight = paint.sum(1, keepdims=True) ** 2           # a heavy picture's waste counts for more
+    waste = paint * weight * ~seen + 1e-9
+    sets, live, version = seen.copy(), np.ones(len(seen), bool), np.zeros(len(seen), int)
+    group = list(range(len(seen)))
+    near = [set() for _ in seen]
+    for a, b in links:
+        near[a].add(b)
+        near[b].add(a)
+
+    def price(a, b):
+        return float(waste[a] @ (sets[b] & ~sets[a]) + waste[b] @ (sets[a] & ~sets[b]))
+    heap = [(price(a, b), a, b, 0, 0) for a in range(len(seen)) for b in near[a] if a < b]
+    heapq.heapify(heap)
+    left = len(seen)
+    while heap:
+        cost, a, b, va, vb = heapq.heappop(heap)
+        if not live[a] or not live[b] or version[a] != va or version[b] != vb:
+            continue
+        if left * bytes_each <= room and cost > CHEAP:
+            break
+        sets[a] |= sets[b]
+        waste[a] += waste[b]
+        live[b] = False
+        version[a] += 1
+        group[b] = a
+        left -= 1
+        near[a] |= near[b]
+        near[a] = {q for q in near[a] if live[q] and q != a}
+        for q in near[b]:
+            near[q].discard(b)
+            if q != a and live[q]:
+                near[q].add(a)
+        for q in near[a]:
+            p, o = min(a, q), max(a, q)
+            heapq.heappush(heap, (price(p, o), p, o, version[p], version[o]))
+
+    def last(a):
+        while group[a] != a:
+            a = group[a]
+        return a
+    order = {a: i for i, a in enumerate(np.flatnonzero(live))}
+    return [order[last(a)] for a in range(len(seen))], sets[live]
+
+
+def compiled():
+    os.makedirs('build/seen', exist_ok=True)
+    with open('tools/seen.c', 'rb') as f:           # an older one may still be running
+        version = zlib.crc32(f.read())
+    tool, gcc = os.path.abspath(f'build/seen/seen_{version:08x}.exe'), os.path.abspath(GCC)
+    if not os.path.exists(tool):
+        subprocess.run([gcc, '-O3', '-ffast-math', '-msse2', '-mfpmath=sse', '-static', '-o', tool, 'tools/seen.c', '-lm'], check=True,
+                       env={**os.environ, 'PATH': os.path.dirname(gcc) + os.pathsep + os.environ['PATH']})
+    return tool
+
+
+def make(img, name):
     lba, size = next((lba, size) for path, lba, size, _ in img.records() if os.path.basename(path) == name + '.MDX')
     whole = img.read(lba, (size + 2047) // 2048)[:size]
     part = [whole[at:at + n] for at, n in mdx_sections(whole)]
-    faces, places = town_faces(part[4], solid_textures(part[1]), swapped(part[1]))
-    ways, points = net(part[4])
-    reach = reaches(part[1])
-    print(f'{name}: {len(places)} pieces, {len(faces)} faces, {points} points, {len(ways)} ways')
-    views, chance = [], random.Random(1)
-    for k, (x0, y0, z0, x1, y1, z1) in enumerate(ways):
-        steps = max(1, math.ceil(math.dist((x0, z0), (x1, z1)) / STEP))
-        for s in range(steps + 1):
-            x, y, z = (a + (b - a) * s / steps for a, b in ((x0, x1), (y0, y1), (z0, z1)))
-            for t in range(2 * TURNS):
-                way = (t + (s % 2) / 2) * 2 * math.pi / TURNS
-                if t >= TURNS:
-                    u, way = chance.random(), chance.random() * 2 * math.pi
-                    x, y, z = (a + (b - a) * u for a, b in ((x0, x1), (y0, y1), (z0, z1)))
-                c, sn = math.cos(way), math.sin(way)
-                views.append((k, struct.pack('<5fi', x - BACK * c, y - UP, z - BACK * sn, sn, c, k)))
-    os.makedirs('build/seen', exist_ok=True)
-    tool = os.path.abspath('build/seen/seen.exe')
-    gcc = os.path.abspath(GCC)
-    subprocess.run([gcc, '-O3', '-ffast-math', '-msse2', '-mfpmath=sse', '-static', '-o', tool, 'tools/seen.c', '-lm'], check=True,
-                   env={**os.environ, 'PATH': os.path.dirname(gcc) + os.pathsep + os.environ['PATH']})
-    jobs = max(1, min(8, (os.cpu_count() or 2) // 2))
-    running = []
-    for j in range(jobs):
-        own = [v for _, v in views[j::jobs]]
-        with open(f'build/seen/{name}_{j}.in', 'wb') as f:
-            f.write(struct.pack('<4i', len(faces), len(places), len(own), len(ways)) + b''.join(faces))
-            f.write(struct.pack('<9f', *reach, struct.unpack_from('>H', part[1], struct.unpack_from('>I', part[1])[0] - HEAD + AROUND)[0]))
-            f.write(b''.join(struct.pack('<3f', *p) for p in places) + b''.join(own))
-        running.append(subprocess.Popen([tool, f'build/seen/{name}_{j}.in', f'build/seen/{name}_{j}.out']))
-    if any(p.wait() for p in running):
-        sys.exit('seen.exe failed')
-    each = (len(places) + 7) // 8
-    total = 0
-    for j in range(jobs):
-        with open(f'build/seen/{name}_{j}.out', 'rb') as f:
-            total |= int.from_bytes(f.read(), 'big')
-    total = total.to_bytes(each * len(ways), 'big')
-    even = each + 1 & ~1
-    sets = []
-    for k in range(len(ways)):
-        own = bytearray(total[each * k:each * (k + 1)].ljust(even, b'\0'))
-        if len(places) % 16:            # the last group has fewer: its last piece is bit 0 too
-            own[-2:] = struct.pack('>H', struct.unpack('>H', own[-2:])[0] >> 16 - len(places) % 16)
-        sets.append(bytes(own))
-    heights = {y for w in ways for y in (w[1], w[4])}
-    if len(heights) != 1:
-        sys.exit(f'{name}: its points are at different heights {heights}')
+    models = own_section(part[4])
+    faces, places = town_faces(models, solid_textures(part[1]), swapped(part[1]))
+    ways, points = net(models)
+    if not ways:
+        return f'{name}: nowhere to walk'
+    n = len(places)
+    even = (n + 15) // 16 * 2
+    free = (FACES if name[1] < '5' else LIMIT) - MODELS - len(table(models, name, sets=False)[0])
+    room = min(ROOM, free - 64)
+    most = max(PART, sum(math.dist(w[:3], w[3:]) for w in ways) / min(PARTS, room / 6 / 2 / PART_WORDS))
+    parts, links, at_point = [], [], {}
+    for w in ways:
+        cuts = max(1, math.floor(math.dist(w[:3], w[3:]) / most))
+        ends = [tuple(round(a + (b - a) * i / cuts) for a, b in zip(w[:3], w[3:])) for i in range(cuts + 1)]
+        for a, b in zip(ends, ends[1:]):
+            for p in (a, b):
+                for q in at_point.setdefault(p, []):
+                    links += [(q * DIRECTIONS + d, len(parts) * DIRECTIONS + d) for d in range(DIRECTIONS)]
+                at_point[p].append(len(parts))
+            parts.append((*a, *b))
+    for k in range(len(parts)):
+        links += [(k * DIRECTIONS + d, k * DIRECTIONS + e) for d in range(DIRECTIONS) for e in range(d + 1, DIRECTIONS)]
+    head = 16 + 2 * PART_WORDS * len(parts)
+    if room < head + 4 * even:
+        return f'{name}: no room'
+    shape = struct.unpack_from('>I', part[1])[0] - HEAD
+    focal = 176 / math.tan(struct.unpack_from('>H', part[1], shape + ANGLE)[0] * math.pi / 65536)
+    reach, ups = reaches(part[1]), heights(name)
+    owners = [struct.unpack_from('<i', f, 60)[0] for f in faces]
+    shared = struct.pack('<10f', *reach, struct.unpack_from('>H', part[1], shape + AROUND)[0], focal)
+    shared += b''.join(struct.pack('<3f', *p) for p in places)
+    shared += b''.join(struct.pack('<I', boxes(name, x, z, False)) for x, _, z in places)
+    tool, jobs = compiled(), max(1, (os.cpu_count() or 2) * 3 // 4)
+
+    def near(span):
+        """The faces of the pieces that are drawn at all from some place on these parts"""
+        ends = [p for k in span for p in (parts[k][:3], parts[k][3:])]
+        middle = [(min(a) + max(a)) / 2 for a in zip(*ends)]
+        far = max(math.dist(p, middle) for p in ends) + reach[7] + BACK + max(ups)
+        keep = {i for i, p in enumerate(places) if math.dist(p, middle) <= far}
+        return [f for f, i in zip(faces, owners) if i in keep]
+
+    def job(span):
+        own = near(span)
+        views = [v for k in span for v in part_views(name, k - span[0], parts[k], ups, random.Random(k))]
+        cells = DIRECTIONS * len(span)
+        out = subprocess.run([tool], input=struct.pack('<4i', len(own), n, len(views), cells) + b''.join(own) + shared + b''.join(views),
+                             stdout=subprocess.PIPE, check=True).stdout
+        bits = np.frombuffer(out, np.uint8, cells * ((n + 7) // 8)).reshape(cells, -1)
+        return (np.unpackbits(bits, axis=1)[:, :n].astype(bool), np.frombuffer(out, '<f4', offset=bits.size).reshape(cells, n), len(views))
+    spans = [range(k, min(k + 4, len(parts))) for k in range(0, len(parts), 4)]
+    with ThreadPoolExecutor(jobs) as pool:
+        done = list(pool.map(job, spans))
+    seen, paint = (np.concatenate([d[i] for d in done]) for i in (0, 1))
+    which, sets = joined(seen, paint, set(links), even, room - head)
+    lone = np.zeros((len(sets), even * 8), bool)
+    lone[:, :n] = sets
+    if n % 16:                          # the last group has fewer: its last piece is bit 0 too
+        lone[:, -16:] = np.roll(lone[:, -16:], 16 - n % 16, axis=1)
+    out = struct.pack('>4H2I', len(parts), even, n, int(focal), int(reach[0] ** 2), int(reach[7] ** 2))
+    for k, w in enumerate(parts):
+        own = [(head + even * which[DIRECTIONS * k + d]) // 2 for d in range(DIRECTIONS)]
+        out += struct.pack(f'>6h{DIRECTIONS}H', w[0], w[2], w[3], w[5], min(ups) - max(w[1], w[4]) - 1, max(ups) - min(w[1], w[4]) + 1, *own)
+    out += np.packbits(lone, axis=1).tobytes()
     os.makedirs('data/seen', exist_ok=True)
     with open(f'data/seen/{name}.bin', 'wb') as f:
-        f.write(struct.pack('>4H', len(ways), even, len(places), UP - heights.pop()) + struct.pack('>2I', reach[0] ** 2, reach[7] ** 2))
-        f.write(b''.join(struct.pack('>4h', w[0], w[2], w[3], w[5]) for w in ways) + b''.join(sets))
-    n = sorted(int.from_bytes(s, 'big').bit_count() for s in sets)
-    print(f'{len(views)} views; pieces seen from a way: {n[0]} to {n[-1]}, middle {n[len(n) // 2]}; {16 + 8 * len(ways) + even * len(ways)} bytes')
+        f.write(out)
+    whole_map, now, best = paint.sum(1), (paint * sets[which]).sum(1), (paint * seen).sum(1)
+    heavy = np.argsort(whole_map)[-max(1, len(whole_map) // 20):]
+    say = '; '.join(f'{a.mean():.2f} -> {b.mean():.2f} ({c.mean():.2f} with room for all)' for a, b, c in
+                    ((whole_map, now, best), (whole_map[heavy], now[heavy], best[heavy])))
+    return (f'{name}: {n} pieces, {len(faces)} faces, {points} points, {len(ways)} ways, {len(parts)} parts, eye {ups} up, {sum(d[2] for d in done)} views, '
+            f'{len(sets)} sets, {len(out)} bytes of {free}\n    screens painted, middle and in the heaviest twentieth: {say}')
+
+
+def main():
+    img = Image(sys.argv[1].replace('.cue', '.bin'))
+    for name in sys.argv[2:]:
+        print(make(img, name) if name not in LEFT_ALONE else f'{name}: its program moves its pieces', flush=True)
 
 
 if __name__ == '__main__':

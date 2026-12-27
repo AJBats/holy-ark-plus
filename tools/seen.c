@@ -1,10 +1,12 @@
-/* What can be seen from a set of views: tools/seen.py hands over the faces and the views, and gets a bit a piece for each set.
+/* What can be seen from a set of views: tools/seen.py hands over the faces and the views on its input, and gets for each
+   set a bit a piece, 1 if it is seen, and then a float a piece: how much it paints in a view of the set, seen or not, in screens.
 
    In, all little-endian: how many faces, pieces, views, sets; a face: 12 floats (its corners), 3 floats (its normal), its
    piece, 1 if it hides what is behind it, 1 if it is seen from both sides, at which of the eight steps of distance the piece
    looks like this (a bit each, 1 the nearest); how far each step reaches (8 floats);
-   the map's reach around a place (a float); a piece: its place (3 floats); a view:
-   the eye (3 floats), sine and cosine of its heading, its set.
+   the map's reach around a place and its FOCAL (two floats); a piece: its place (3 floats); for each piece
+   which of the map's boxes it is out of (a bit each); a view: the eye (3 floats), sine and cosine of its heading, its set, which
+   boxes the player is in: the game may leave out what is outside, so that hides nothing.
    A piece has a model for each step: near ones are single bricks, far ones whole walls, and some have none. Each
    view has the one the game picks there. What only shows for a moment while a wall changes needs a view at that moment, so
    the views must lie close together.
@@ -14,6 +16,8 @@
    upright face is also seen when what covers it is no more than RECESS from its plane.
    The game goes by a piece's place, not its size: with that more than the map's reach outside the window the piece isn't
    drawn, though a wide one would still show at the edge. So a piece within MARGIN of that hides nothing. */
+#include <fcntl.h>
+#include <io.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -21,10 +25,12 @@
 #include <string.h>
 
 enum { SCALE = 2, W = 344 * SCALE, H = 216 * SCALE };
-static const float FOCAL = 209.82f * SCALE, NEAR_EYE = 54.0f, CLOSE = 3.0f, NEAREST = 1.0f, MARGIN = 2.0f, WINDOW_X = 167 * SCALE, WINDOW_Y = 103 * SCALE, RECESS = 11.0f;
+static float FOCAL;                                 /* of the map: how far the eye is from the window, in dots */
+static float NEAR_EYE;                              /* a little past where the game leaves out pieces, a quarter of that */
+static const float CLOSE = 3.0f, NEAREST = 1.0f, MARGIN = 2.0f, WINDOW_X = 167 * SCALE, WINDOW_Y = 103 * SCALE, RECESS = 11.0f;
 
 typedef struct { float corner[4][3], normal[3]; int32_t piece, hides, both, steps; } Face;
-typedef struct { float eye[3], sine, cosine; int32_t set; } View;
+typedef struct { float eye[3], sine, cosine; int32_t set; uint32_t boxes; } View;
 typedef struct { float x, y, w; } Point;            /* w: 1 / depth */
 
 static float nearest[H][W];
@@ -73,6 +79,28 @@ static int fill(const Point *p, int n, int test, float from)
     return 0;
 }
 
+/* How much of the screen a polygon covers. */
+static float covered(const Point *p, int n)
+{
+    Point a[16], b[16];
+    memcpy(a, p, n * sizeof *p);
+    for (int edge = 0; edge < 4; edge++) {
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            Point u = a[i], v = a[(i + 1) % n];
+            float in = edge == 0 ? u.x : edge == 1 ? W - u.x : edge == 2 ? u.y : H - u.y;
+            float next = edge == 0 ? v.x : edge == 1 ? W - v.x : edge == 2 ? v.y : H - v.y;
+            if (in >= 0) b[k++] = u;
+            if ((in >= 0) != (next >= 0)) b[k++] = (Point){ u.x + in / (in - next) * (v.x - u.x), u.y + in / (in - next) * (v.y - u.y), 0 };
+        }
+        n = k;
+        memcpy(a, b, n * sizeof *a);
+    }
+    float twice = 0;
+    for (int i = 0; i < n; i++) twice += a[i].x * a[(i + 1) % n].y - a[(i + 1) % n].x * a[i].y;
+    return fabsf(twice) / (2.0f * W * H);
+}
+
 static void *many(FILE *f, size_t size, size_t n)
 {
     void *p = malloc(size * n + 1);
@@ -80,19 +108,23 @@ static void *many(FILE *f, size_t size, size_t n)
     return p;
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
-    if (argc != 3) return 2;
-    FILE *f = fopen(argv[1], "rb");
-    if (!f) { perror(argv[1]); return 1; }
+    FILE *f = stdin;
+    _setmode(0, _O_BINARY);
+    _setmode(1, _O_BINARY);
     int32_t *count = many(f, 4, 4), faces = count[0], pieces = count[1], views = count[2], sets = count[3];
     Face *face = many(f, sizeof *face, faces);
     float *reach = many(f, sizeof *reach, 8), around = *(float *)many(f, sizeof(float), 1);
+    FOCAL = *(float *)many(f, sizeof(float), 1) * SCALE;
+    NEAR_EYE = FOCAL / SCALE / 4 + 1.6f;
     float (*place)[3] = many(f, sizeof *place, pieces);
+    uint32_t *outside = many(f, sizeof *outside, pieces);
     View *view = many(f, sizeof *view, views);
-    fclose(f);
     size_t bytes = (pieces + 7) / 8;
     uint8_t *seen = calloc(sets, bytes);
+    float *paint = calloc((size_t)sets * pieces, sizeof *paint);
+    int *of_set = calloc(sets, sizeof *of_set);
     float (*z)[4] = malloc(faces * sizeof *z);
     Point (*shape)[8] = malloc(faces * sizeof *shape);
     int *corners = malloc(faces * sizeof *corners);
@@ -100,6 +132,7 @@ int main(int argc, char **argv)
     for (int v = 0; v < views; v++) {
         const View *at = view + v;
         uint8_t *set = seen + at->set * bytes;
+        of_set[at->set]++;
         memset(nearest, 0, sizeof nearest);
         for (int i = 0; i < pieces; i++) {
             float dx = place[i][0] - at->eye[0], dy = place[i][1] - at->eye[1], dz = place[i][2] - at->eye[2];
@@ -109,7 +142,7 @@ int main(int argc, char **argv)
             steps[i] = step < 8 ? 1 << step : 0;
             float z = dx * at->cosine + dz * at->sine, x = fabsf(dx * at->sine - dz * at->cosine);
             float out = fmaxf(x - z * (WINDOW_X / FOCAL), fabsf(dy) - z * (WINDOW_Y / FOCAL)) - around;
-            if (z < NEAR_EYE || out > -MARGIN) steps[i] |= 1 << 8;     /* perhaps not drawn */
+            if (z < NEAR_EYE || out > -MARGIN || outside[i] & at->boxes) steps[i] |= 1 << 8;     /* perhaps not drawn */
             if (out > MARGIN) steps[i] = 0;
         }
         for (int pass = 0; pass < 2; pass++) {
@@ -147,6 +180,7 @@ int main(int argc, char **argv)
                         }
                     }
                     corners[i] = n;
+                    paint[(size_t)at->set * pieces + q->piece] += covered(shape[i], n);
                     const float *own = place[q->piece];
                     float middle = (own[0] - at->eye[0]) * at->cosine + (own[2] - at->eye[2]) * at->sine;
                     if (q->hides && !(steps[q->piece] & ~q->steps) && !close && middle >= NEAR_EYE) fill(shape[i], n, 0, 0);
@@ -160,7 +194,8 @@ int main(int argc, char **argv)
             }
         }
     }
-    f = fopen(argv[2], "wb");
-    if (!f || fwrite(seen, bytes, sets, f) != (size_t)sets || fclose(f)) { perror(argv[2]); return 1; }
+    for (int s = 0; s < sets; s++)
+        for (int i = 0; i < pieces; i++) paint[(size_t)s * pieces + i] /= of_set[s] ? of_set[s] : 1;
+    if (fwrite(seen, bytes, sets, stdout) != (size_t)sets || fwrite(paint, sizeof *paint, (size_t)sets * pieces, stdout) != (size_t)sets * pieces || fflush(stdout)) { perror("seen"); return 1; }
     return 0;
 }

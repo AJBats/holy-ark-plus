@@ -141,8 +141,9 @@ def fast_models(section):
     return bytes(image), struct.pack('>I', len(swaps) // 16) + swaps
 
 
-def table(section, name):
-    """The section with its table, and how many pieces have planes."""
+def table(section, name, sets=True):
+    """The section with its table, and how many pieces have planes. sets: False to leave data/seen's file out."""
+    with_sets = sets
     first, _, count = struct.unpack_from('>IIH', section)
     base = len(section)
     numbers, listed, words = {}, [(0, 0, 0, 0)], []
@@ -186,7 +187,7 @@ def table(section, name):
     struct.pack_into('>I', out, 0, MODELS + header - HEADER)
     seen, sets = b'', 0
     file = os.path.join('data', 'seen', name[:4] + '.bin')
-    if any(words) and os.path.exists(file):
+    if with_sets and any(words) and os.path.exists(file):
         with open(file, 'rb') as f:
             seen = f.read()
         if struct.unpack_from('>H', seen, 4)[0] != count:

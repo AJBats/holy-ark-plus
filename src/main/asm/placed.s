@@ -465,19 +465,23 @@ placed_turns:
     .space 384
 
 /* The set of pieces that can be seen from where this picture is taken, or 0: draw them all. The player stands BACK in front of
-   the eye; if that is on one of the ways of tools/seen.py's file, at the height it was made for and with a level view, the way's set
-   holds all that shows, whichever way the eye looks. While a piece is out of its place, a door that opens, it doesn't.
+   the eye; if that is on one of the parts of ways of tools/seen.py's file, at a height the eye has there, with a level view as
+   wide as the map's, the part's set for the direction holds all that shows. While a piece is out of its place, a door
+   that opens, it doesn't.
    r12: x01's light + LIGHT_END, whose fields these are; r1: x01's list of the pieces that are out, or -1. Gives r0; uses all but r12. */
     .set PLACED_SEEN, 60
     .set PLACED_FROM_Y, 24
     .set BACK, 42                       /* as in tools/seen.py */
     .set MOVERS, 52
-    .set WAYS, 0                        /* the file: how many ways, how many bytes a set */
-    .set SET_BYTES, 2
-    .set EYE_HEIGHT, 6
+    .set PARTS, 0                       /* the file: how many parts */
+    .set FOCAL, 6                       /* how far the eye is from the window */
     .set FIRST_STEP, 8                  /* the brightness of its pieces: the squares light_setup in x01 makes */
     .set LAST_STEP, 12
-    .set WAYS_BEGIN, 16
+    .set PARTS_BEGIN, 16
+    .set PART_SIZE, 44                  /* a part: its ends, x z x z, then these */
+    .set PART_LOW, 8                    /* the least and the most the eye is above 0 */
+    .set PART_HIGH, 10
+    .set PART_SETS, 12                  /* for each direction where its set is, in words from the file's start */
     .global placed_set
 placed_set:
     mov.l @(PLACED_SEEN, r12), r7
@@ -501,16 +505,18 @@ placed_set:
     mov.l @r1, r3
     cmp/eq r3, r2
     bf .L_seen_none
+    mov.l @(104, gbr), r0
+    swap.w r0, r2
+    exts.w r2, r2
+    mov.w @(FOCAL, r7), r0              /* wider shows more; narrower leaves out more of what is near */
+    cmp/eq r0, r2
+    bf .L_seen_none
     mov.l @(28, gbr), r0
     mov r0, r1
     mov.l @(20, r1), r2                 /* the view's matrix: 1 when it is level */
     mov #0x1, r3
     shll16 r3
     cmp/eq r3, r2
-    bf .L_seen_none
-    mov.l @(PLACED_FROM_Y, r12), r2
-    mov.w @(EYE_HEIGHT, r7), r0
-    cmp/eq r2, r0
     bf .L_seen_none
     /* r4, r5: the player's x and z */
     mov.l @(32, r1), r4
@@ -533,20 +539,20 @@ placed_set:
     exts.w r4, r4
     swap.w r5, r5
     exts.w r5, r5
-    /* the last picture's way first */
+    /* the last picture's part first */
     mov.w @r7, r6
     mov r6, r14
-    mov.l .L_seen_way, r1
+    mov.l .L_seen_part, r1
     mov.w @r1, r13
     cmp/hs r14, r13
-    bf .L_way
+    bf .L_part
     mov #0x0, r13
-.L_way:
-    mov r13, r2
-    shll2 r2
-    add r2, r2
+.L_part:
+    mov #PART_SIZE, r2
+    mulu.w r2, r13
+    sts macl, r2
     add r7, r2
-    add #WAYS_BEGIN, r2
+    add #PARTS_BEGIN, r2
     mov.w @r2+, r8                      /* from it to the player: r0, r1; along it: r10, r11 */
     mov.w @r2+, r9
     mov.w @r2+, r10
@@ -560,14 +566,14 @@ placed_set:
     /* r8: a unit's worth, or a little more; r9: how far along */
     mov r10, r8
     cmp/pz r8
-    bt .L_way_x
+    bt .L_part_x
     neg r8, r8
-.L_way_x:
+.L_part_x:
     mov r11, r9
     cmp/pz r9
-    bt .L_way_z
+    bt .L_part_z
     neg r9, r9
-.L_way_z:
+.L_part_z:
     add r9, r8
     mul.l r0, r10
     sts macl, r9
@@ -576,7 +582,7 @@ placed_set:
     add r3, r9
     add r8, r9
     cmp/pz r9
-    bf .L_way_no
+    bf .L_part_no
     mul.l r10, r10
     sts macl, r2
     mul.l r11, r11
@@ -585,46 +591,102 @@ placed_set:
     add r8, r2
     add r8, r2
     cmp/gt r2, r9
-    bt .L_way_no
+    bt .L_part_no
     mul.l r0, r11
     sts macl, r2
     mul.l r1, r10
     sts macl, r3
     sub r3, r2
     cmp/pz r2
-    bt .L_way_beside
+    bt .L_part_beside
     neg r2, r2
-.L_way_beside:
+.L_part_beside:
     cmp/gt r8, r2
-    bf .L_way_found
-.L_way_no:
+    bf .L_part_found
+.L_part_no:
     add #0x1, r13
     cmp/eq r14, r13
-    bf .L_way_next
+    bf .L_part_next
     mov #0x0, r13
-.L_way_next:
+.L_part_next:
     dt r6
-    bf .L_way
+    bf .L_part
 .L_seen_none:
     rts
     mov #0x0, r0
-.L_way_found:
-    mov.l .L_seen_way, r1
-    mov.w r13, @r1
-    mov.w @(SET_BYTES, r7), r0
-    mulu.w r0, r13
-    mov r14, r0
-    shll2 r0
-    add r0, r0
-    add r7, r0
+.L_part_found:
+    mov #PART_SIZE, r2
+    mulu.w r2, r13
     sts macl, r1
-    add r1, r0
+    add r7, r1
+    add #PARTS_BEGIN, r1
+    mov.l @(PLACED_FROM_Y, r12), r2
+    mov.w @(PART_LOW, r1), r0
+    cmp/ge r0, r2
+    bf .L_part_no
+    mov.w @(PART_HIGH, r1), r0
+    cmp/gt r0, r2
+    bt .L_part_no
+    mov.l .L_seen_part, r2
+    mov.w r13, @r2
+    /* r0: the direction, a sixteenth of a turn each, as tools/seen.py's direction() has it. r2, r3: its cosine and sine */
+    mov.l @(28, gbr), r0
+    mov.l @(32, r0), r2
+    mov.l @(40, r0), r3
+    mov #0x0, r8
+    mov #0x0, r0
+    mov r2, r4
+    cmp/pz r4
+    bt .L_direction_x
+    neg r4, r4
+.L_direction_x:
+    mov r3, r5
+    cmp/pz r5
+    bt .L_direction_z
+    neg r5, r5
+.L_direction_z:
+    mov r5, r6                          /* 5 z > x */
+    shll2 r6
+    add r5, r6
+    cmp/gt r4, r6
+    addc r8, r0
+    mov r4, r9                          /* 3 z > 2 x */
+    add r9, r9
+    mov r5, r10
+    add r10, r10
+    mov r10, r6
+    add r5, r6
+    cmp/gt r9, r6
+    addc r8, r0
+    add r4, r9                          /* 2 z > 3 x */
+    cmp/gt r9, r10
+    addc r8, r0
+    mov r4, r6                          /* z > 5 x */
+    shll2 r6
+    add r4, r6
+    cmp/gt r6, r5
+    addc r8, r0
+    cmp/pz r2
+    bt .L_direction_front
+    neg r0, r0
+    add #0x8, r0
+.L_direction_front:
+    cmp/pz r3
+    bt .L_direction_found
+    neg r0, r0
+.L_direction_found:
+    and #0xF, r0
+    add r0, r0
+    add #PART_SETS, r0
+    mov.w @(r0, r1), r0
+    extu.w r0, r0
+    add r0, r0
     rts
-    add #WAYS_BEGIN, r0
+    add r7, r0
     .balign 4
-.L_seen_way:
-    .4byte seen_way
-seen_way:
+.L_seen_part:
+    .4byte seen_part
+seen_part:
     .2byte 0
     .balign 4
 

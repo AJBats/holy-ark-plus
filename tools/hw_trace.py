@@ -74,7 +74,8 @@ def middle(values):
 def main():
     for number, (where, master, slave) in enumerate(spots(open(sys.argv[1], 'rb').read()), 1):
         if '--spots' in sys.argv:       # 125 fields to get there, 300 standing
-            for spot in range(3):
+            last = master_notes(master)[0][-1][0]
+            for spot in range(int((last / FIELD - 130) / 425) + 1):
                 print(f'== spot {spot + 1}')
                 report(master, slave, (spot * 425 + 130) * FIELD, (spot * 425 + 420) * FIELD)
             continue
