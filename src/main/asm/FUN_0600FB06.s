@@ -1,4 +1,16 @@
 /* FUN_0600FB06: the disc's 0600FB06-0600FC67 */
+/* erase_ask has asked for the swap already. If VDP1 erases too, its list wipes only the lines that the blank is too short for. */
+.L_erase_asked:
+    mov.b r4, @r1
+    mov.l .L_vdp1, r5
+    cmp/eq #ERASED, r0
+    bf/s .L_swapped
+    mov.w r4, @r5
+    mov.l .L_DAT_0601F4F4_0600FC60, r5
+    mov.l .L_wipe_rest, r6
+    mov.l @r5, r5
+    bra .L_swapped
+    mov.l r6, @(8, r5)
     .global FUN_0600FB06
 FUN_0600FB06:
     mov.l r0, @-r15
@@ -18,6 +30,11 @@ FUN_0600FB06:
     mov #0x0, r0
     ldc r0, sr
     ldc r3, gbr
+    mov.l .L_erase_state, r1
+    mov.b @r1, r0
+    tst r0, r0
+    bf/s .L_erase_asked
+    mov #0x0, r4
     mov.b @(176, gbr), r0
     mov.l .L_pool_0600FC4C, r2
     tst #0x10, r0
@@ -68,6 +85,7 @@ FUN_0600FB06:
    blank, unless VDP1 got done since: then they go here. VDP2 reads them as the first line begins, a line from now. */
     mov #0x3, r1
     mov.w r1, @r2
+.L_swapped:
     mov.w @(224, gbr), r0
     tst #0x30, r0
     bt/s .L_0600FBA8
@@ -241,3 +259,117 @@ sky_kept:
     .space 4 * SKY_LONGS
 .L_pool_0600FC64:
     .4byte 0x060FFCBB
+
+/* At the blank's start. FUN_0600FB06 swaps at its end if the list is closed and VDP1 done: when both are so already, and that
+   list begins with the plain wipe of the whole picture, the swap is asked for here together with VDP1's own erase. It works
+   through the blank from line 0 down, on the buffer that has been on the screen, and costs no drawing time.
+   Keeps r2; r0, r1 and r3-r6 go. */
+    .set ASKED, 1
+    .set ERASED, 2
+    .set ERASE_LINES, 96                    /* of 240: the Saturn gets to about 104 in this blank */
+erase_ask:
+    mov.b @(176, gbr), r0
+    mov #-0x68, r1                          /* 0x98: drawing on, 16-bit pixels */
+    extu.b r1, r1
+    and r1, r0
+    mov #-0x80, r1
+    extu.b r1, r1
+    cmp/eq r1, r0
+    bf .L_no_erase
+    mov.b @(19, gbr), r0
+    tst r0, r0
+    bf .L_no_erase
+    mov.b @(27, gbr), r0
+    tst #0x2, r0
+    bf .L_no_erase
+    mov.l .L_closed, r1
+    mov.b @r1, r1
+    tst r1, r1
+    bt .L_no_erase
+    mov.l .L_vdp1, r5
+    mov.w @(16, r5), r0
+    tst #0x2, r0
+    bt .L_no_erase
+    mov.l .L_table, r1
+    mov.l @r1, r1
+    mov.l .L_uncached, r3                   /* the second CPU wrote the table */
+    or r3, r1
+    mov.l @(8, r1), r1
+    mov.l .L_wipe, r4
+    cmp/eq r4, r1
+    bf .L_no_erase
+    or r3, r4
+    mov.l .L_wipe_rest, r6
+    mov.l @r4, r0
+    mov.l @r6, r1
+    cmp/eq r1, r0
+    bf .L_no_erase
+    mov.l @(4, r4), r0                      /* effects blend with it, or change its color */
+    mov.l @(4, r6), r1
+    cmp/eq r1, r0
+    bf .L_no_erase
+    mov.l @(8, r4), r0
+    mov.l @(8, r6), r1
+    cmp/eq r1, r0
+    bf .L_no_erase
+    mov.l @(16, r4), r0
+    mov.l .L_wipe_size, r1
+    cmp/eq r1, r0
+    bf .L_no_erase
+    mov.w @(12, r4), r0                     /* its corner goes with the view's center */
+    mov.w r0, @(12, r6)
+    mov.w @(14, r4), r0
+    add #ERASE_LINES, r0
+    mov.w r0, @(14, r6)
+    mov.l .L_wipe_color, r1
+    mov.w @r1, r0
+    mov.w r0, @(6, r5)
+    mov #0x8, r0
+    mov.w r0, @(0, r5)
+    mov #0x3, r0
+    mov.w r0, @(2, r5)
+/* It begins with the blank's first line or not at all. */
+    mov.l .L_vdp2, r1
+    mov.w @(2, r1), r0
+    mov.w @(10, r1), r0
+    extu.w r0, r0
+    mov #-0x10, r1
+    extu.b r1, r1
+    cmp/hi r1, r0
+    bt/s .L_asked
+    mov #ASKED, r0
+    mov #ERASED, r0
+.L_asked:
+    mov.l .L_erase_state, r1
+    mov.b r0, @r1
+.L_no_erase:
+    rts
+    nop
+    .balign 4
+.L_closed:
+    .4byte 0x260FFCA8
+.L_table:
+    .4byte DAT_0601F4F4
+.L_vdp1:
+    .4byte 0x25D00000
+.L_vdp2:
+    .4byte 0x25F80000
+.L_uncached:
+    .4byte 0x20000000
+.L_wipe:
+    .4byte DAT_0600ECC0
+.L_wipe_rest:
+    .4byte wipe_rest
+.L_wipe_color:
+    .4byte 0x25C7F7E0
+.L_wipe_size:
+    .2byte 351, 239
+.L_erase_state:
+    .4byte erase_state
+/* DAT_0600ECC0, the wipe, for the lines from ERASE_LINES on */
+wipe_rest:
+    .2byte 0x0501, 0x0000, 0x0048, 0xFEFC, 0xFEFD, 0x0101
+    .2byte 0, 0, 351, 239 - ERASE_LINES, 0, 0, 0, 0, 0, 0
+erase_state:
+    .byte 0
+    .balign 4

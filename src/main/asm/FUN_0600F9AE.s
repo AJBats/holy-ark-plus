@@ -20,6 +20,9 @@ FUN_0600F9AE:
     mov #-0x7C, r2
     shll2 r2
     ldc r0, gbr
+/* First of all: a picture that swaps at this blank's end lets VDP1 erase the buffer on the screen while nobody sees it. */
+    bsr erase_ask
+    nop
     add #0x2, r2
     mov.b @r2+, r0
     mov.b @r2+, r2
