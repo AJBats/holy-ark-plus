@@ -64,19 +64,49 @@ FUN_0600FB06:
     add #-0xE, r2
     tst r1, r1
     bt/s .L_0600FBDA
-/* The ground on VDP2 goes first, at the start of the blank (FUN_0600F9AE). When VDP1 got done since then, the ground
-   still waits, and the walls wait with it for the next blank. */
+/* The buffers change, and the ground and the planes' scroll with them. FUN_0600F9AE has sent those at the start of the
+   blank, unless VDP1 got done since: then they go here. VDP2 reads them as the first line begins, a line from now. */
+    mov #0x3, r1
+    mov.w r1, @r2
     mov.w @(224, gbr), r0
     tst #0x30, r0
-    bt/s .L_swap
+    bt/s .L_0600FBA8
     mov.b @(204, gbr), r0
     and #0x3, r0
     cmp/eq #0x3, r0
-    bt .L_0600FBDA
-.L_swap:
-    mov #0x3, r1
+    bf .L_0600FBA8
+    mov.l @(532, gbr), r0
+    mov.l .L_pool_0600FC28, r4
+    mov r0, r5
+    bsr ground_set
+    mov #GROUND_LONGS / 2, r6
+    add #0x8, r4
+    add #0x20, r5
+    bsr ground_set
+    mov #GROUND_LONGS / 2, r6
+    mov.l .L_sky_new, r4
+    mov.l .L_sky_vdp2, r5
+    bsr ground_set
+    mov #SKY_LONGS / 2, r6
+    mov.l .L_sky_new, r4
+    mov.l .L_sky_kept, r5
+    bsr ground_set
+    mov #SKY_LONGS / 2, r6
+    mov #0x1, r0
     bra .L_0600FBA8
-    mov.w r1, @r2
+    mov.b r0, @(204, gbr)
+/* r4 to r5, r6 pairs of longs */
+ground_set:
+    mov.l @r4+, r0
+    mov.l @r4+, r1
+    dt r6
+    mov.l r0, @r5
+    mov.l r1, @(4, r5)
+    bf/s ground_set
+    add #0x8, r5
+    rts
+    nop
+    .set GROUND_LONGS, 24
 .L_0600FB86:
     mov.l .L_pool_0600FC50, r1
     mov.b @(27, gbr), r0
