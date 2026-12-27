@@ -1,9 +1,12 @@
-"""hw_disc.py <disc> <main.elf or -> <out>: a disc that plays itself, for speed tests on a Saturn with nobody at the pad.
+"""hw_disc.py <disc> <main.elf or -> <out> [--trace]: a disc that plays itself, for speed tests on a Saturn with nobody at the pad.
 
 It presses through the opening, which leads to Enrich (map 111) instead of the menu, and turns and walks there over and over, by the count of
 vertical blanks. Its saves are cut off: everything that leads to the Saturn's save library leads to a stand-in that tells of one
 empty memory and refuses to write, format and delete, so nothing in the real one can change. The disc's programs are otherwise as they are. main.elf: the build the disc's main is
-from; -: the game's own. The script takes the place of three functions of main that nothing calls."""
+from; -: the game's own. The script takes the place of three functions of main that nothing calls.
+
+--trace: it walks for half a minute, notes when each CPU and VDP1 finish every picture (hw_trace.s), and then plays the
+notes on the screen for hw_trace.py."""
 import os
 import struct
 import subprocess
@@ -18,6 +21,8 @@ RIGHT, LEFT, UP, START, NONE = 0x8000, 0x4000, 0x1000, 0x0800, 0
 SCRIPT = [('map', OPENING), (180, NONE), (6, START), (150, NONE), (6, START), (220, NONE), (6, START), ('map', ENRICH),
           (1500, NONE), 'again', (900, RIGHT), (60, NONE), (240, UP), (120, RIGHT), (240, UP), (240, LEFT), (60, NONE)]
 ROOM = ('FUN_060183C4', 336)            # and FUN_0601842C, FUN_060184A4
+TRACED = SCRIPT[:SCRIPT.index('again')] + [(1, 0x2)] + SCRIPT[SCRIPT.index('again') + 1:] + [(1, 0x1), 'again', (2, 0)]
+TRACE_ROOM = ('FUN_06077634', 0x06078168 - 0x06077634)      # X02's: no step of the script gets there
 SAVE_VECTOR, SAVE_INIT = 0x06000354, 0x06000358
 
 ASM = '''
@@ -55,7 +60,7 @@ hook:
     mov.l r2, @r1
     mov.l r3, @(4, r1)
 .Lpress:
-    mov.l .Lpad, r3
+TRACE_STEP    mov.l .Lpad, r3
     mov.l @r3, r3
     mov #0x2, r0
     mov.b r0, @r3
@@ -64,6 +69,18 @@ hook:
     mov.l .Lreal, r0
     jmp @r0
     nop
+    .balign 4
+.Lstate: .4byte state
+.Lmap: .4byte 0x06021888
+.Lagain: .4byte again
+.Lpad: .4byte PAD_AT
+.Lreal: .4byte REAL_PAD
+state: .4byte script, 0
+script:
+'''
+
+
+SAVES = '''
 save_refused:
     rts
     mov #0x1, r0
@@ -91,52 +108,117 @@ save_state:
 .Lplenty:
     .2byte 0x4000
     .balign 4
-.Lstate: .4byte state
-.Lmap: .4byte 0x06021888
-.Lagain: .4byte again
-.Lpad: .4byte 0x0600E35C
-.Lreal: .4byte REAL
-state: .4byte script, 0
 save_vector: .4byte save_table
 save_init: .4byte save_start
 /* partition, format, state, write, read, delete, directory, compare, date, date */
 save_table: .4byte 0, save_none, save_refused, save_state, save_refused, save_refused, save_refused, save_none
     .4byte save_refused, save_refused, save_refused
-script:
+'''
+# in the hook: a step of the script for the trace, buttons 1 and 2, which no pad has
+TRACE_STEP = '''    mov r6, r0
+    not r0, r0
+    and #0x3, r0
+    tst r0, r0
+    bt .Lno_trace
+    mov #-0x1, r6
+    mov.l .Ltrace, r1
+    sts.l pr, @-r15
+    jsr @r1
+    nop
+    lds.l @r15+, pr
+.Lno_trace:
+'''
+# the slave's job that closes the list, FUN_06013CB4: once the trace runs, the slave goes from here into hw_trace.s's loop
+CLOSE = '''
+    .balign 4
+.Ltrace: .4byte trace_step
+close:
+    mov.l .Lon, r2
+    mov.l .Lloop, r3
+    mov.l @r2, r2
+    mov.l .Lclose, r1
+    cmp/eq r2, r3
+    bf .Loff
+    mov r3, r1
+.Loff:
+    jmp @r1
+    nop
+    .balign 4
+.Lon: .4byte 0x202D1000
+.Lloop: .4byte slave_loop
+.Lclose: .4byte REAL_CLOSE
 '''
 
 
 def run(tool, *args):
-    return subprocess.run([TOOLS + tool, *args], capture_output=True, text=True, check=True).stdout
+    done = subprocess.run([TOOLS + tool, *args], capture_output=True, text=True)
+    assert not done.returncode and 'arning' not in done.stderr, done.stderr
+    return done.stdout
+
+
+def built(stem, text, base, swaps, more=()):
+    """The bytes and the labels of a piece of code at base."""
+    for name, value in swaps.items():
+        text = text.replace(name, value)
+    with open(stem + '.s', 'w', newline='\n') as f:
+        f.write(text)
+    run('as', '-big', '-o', stem + '.o', stem + '.s')
+    run('ld', '-EB', '-Ttext', hex(base), '-e', hex(base), '-o', stem + '.elf', stem + '.o', *more)
+    run('objcopy', '-O', 'binary', '-j', '.text', stem + '.elf', stem + '.bin')
+    label = {x.split()[2]: int(x.split()[0], 16) for x in run('nm', stem + '.elf').splitlines() if len(x.split()) == 3}
+    return open(stem + '.bin', 'rb').read(), label
+
+
+def labels(elf):
+    return {} if elf == '-' else {x.split()[2]: int(x.split()[0], 16) for x in run('nm', elf).splitlines() if len(x.split()) == 3}
 
 
 def main():
-    disc, elf, out = sys.argv[1:4]
-    names = {} if elf == '-' else {x.split()[2]: int(x.split()[0], 16) for x in run('nm', elf).splitlines() if len(x.split()) == 3}
+    trace = '--trace' in sys.argv
+    disc, elf, out = [x for x in sys.argv[1:] if x != '--trace']
+    names = labels(elf)
+    menu_names = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x02.elf'))
 
-    def at(name):
-        return names.get(name, int(name[4:], 16)) if elf == '-' else names[name]
+    def at(name, names=names):
+        return int(name[4:], 16) if elf == '-' else names[name]
 
-    text = ASM.replace('REAL', hex(at('FUN_06014C00')))
-    for step in SCRIPT:
+    img = Image(os.path.join(disc, 'game.bin'))
+    files = {os.path.basename(p): (lba, size) for p, lba, size, _ in img.records()}
+    program = img.read(files['1ST.BIN'][0], (files['1ST.BIN'][1] + USER - 1) // USER)
+
+    def constant(value, after, reach=0x200):
+        """Where the code from the label `after` on keeps this address."""
+        i = at(after) - 0x06004000
+        return 0x06004000 + program.index(struct.pack('>I', at(value)), i, i + reach)
+
+    jobs = at('DAT_0600E998')
+    queue = at('DAT_0601F508')
+    menu_room = at(TRACE_ROOM[0], menu_names)
+    text = SAVES
+    swaps = {}
+    if trace:
+        text += open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hw_trace.s')).read()
+        swaps = dict(AT_15214=hex(constant('FUN_06015214', 'FUN_06014E38')), AT_53EA=hex(constant('FUN_060053EA', 'FUN_06014E38')),
+                     REAL_15214=hex(at('FUN_06015214')), REAL_53EA=hex(at('FUN_060053EA')),
+                     REAL_BLANK_IN=hex(at('FUN_0600F9AE')),
+                     REAL_BLANK_OUT=hex(at('FUN_0600FB06')),
+                     QUEUE=hex(queue), JOBS=hex(jobs), REAL_CLOSE=hex(at('FUN_06013CB4')))
+    menu_code, menu_label = built('build/scratch/hw_menu', '    .text\n' + text, menu_room, swaps)
+    assert len(menu_code) <= TRACE_ROOM[1], len(menu_code)
+
+    text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '')
+    for step in TRACED if trace else SCRIPT:
         if step == 'again':
             text += 'again:\n'
         else:
             kind, value = step
             text += f"    .2byte {dict(map=-1).get(kind, kind)}, {value}\n"
-    text += '    .2byte 0, 0\n'
-    work = 'build/scratch/hw_script'
-    with open(work + '.s', 'w', newline='\n') as f:
-        f.write(text)
-    run('as', '-big', '-o', work + '.o', work + '.s')
-    run('ld', '-EB', '-Ttext', hex(at(ROOM[0])), '-e', 'hook', '-o', work + '.elf', work + '.o')
-    run('objcopy', '-O', 'binary', '-j', '.text', work + '.elf', work + '.bin')
-    label = {x.split()[2]: int(x.split()[0], 16) for x in run('nm', work + '.elf').splitlines() if len(x.split()) == 3}
-    blob = open(work + '.bin', 'rb').read()
+    text += '    .2byte 0, 0\n' + (CLOSE if trace else '')
+    swaps = dict(REAL_PAD=hex(at('FUN_06014C00')), PAD_AT=hex(at('DAT_0600E35C')))
+    if trace:
+        swaps |= dict(REAL_CLOSE=hex(at('FUN_06013CB4')), trace_step=hex(menu_label['trace_step']), slave_loop=hex(menu_label['slave_loop']))
+    blob, label = built('build/scratch/hw_script', text, at(ROOM[0]), swaps)
     assert len(blob) <= ROOM[1], len(blob)
-
-    img = Image(os.path.join(disc, 'game.bin'))
-    files = {os.path.basename(p): (lba, size) for p, lba, size, _ in img.records()}
 
     def change(name, edit):
         lba, size = files[name]
@@ -152,12 +234,18 @@ def main():
         i = data.index(old, at('FUN_0601472C') - 0x06004000)    # where the start hands it to the vertical blank
         assert i < at('FUN_0601472C') - 0x06004000 + 0x200
         data[i:i + 4] = struct.pack('>I', label['hook'])
+        if trace:
+            i = jobs - 0x06004000 + 4
+            assert struct.unpack_from('>I', data, i)[0] == at('FUN_06013CB4')
+            struct.pack_into('>I', data, i, label['close'])
 
     def menus(data):
         for real, ours in ((SAVE_VECTOR, 'save_vector'), (SAVE_INIT, 'save_init')):
             old = struct.pack('>I', real)
             assert old in data
-            data[:] = data.replace(old, struct.pack('>I', label[ours]))
+            data[:] = data.replace(old, struct.pack('>I', menu_label[ours]))
+        i = menu_room - 0x06065000
+        data[i:i + len(menu_code)] = menu_code
 
     def opening(data):
         first, size = struct.unpack_from('>II', data, 8 * SECTION)
@@ -175,7 +263,7 @@ def main():
             for real in (SAVE_VECTOR, SAVE_INIT):
                 assert struct.pack('>I', real) not in data, name
     img.save(os.path.join(out, 'game.bin'))
-    print(f'{out}: {len(blob)} of {ROOM[1]} bytes, the script at {label["hook"]:08X}')
+    print(f'{out}: {len(menu_code)} of {TRACE_ROOM[1]} bytes in the menus, {len(blob)} of {ROOM[1]} in the main program, the script at {label["hook"]:08X}')
 
 
 if __name__ == '__main__':
