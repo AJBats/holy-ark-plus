@@ -477,10 +477,18 @@ FUN_06010CBC:
     swap.w r4, r4
     mov r5, r0
     shlr16 r0
-    cmp/eq #0x78, r0
+    tst #0x80, r0                   /* 176: x is done, y not yet */
+    bt .L_both_axes
+    mov.w @(4, r8), r0
+    swap.b r0, r0
+    tst #0x4, r0                    /* is the face cut to the window, whose lines are 16 to 223? */
+    bt/s .L_lines
     mov #0x78, r5
-    bf/s .L_one_axis
+    mov #0x68, r5
+.L_lines:
+    bra .L_one_axis
     shll16 r5
+.L_both_axes:
     bra .L_may_show_all
     nop
     .balign 4
