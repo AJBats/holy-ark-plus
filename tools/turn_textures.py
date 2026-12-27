@@ -6,8 +6,9 @@ from B (B C D A, so front stays front) the same face takes few long ones. One te
 
 A map file (MDX): section 1 runs at 0022C000 and begins with its header's address; the longs at +84, +88 and +8C of that lead to packed texture lists (tools/lzw16.py):
 how many, a long 0, for each its width, height and offset, then the pixels. Their numbers count on from list to list.
-Section 4 runs at 00234000 and has the models: eight in a row (one a brightness) of points, their count, faces, their
-count, attributes. A face is a normal and four corners, an attribute what tools/fast_shrink.py says.
+Section 4 runs at 00234000 and has the models: points, their count, faces, their count, attributes. A piece has up to
+eight, one a brightness; most share all but the attributes, some have simpler shapes for the far ones. A face is a normal
+and four corners, an attribute what tools/fast_shrink.py says.
 """
 import struct
 import sys
@@ -20,20 +21,21 @@ END_CODE, MIRROR_X, MIRROR_Y = 0x7FFF, 0x10, 0x20
 
 
 def models(s):
-    """[(points, count, faces, count, [attributes of the eight])] of a map's model section, as offsets in it."""
-    out, at = [], 0
+    """[(points, count, faces, count, [attributes of each brightness])] of a map's model section, as offsets in it."""
+    out, at, last = [], 0, None
     n = len(s)
-    while at + 160 <= n:
+    while at + 20 <= n:
         p, np, f, nf, a = struct.unpack_from('>5I', s, at)
         good = 0 < np < 4096 and 0 < nf < 4096 and all(MODELS <= x < MODELS + n for x in (p, f, a)) and p % 4 == f % 4 == 0
-        good = good and p + 12 * np <= MODELS + n and f + 20 * nf <= MODELS + n
-        if good:
-            eight = [struct.unpack_from('>5I', s, at + 20 * i) for i in range(8)]
-            if all(e[:4] == (p, np, f, nf) and MODELS <= e[4] <= MODELS + n - 12 * nf for e in eight):
-                out.append((p - MODELS, np, f - MODELS, nf, [e[4] - MODELS for e in eight]))
-                at += 160
-                continue
-        at += 4
+        good = good and p + 12 * np <= MODELS + n and f + 20 * nf <= MODELS + n and a + 12 * nf <= MODELS + n
+        if not good:
+            at, last = at + 4, None
+            continue
+        if last == (p, np, f, nf):
+            out[-1][4].append(a - MODELS)
+        else:
+            out.append((p - MODELS, np, f - MODELS, nf, [a - MODELS]))
+        at, last = at + 20, (p, np, f, nf)
     return out
 
 
@@ -178,6 +180,24 @@ def better_turned(section1, section4):
     return {t: g for t, g in gain.items() if g > CLEAR * whole[t] and size[t][1] % 8 == 0}
 
 
+def unknown(section4):
+    """The texture numbers of placed models that models() doesn't find: their corners would stay as they are."""
+    corners, attributes = set(), set()
+    for _, _, f, nf, eight in models(section4):
+        for i in range(nf):
+            corners.add(f + 20 * i)
+            attributes.update(a + 12 * i for a in eight)
+    out = set()
+    placed = {m & 0x7FFFFFFF for i in range(struct.unpack_from('>H', section4, 8)[0])
+              for m in struct.unpack_from('>8I', section4, 12 + 56 * i)} - {0}
+    for m in placed:
+        _, _, f, nf, a = struct.unpack_from('>5I', section4, m - MODELS)
+        for i in range(nf):
+            if f - MODELS + 20 * i not in corners or a - MODELS + 12 * i not in attributes:
+                out.add(struct.unpack_from('>H', section4, a - MODELS + 12 * i + 2)[0])
+    return out
+
+
 def animated(section1):
     """The texture numbers the game puts new pictures in while it runs: groups that begin with one and end with -2,
     the last with -1, where the header's +94 leads. Their frames lie elsewhere, unturned."""
@@ -200,5 +220,5 @@ def turn_map(sections):
                     for v in struct.unpack_from('>4H', four, f + 20 * i + 12))         # M521 has a few of another kind
     if len(one) < 256 or not models(four) or not all_known:
         return one, four, 0, 0
-    stay = animated(one) | users(four)[1]
+    stay = animated(one) | users(four)[1] | unknown(four)
     return turn(one, four, {t: g for t, g in better_turned(one, four).items() if t not in stay})
