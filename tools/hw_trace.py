@@ -11,7 +11,7 @@ FIELD = 1001 / 60                       # ms, by 1.0010: 59.94 a second
 WHAT = {1: 'worked out', 2: 'may close', 3: 'closed', 4: 'next', 5: 'blank', 6: 'list sent', 8: 'drawn'}
 
 
-LINES, FIRST_BLANK_LINE = 263, 224
+LINES, FIRST_BLANK_LINE = 263, 240      # the game shows 240 lines
 SLAVE_FINER = 16                        # its timer's ticks in one of the master's
 
 
@@ -86,7 +86,7 @@ def report(master, slave):
     at = {name: [t for t, w in notes if w == number] for number, name in WHAT.items()}
     closed = [t for t, w, _ in slave if w == 2]
     waits = [(t, took / ticks) for t, w, took in slave if w == 1]
-    BLANK = 40 / LINES * FIELD          # from its start to the swap, at its last line
+    BLANK = (LINES - FIRST_BLANK_LINE) / LINES * FIELD          # from its start to the swap, at its last line
     pictures = []
     for begin, end in zip(at['next'], at['next'][1:]):
         if not any(t <= begin for t in at['blank']):
