@@ -9,7 +9,6 @@ FUN_06014E38:
     mov.l r13, @-r15
     mov.l r14, @-r15
     mov r4, r12
-    mov.l .L_pool_06014F0C, r13
     mov #0x0, r8
     cmp/ge r12, r8
     bt/s .L_06014EF8
@@ -71,22 +70,9 @@ FUN_06014E38:
     exts.b r1, r1
     cmp/pl r1
     bf .L_06014EAE
-    mov.w @r13, r0
-    and #0x2, r0
-    tst r0, r0
-    bf/s .L_06014ED2
-    mov #0x1E, r2
-    mov.l .L_VAR_0602B428_06014F24, r3
-.L_06014EC2:
-    mov.b @r3, r1
-    exts.b r1, r1
-    cmp/gt r2, r1
-    bt .L_06014ED2
-    mov.w @r13, r0
-    and #0x2, r0
-    tst r0, r0
-    bt .L_06014EC2
-.L_06014ED2:
+/* The next list is closed at once, while VDP1 may still be drawing the last one: the list goes to VDP1's memory with the
+   swap, and FUN_0600FB06 swaps only when VDP1 is done. Waiting for VDP1 here cost a whole field whenever it needed more
+   than two fields less the time the closing takes. */
     mov.l .L_FUN_060053EA_06014F28, r1
     jsr @r1
     add #0x1, r8
@@ -119,8 +105,6 @@ FUN_06014E38:
 .L_wpool_06014F0A:
     .2byte 0x0800
     .balign 4
-.L_pool_06014F0C:
-    .4byte 0x25D00010
 .L_VAR_060262B4_06014F10:
     .4byte VAR_060262B4
 .L_DAT_0601F8AE_06014F14:
