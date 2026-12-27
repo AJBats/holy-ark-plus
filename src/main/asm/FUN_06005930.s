@@ -611,7 +611,7 @@ FUN_060059CE:
     mov.l @r15+, r13
     mov.l @r15+, r14
     lds.l @r15+, pr
-    mov #0x1, r0
+    mov #0x3, r0                        /* new, and to wait for its walls: FUN_0600F9AE */
     mov.b r0, @(204, gbr)
     rts
     mov.l @r15+, r8

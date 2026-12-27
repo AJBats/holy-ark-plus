@@ -46,3 +46,9 @@ moved in front of it left the list without an end, and the game hung before the 
 in its top bits is left as a number in any program.
 The reordered game has been played into Enrich (map 111): the same picture to the pixel as the original disc. A tool that
 hooks an address inside a program has to look it up in the .elf of the build it runs.
+
+**Ground, sky and walls.** Walls are drawn into VDP1's hidden picture and show at the next swap; ground and sky are VDP2's, whose
+numbers (060FFCC0, 060FFE1C) the vertical blank handler `FUN_0600F9AE` copies. The original copied them at every blank, so
+at 30 pictures a second they showed a field before their walls; its slow scenes hid that. Now `FUN_06005930` marks a new
+ground as waiting (bit 1 of gbr+204), and the handler holds it and the planes' scroll until the list is ready and VDP1 is
+done, which is what the swap waits for.

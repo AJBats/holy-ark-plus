@@ -62,6 +62,21 @@ FUN_0600F9AE:
     mov.b @(204, gbr), r0
     tst #0x1, r0
     bt .L_0600FA3A
+/* A ground from FUN_06005930 belongs to the walls that the next swap brings, so it waits for the blank that swaps: the
+   list after them is ready and VDP1 has drawn them. FUN_0600FB06 asks the same. */
+    tst #0x2, r0
+    bt/s .L_ground_now
+    mov.l .L_pool_0600FC54, r1
+    mov.b @r1, r1
+    tst r1, r1
+    bt .L_0600FA3A
+    mov.l .L_pool_0600FC4C, r1
+    mov.w @(14, r1), r0
+    tst #0x2, r0
+    bt .L_0600FA3A
+    mov #0x1, r0
+    mov.b r0, @(204, gbr)
+.L_ground_now:
     mov.l @(532, gbr), r0
     mov.l .L_pool_0600FC28, r4
     mov r0, r5
@@ -79,6 +94,21 @@ FUN_0600F9AE:
     and #0x3, r0
     cmp/eq #0x1, r0
     bt .L_0600FA3C
+/* The sky and what lies far off scroll with the walls too: while the ground waits, VDP2 keeps the scroll it had. */
+    mov.b @(204, gbr), r0
+    mov.l .L_sky_kept, r4
+    mov.l .L_sky_new, r5
+    tst #0x2, r0
+    bt/s .L_sky_long
+    mov #SKY_LONGS, r6
+    mov r4, r5
+    mov.l .L_sky_vdp2, r4
+.L_sky_long:
+    mov.l @r5+, r1
+    dt r6
+    mov.l r1, @r4
+    bf/s .L_sky_long
+    add #0x4, r4
 .L_0600FA44:
     mov.b @(26, gbr), r0
     tst r0, r0

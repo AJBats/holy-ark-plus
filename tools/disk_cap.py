@@ -6,11 +6,12 @@ and the toolchain, C:\\Users\\albat\\Projects\\shining (Alan's rule, 2026-12-26)
                               a warning from WARN_GB, and exit 1 from STOP_GB, or in a worktree that itself uses
                               WORKTREE_STOP_GB
 
-Real use: a file with several names (a test disc's audio track is a hard link to the rip's) counts once, and junctions
+Real use: a compressed file counts as what it takes on the disk; a file with several names (a test disc's audio track is a hard link to the rip's) counts once, and junctions
 aren't followed. A count is kept CACHE_S seconds in the main folder's build/disk_cap.json for the next --check, from any
 worktree; nothing is refused on a kept count, it is counted again first.
 """
 import argparse
+import ctypes
 import json
 import os
 import subprocess
@@ -27,6 +28,18 @@ CACHE_S = 600
 GB = 1e9
 REPARSE = 0x400         # FILE_ATTRIBUTE_REPARSE_POINT: junctions and symlinks
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def on_disk(path, stat):
+    """The bytes a file takes: fewer than its length only if Windows keeps it compressed. Small ones aren't looked up."""
+    if stat.st_size < 1 << 20 or os.name != 'nt':
+        return stat.st_size
+    ask = ctypes.windll.kernel32.GetCompressedFileSizeW
+    ask.restype = ctypes.c_uint32
+    high = ctypes.c_uint32(0)
+    low = ask(ctypes.c_wchar_p(os.path.abspath(path)), ctypes.byref(high))
+    size = high.value << 32 | low
+    return size if 0 < size < stat.st_size else stat.st_size
 
 
 def norm(path):
@@ -72,7 +85,7 @@ def files_under(top):
                 s = os.stat(e.path)     # a DirEntry's own stat has no link count on Windows
             except OSError:
                 continue                # gone since it was listed
-            out.append((e.path, s.st_size, (s.st_dev, s.st_ino) if s.st_nlink > 1 else None))
+            out.append((e.path, on_disk(e.path, s), (s.st_dev, s.st_ino) if s.st_nlink > 1 else None))
     return out
 
 

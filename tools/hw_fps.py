@@ -1,6 +1,6 @@
 """hw_fps.py <recording> ...: how often the game's picture changed, from a 60 a second recording of a moving view.
 
-A picture is new when it differs from the one before by clearly more than the capture's noise. Prints, for each second,
+A picture is new when the whole view differs from the one before. Prints, for each second,
 the new pictures in it, and over the time the view moved the share of pictures shown for 1, 2, 3 ... fields."""
 import collections
 import sys
@@ -23,7 +23,7 @@ for path in sys.argv[1:]:
         last = small
     moved = np.array(moved)
     noise = np.percentile(moved, 20)
-    limit = max(4 * noise, 0.6)
+    limit = max(4 * noise, 12)          # the whole view; the floor alone, a field after the walls, changes 3 to 8
     new = np.flatnonzero(moved > limit)
     gaps = np.diff(new)
     going = gaps[gaps <= 10]

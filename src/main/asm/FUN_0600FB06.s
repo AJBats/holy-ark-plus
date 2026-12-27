@@ -189,5 +189,15 @@ FUN_0600FB06:
     .balign 4
 .L_DAT_0601F4F4_0600FC60:
     .4byte DAT_0601F4F4
+/* FUN_0600F9AE's: the scroll of the four flat planes, 25F80070-25F80097, in the copy of the registers and on VDP2 */
+    .set SKY_LONGS, 10
+.L_sky_new:
+    .4byte 0x060FFD30
+.L_sky_vdp2:
+    .4byte 0x25F80070
+.L_sky_kept:
+    .4byte sky_kept
+sky_kept:
+    .space 4 * SKY_LONGS
 .L_pool_0600FC64:
     .4byte 0x060FFCBB
