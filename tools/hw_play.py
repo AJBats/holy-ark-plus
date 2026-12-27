@@ -11,7 +11,7 @@ from cdimage import Image, USER
 from hw_disc import ROOM, built, labels
 from programs import programs
 
-FIRST, END = 0x060CF940, 0x060D0000     # X05's variables end at 060CF916
+FIRST, END = 0x060CF980, 0x060D0000     # X05's last variable is the word at 060CF95A
 
 # in the main program: the ways into hw_play.s, which isn't there before X05 is, and what every list ends with: the end,
 # until hw_play.s makes it a jump to its commands
@@ -48,6 +48,9 @@ list_end:
     .space 28
 counts:
     .space 60
+    .balign 4
+vars:
+    .4byte 0, 0, 0x202D1400, 0x202E1400, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 '''
 
 
@@ -73,7 +76,7 @@ def main():
         AT_15214=hex(spot(names['FUN_06015214'], 'FUN_06014E38', 0x200)), AT_53EA=hex(spot(names['FUN_060053EA'], 'FUN_06014E38', 0x200)),
         REAL_15214=hex(names['FUN_06015214']), REAL_53EA=hex(names['FUN_060053EA']), REAL_BLANK_IN=hex(names['FUN_0600F9AE']),
         QUEUE=hex(names['DAT_0601F508']), JOBS=hex(names['DAT_0600E998']), PAD_AT=hex(names['DAT_0600E35C']),
-        LIST_END=hex(gate['list_end']), COUNTS=hex(gate['counts'])))
+        LIST_END=hex(gate['list_end']), COUNTS=hex(gate['counts']), VARS=hex(gate['vars'])))
     assert FIRST + len(code) <= END and label['tick'] == FIRST, len(code)
     blob, _ = built('build/scratch/hw_gates', GATES, gates,
                     real | dict(TICK=hex(FIRST), BEGINS='0x' + code[:4].hex(), OUR_CLOSE=hex(label['close'])))

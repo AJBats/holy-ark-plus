@@ -2,7 +2,7 @@
    and R and presses Z, in Enrich. L, R and X shows the notes, until the Saturn is switched off. Lies behind X05.BIN,
    which stays in memory all the time. hw_trace.s follows. */
     .set PLAY, 1
-    .set HEAD, vars + 0x20000000
+    .set HEAD, VARS + 0x20000000
     .set COUNT, 20              /* pictures the slave has closed the list of */
     .set INDEX, 24              /* into MOVING at the last 60 blanks that counted */
     .set CURSOR, 28             /* the next command to write whole */
@@ -279,4 +279,3 @@ close:
 .Lloop: .4byte slave_loop
 .Lclose_real: .4byte REAL_CLOSE
 
-vars: .4byte 0, 0, 0x202D1400, 0x202E1400, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
