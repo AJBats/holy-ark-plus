@@ -6,6 +6,7 @@ That share was set on Tomb Raider, not on this game: the Saturn has the last wor
 
 It starts paused, with --automation, so that an error goes to stderr and never into a window.
 """
+import msvcrt
 import os
 import struct
 import subprocess
@@ -26,13 +27,31 @@ CALIBRATED = ['-ss.vdp1.cost.texel', '20', '-ss.vdp1.cost.tex_pixel', '0', '-ss.
               '-ss.sh2.cost.slow', '1350', '-ss.sh2.cost.slow_slave', '1380']
 
 
+SLOTS = 8                               # folders under build/med that runs take in turn and write over
+
+
+def slot():
+    """(a folder that no running script has, the open file that holds it): Windows lets go of it however the script ends."""
+    for n in range(SLOTS):
+        where = os.path.join(ROOT, 'build', 'med', f'slot{n}')
+        os.makedirs(where, exist_ok=True)
+        held = open(os.path.join(where, 'held'), 'a+')
+        try:
+            held.seek(0)
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
+            return where, held
+        except OSError:
+            held.close()
+    raise SystemExit(f'{SLOTS} emulators of this project are running already')
+
+
 class Mednafen:
     def __init__(self, cue, name, life=1800, calibrated=True):
         if not os.path.exists(EXE):
             raise SystemExit(f'no Mednafen at {EXE}: MED_EXE can name it')
         if not disk_cap.room():
             raise SystemExit('no room left on the disk for this project: see above')
-        self.dir = os.path.join(ROOT, 'build', 'med', name)
+        self.dir, self.held = slot()    # name only says whose it is; what a run is to keep, it writes elsewhere
         home = os.path.join(self.dir, 'home')
         self.ipc = os.path.join(self.dir, 'ipc')
         os.makedirs(self.ipc, exist_ok=True)
