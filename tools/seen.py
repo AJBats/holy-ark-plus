@@ -78,7 +78,7 @@ def own_section(section):
 def solid_textures(section1):
     """{texture number: whether every texel of it is drawn}"""
     out = {}
-    for first, _, raw, _ in textures(section1):
+    for first, _, raw, *_ in textures(section1):
         n = struct.unpack_from('>I', raw)[0] if raw else 0
         for t in range(n):
             w, h, at = struct.unpack_from('>HHI', raw, 8 + 8 * t)

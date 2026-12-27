@@ -68,7 +68,7 @@ def turned_map(sections):
 
 
 def turn_all(img):
-    """Turns the textures of every map that draw in fewer lines then; how many faces that is."""
+    """{map's path: (its two sections with the textures turned that draw in fewer lines then, how many faces, how many textures)}"""
     os.makedirs(TURNED, exist_ok=True)
     maps = []
     for path, lba, size, _ in img.records():
@@ -76,15 +76,10 @@ def turn_all(img):
             whole = img.read(lba, sectors(size))
             parts = mdx_sections(whole[:size])
             if parts:
-                maps.append((lba, whole, parts[TEXTURES], parts[MODELS]))
+                maps.append((path, *(whole[at:at + n] for at, n in (parts[TEXTURES], parts[MODELS]))))
     with Pool(min(6, os.cpu_count() or 1)) as pool:
-        news = pool.map(turned_map, [tuple(w[at:at + n] for at, n in p) for _, w, *p in maps], chunksize=2)
-    for (lba, whole, *parts), new in zip(maps, news):
-        out = bytearray(whole)
-        for (at, n), section in zip(parts, new):
-            out[at:at + n] = section
-        img.write(lba, bytes(out))
-    return sum(n[2] for n in news)
+        news = pool.map(turned_map, [tuple(m[1:]) for m in maps], chunksize=2)
+    return {m[0]: new for m, new in zip(maps, news)}
 
 
 def main():
@@ -122,12 +117,15 @@ def main():
             new, n = with_our_main(img.read(lba, sectors(size))[:size], main_program.base, main_program.end, where, path)
             img.write(lba, new.ljust(sectors(size) * USER, b'\0'))
             calls += n
-    turned = 0 if own_models else turn_all(img)
+    turned = {} if own_models else turn_all(img)
     pieces = 0
     for path, lba, size, at in list(img.records()):
         whole = img.read(lba, sectors(size))[:size] if path.endswith('.MDX') and size else b''
         if not mdx_sections(whole):
             continue
+        if path in turned:
+            for i, section in zip((TEXTURES, MODELS), turned[path]):
+                whole = with_section(whole, i, section)
         start, length = mdx_sections(whole)[MODELS]
         new, n = table(whole[start:start + length], os.path.basename(path))
         pieces += n
@@ -162,7 +160,7 @@ def main():
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
         f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
-    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {turned} faces turned, {faces} shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
+    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {sum(t[2] for t in turned.values())} faces turned, {faces} shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 
 

@@ -17,6 +17,7 @@ from collections import defaultdict
 import lzw16
 
 LISTS, HEAD, MODELS = (0x84, 0x88, 0x8C), 0x0022C000, 0x00234000
+LONGEST = 0x49B84           # the longest section 1 the game itself has (M141): what it loads there, any map may
 END_CODE, MIRROR_X, MIRROR_Y = 0x7FFF, 0x10, 0x20
 
 
@@ -59,26 +60,26 @@ def turned(pixels, w, h):
 
 
 def textures(section1):
-    """[(number of the first, offset of the packed list, its unpacked bytes, the space it has)]"""
+    """[(number of the first, offset of the packed list, its unpacked bytes, the space it has, where its address is)]"""
     out, first = [], 0
     header = struct.unpack_from('>I', section1)[0] - HEAD
     for q in LISTS:
         at = struct.unpack_from('>I', section1, header + q)[0] - HEAD
         raw, took = lzw16.unpack(section1, at)
-        out.append((first, at, raw, took))
+        out.append((first, at, raw, took, header + q))
         first += struct.unpack_from('>I', raw)[0] if raw else 0
     return out
 
 
 def turn(section1, section4, wanted):
     """Both sections with wanted's textures turned, {number: what it gains}, and how many are. Turned pictures pack
-    less well: where a list outgrows its space, those that gain least stay as they are."""
+    less well: a list that outgrows its space goes behind the section, and where that gets too long, those that gain
+    least stay as they are."""
     one, four = bytearray(section1), bytearray(section4)
     done = set()
-    for first, at, raw, space in textures(section1):
+    for first, at, raw, space, address in textures(section1):
         n = struct.unpack_from('>I', raw)[0] if raw else 0
         mine = sorted((t for t in wanted if first <= t < first + n), key=lambda t: -wanted[t])
-        packed = b''
         while mine:
             new = bytearray(raw)
             for t in mine:
@@ -89,10 +90,14 @@ def turn(section1, section4, wanted):
                 new[px:px + 2 * w * h] = turned(raw[px:px + 2 * w * h], w, h)
             packed = lzw16.pack(bytes(new))
             if len(packed) <= space:
+                one[at:at + len(packed)] = packed
+                break
+            if (len(one) + 3 & ~3) + len(packed) <= LONGEST:
+                one = one.ljust(len(one) + 3 & ~3, b'\0')
+                struct.pack_into('>I', one, address, HEAD + len(one))
+                one += packed
                 break
             mine = mine[:len(mine) - max(1, len(mine) // 8)]
-            packed = b''
-        one[at:at + len(packed)] = packed
         done |= set(mine)
     faces = 0
     seen = set()
@@ -133,7 +138,7 @@ def users(section4):
 # VDP1's cycles for a face, fitted to 24 views of Far East Village in Mednafen: for each line, and for each texel read
 LINE, TEXEL = 15.05, 1.61
 SIZES = (12, 25, 50, 100, 200)      # how long a face's longest side is on the screen, in pixels
-CLEAR = 0.11                        # the part of its cost a texture has to save
+CLEAR = 0.05                        # the part of its cost a texture has to save
 LOOKS = [(turn / 24, tilt) for turn in range(24) for tilt in (-0.25, -0.08, 0.08, 0.25)]
 
 
@@ -147,7 +152,7 @@ def better_turned(section1, section4):
     near and far. A floor or a ceiling is as often better as worse, by the way one looks: it stays."""
     import math
     size = {}
-    for first, _, raw, _ in textures(section1):
+    for first, _, raw, *_ in textures(section1):
         for i in range(struct.unpack_from('>I', raw)[0] if raw else 0):
             size[first + i] = struct.unpack_from('>HH', raw, 8 + 8 * i)
     views = []
