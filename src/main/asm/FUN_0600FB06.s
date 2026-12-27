@@ -64,6 +64,16 @@ FUN_0600FB06:
     add #-0xE, r2
     tst r1, r1
     bt/s .L_0600FBDA
+/* The ground on VDP2 goes first, at the start of the blank (FUN_0600F9AE). When VDP1 got done since then, the ground
+   still waits, and the walls wait with it for the next blank. */
+    mov.w @(224, gbr), r0
+    tst #0x30, r0
+    bt/s .L_swap
+    mov.b @(204, gbr), r0
+    and #0x3, r0
+    cmp/eq #0x3, r0
+    bt .L_0600FBDA
+.L_swap:
     mov #0x3, r1
     bra .L_0600FBA8
     mov.w r1, @r2

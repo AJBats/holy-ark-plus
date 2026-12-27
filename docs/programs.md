@@ -51,4 +51,6 @@ hooks an address inside a program has to look it up in the .elf of the build it 
 numbers (060FFCC0, 060FFE1C) the vertical blank handler `FUN_0600F9AE` copies. The original copied them at every blank, so
 at 30 pictures a second they showed a field before their walls; its slow scenes hid that. Now `FUN_06005930` marks a new
 ground as waiting (bit 1 of gbr+204), and the handler holds it and the planes' scroll until the list is ready and VDP1 is
-done, which is what the swap waits for.
+done, which is what the swap waits for. The swap (`FUN_0600FB06`, at the end of the blank) waits a blank more when VDP1 got done
+only after the handler had looked, or the walls would go alone. Nothing waits while no ground is on the screen (movies), nor
+longer than 16 blanks.

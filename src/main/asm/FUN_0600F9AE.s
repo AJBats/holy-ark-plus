@@ -52,28 +52,43 @@ FUN_0600F9AE:
     mov.l r4, @(0, r3)
     mov.l r5, @(4, r3)
     mov.l r6, @(8, r3)
-    mov.w .L_wpool_0600FBD6, r0
+    mov.w .L_ground_dma, r0
     mov.l r0, @(12, r3)
     mov #0x9, r0
     mov.l r0, @(32, r3)
     mov.w @(224, gbr), r0
     tst #0x30, r0
-    bt .L_0600FA3A
+    bt/s .L_ground_off
     mov.b @(204, gbr), r0
     tst #0x1, r0
     bt .L_0600FA3A
 /* A ground from FUN_06005930 belongs to the walls that the next swap brings, so it waits for the blank that swaps: the
-   list after them is ready and VDP1 has drawn them. FUN_0600FB06 asks the same. */
+   list after them is ready and VDP1 has drawn them. FUN_0600FB06 asks the same. Bits 2-5 count the blanks it waited:
+   after 16 it goes, for pictures that no walls follow. Without a ground on the screen (a movie) nothing waits. */
     tst #0x2, r0
     bt/s .L_ground_now
     mov.l .L_pool_0600FC54, r1
     mov.b @r1, r1
     tst r1, r1
-    bt .L_0600FA3A
+    bt .L_ground_waits
     mov.l .L_pool_0600FC4C, r1
     mov.w @(14, r1), r0
     tst #0x2, r0
-    bt .L_0600FA3A
+    bf .L_ground_goes
+.L_ground_waits:
+    mov.b @(204, gbr), r0
+    add #0x4, r0
+    tst #0x40, r0
+    bf .L_ground_goes
+    bra .L_0600FA3A
+    mov.b r0, @(204, gbr)
+.L_ground_off:
+    and #0x1, r0
+    bra .L_0600FA3A
+    mov.b r0, @(204, gbr)
+.L_ground_dma:
+    .2byte 0x5601
+.L_ground_goes:
     mov #0x1, r0
     mov.b r0, @(204, gbr)
 .L_ground_now:
