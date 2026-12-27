@@ -43,6 +43,10 @@ FUN_060109C8:
     tst #0x1, r0
     bt/s .L_06010AB2
     mov #0x1, r5
+    bra .L_all_outside
+    nop
+.L_may_show_all:
+    mov #0x1, r5
     mov.l r9, @-r15
 FUN_060109F2:
     shll16 r5
@@ -431,3 +435,52 @@ FUN_06010CBC:
     jmp @r5
     mov.l r1, @(12, r11)
     .2byte 0x0000
+.L_all_outside:
+    /* All four corners are outside. Left of the picture, right of it, above or below with all of them: left out, as
+       VDP1 would work through a near one for milliseconds. A corner is x and y in a long, counted from 176, 120. */
+    mov #0x58, r5
+    shll16 r5
+    shll r5
+.L_one_axis:
+    mov r1, r0
+    add r5, r0
+    mov r2, r12
+    add r5, r12
+    and r12, r0
+    mov r3, r12
+    add r5, r12
+    and r12, r0
+    mov r4, r12
+    add r5, r12
+    and r12, r0                     /* its sign: all are before the picture */
+    mov r1, r13
+    sub r5, r13
+    mov r2, r12
+    sub r5, r12
+    or r12, r13
+    mov r3, r12
+    sub r5, r12
+    or r12, r13
+    mov r4, r12
+    sub r5, r12
+    or r12, r13
+    not r13, r13                    /* its sign: all are behind it */
+    or r13, r0
+    shll r0
+    bf .L_may_show
+    bra .L_060104F0
+    nop
+.L_may_show:
+    swap.w r1, r1
+    swap.w r2, r2
+    swap.w r3, r3
+    swap.w r4, r4
+    mov r5, r0
+    shlr16 r0
+    cmp/eq #0x78, r0
+    mov #0x78, r5
+    bf/s .L_one_axis
+    shll16 r5
+    bra .L_may_show_all
+    nop
+    .balign 4

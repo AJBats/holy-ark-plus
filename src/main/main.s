@@ -1,6 +1,7 @@
 /* The main program, its files in order. Nothing calls FUN_06008404, FUN_06016C04, FUN_06016F80, FUN_06017868, FUN_060178F0,
    FUN_06017CB4, FUN_0601884C, FUN_06018C64, FUN_06019200, FUN_06017C38, FUN_06017D60, FUN_06018770, FUN_060177A4,
-   FUN_06017800, FUN_06015988 and FUN_06018058: left out, they make room for placed.s, placed_job.s and more. */
+   FUN_06017800, FUN_06015988, FUN_06018058, FUN_060194D4 and FUN_0601A504: left out, they make room for
+   placed.s, placed_job.s and more. */
     .include "src/slots.s"
     .include "src/main/ram.s"
     .text
@@ -511,7 +512,6 @@
     .include "src/main/asm/FUN_060193B8.s"
     .include "src/main/asm/FUN_06019424.s"
     .include "src/main/asm/FUN_06019488.s"
-    .include "src/main/asm/FUN_060194D4.s"
     .include "src/main/asm/FUN_06019540.s"
     .include "src/main/asm/FUN_0601956C.s"
     .include "src/main/asm/FUN_06019590.s"
@@ -549,7 +549,6 @@
     .include "src/main/asm/FUN_0601A48C.s"
     .include "src/main/asm/FUN_0601A4D4.s"
     .include "src/main/asm/FUN_0601A4EC.s"
-    .include "src/main/asm/FUN_0601A504.s"
     .include "src/main/asm/FUN_0601A5A0.s"
     .include "src/main/asm/FUN_0601A5F4.s"
     .include "src/main/asm/FUN_0601A68C.s"
