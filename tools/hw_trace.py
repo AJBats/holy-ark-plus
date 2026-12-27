@@ -1,4 +1,5 @@
-"""hw_trace.py <notes> [--list]: when each CPU and VDP1 were done with every picture of a hw_disc.py --trace run.
+"""hw_trace.py <notes> [--list] [--spots]: when each CPU and VDP1 were done with every picture of a hw_disc.py --trace run.
+--spots: of a --spots run, each place by itself.
 
 notes: the memory from hw_trace.s's AREA on (from the emulator, or read back from a recording by hw_trace_video.py).
 Times are in ms. The master's timer is laid out by its vertical blanks, the slave's by the lines of the screen it noted."""
@@ -72,11 +73,16 @@ def middle(values):
 
 def main():
     for number, (where, master, slave) in enumerate(spots(open(sys.argv[1], 'rb').read()), 1):
+        if '--spots' in sys.argv:       # 125 fields to get there, 300 standing
+            for spot in range(3):
+                print(f'== spot {spot + 1}')
+                report(master, slave, (spot * 425 + 130) * FIELD, (spot * 425 + 420) * FIELD)
+            continue
         print(f'== {number}: {where}')
         report(master, slave)
 
 
-def report(master, slave):
+def report(master, slave, begins=0, ends=1e9):
     notes, lines, field, first = master_notes(master)
     slave = slave_notes(slave, first)
     ticks = field * SLAVE_FINER / FIELD
@@ -89,7 +95,7 @@ def report(master, slave):
     BLANK = (LINES - FIRST_BLANK_LINE) / LINES * FIELD          # from its start to the swap, at its last line
     pictures = []
     for begin, end in zip(at['next'], at['next'][1:]):
-        if not any(t <= begin for t in at['blank']):
+        if not begins <= begin < ends or not any(t <= begin for t in at['blank']):
             continue
         def last(name):
             got = [t for t in at[name] if begin <= t < end]

@@ -1,4 +1,4 @@
-"""hw_disc.py <disc> <main.elf or -> <out> [--trace]: a disc that plays itself, for speed tests on a Saturn with nobody at the pad.
+"""hw_disc.py <disc> <main.elf or -> <out> [--trace | --spots]: a disc that plays itself, for speed tests on a Saturn with nobody at the pad.
 
 It presses through the opening, which leads to Enrich (map 111) instead of the menu, and turns and walks there over and over, by the count of
 vertical blanks. Its saves are cut off: everything that leads to the Saturn's save library leads to a stand-in that tells of one
@@ -6,7 +6,9 @@ empty memory and refuses to write, format and delete, so nothing in the real one
 from; -: the game's own. The script takes the place of three functions of main that nothing calls.
 
 --trace: it walks for half a minute, notes when each CPU and VDP1 finish every picture (hw_trace.s), and then plays the
-notes on the screen for hw_trace.py."""
+notes on the screen for hw_trace.py.
+--spots: the same, but it stands for five seconds at each of the three heavy spots that Alan found in Enrich, and then
+walks from the last. hw_trace.py --spots takes them apart."""
 import os
 import struct
 import subprocess
@@ -22,6 +24,11 @@ SCRIPT = [('map', OPENING), (180, NONE), (6, START), (150, NONE), (6, START), (2
           (1500, NONE), 'again', (900, RIGHT), (60, NONE), (240, UP), (120, RIGHT), (240, UP), (240, LEFT), (60, NONE)]
 ROOM = ('FUN_060183C4', 336)            # and FUN_0601842C, FUN_060184A4
 TRACED = SCRIPT[:SCRIPT.index('again')] + [(1, 0x2)] + SCRIPT[SCRIPT.index('again') + 1:] + [(1, 0x1), 'again', (2, 0)]
+# steps that put the player somewhere: a halfword so many longs into PLAYER, as -2 less that. They look at the place 80 ahead
+PLAYER, PUT = 0x060219C4, {name: -2 - at // 4 for name, at in dict(x=0, z=8, way=0x48, to_x=0x11C, to_z=0x124).items()}
+SPOTS = [step for x, z, way, to_x, to_z in ((40, 5, 0, 120, 5), (135, 5, 0, 215, 5), (135, -560, 0x4000, 135, -480))
+         for step in (('x', x), ('z', z), ('to_x', to_x), ('to_z', to_z), ('way', way), (120, NONE), (300, NONE))]
+STANDING = SCRIPT[:SCRIPT.index('again')] + [(1, 0x2)] + SPOTS + [(240, UP), (240, RIGHT), (240, UP), (1, 0x1), 'again', (2, 0)]
 TRACE_ROOM = ('FUN_06077634', 0x06078168 - 0x06077634)      # X02's: no step of the script gets there
 SAVE_VECTOR, SAVE_INIT = 0x06000354, 0x06000358
 
@@ -42,6 +49,8 @@ hook:
     bra .Lnext
     mov #0x0, r3
 .Lnot_map:
+    cmp/pz r0
+    bf .Lput
     mov.l @(4, r1), r3
     mov r0, r7
     mov.w @(2, r2), r0
@@ -49,6 +58,16 @@ hook:
     add #0x1, r3
     cmp/ge r7, r3
     bf .Lkeep
+    bra .Lnext
+    mov #0x0, r3
+.Lput:
+    mov #-0x2, r7
+    sub r0, r7
+    shll2 r7
+    mov.l .Lplayer, r3
+    add r7, r3
+    mov.w @(2, r2), r0
+    mov.w r0, @r3
     mov #0x0, r3
 .Lnext:
     add #0x4, r2
@@ -75,6 +94,7 @@ TRACE_STEP    mov.l .Lpad, r3
 .Lagain: .4byte again
 .Lpad: .4byte PAD_AT
 .Lreal: .4byte REAL_PAD
+.Lplayer: .4byte PLAYER
 state: .4byte script, 0
 script:
 '''
@@ -174,8 +194,9 @@ def labels(elf):
 
 
 def main():
-    trace = '--trace' in sys.argv
-    disc, elf, out = [x for x in sys.argv[1:] if x != '--trace']
+    spots = '--spots' in sys.argv
+    trace = spots or '--trace' in sys.argv
+    disc, elf, out = [x for x in sys.argv[1:] if not x.startswith('--')]
     names = labels(elf)
     menu_names = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x02.elf'))
 
@@ -207,14 +228,14 @@ def main():
     assert len(menu_code) <= TRACE_ROOM[1], len(menu_code)
 
     text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '')
-    for step in TRACED if trace else SCRIPT:
+    for step in STANDING if spots else TRACED if trace else SCRIPT:
         if step == 'again':
             text += 'again:\n'
         else:
             kind, value = step
-            text += f"    .2byte {dict(map=-1).get(kind, kind)}, {value}\n"
+            text += f"    .2byte {dict(PUT, map=-1).get(kind, kind)}, {value}\n"
     text += '    .2byte 0, 0\n' + (CLOSE if trace else '')
-    swaps = dict(REAL_PAD=hex(at('FUN_06014C00')), PAD_AT=hex(at('DAT_0600E35C')))
+    swaps = dict(REAL_PAD=hex(at('FUN_06014C00')), PAD_AT=hex(at('DAT_0600E35C')), PLAYER=hex(PLAYER))
     if trace:
         swaps |= dict(REAL_CLOSE=hex(at('FUN_06013CB4')), trace_step=hex(menu_label['trace_step']), slave_loop=hex(menu_label['slave_loop']))
     blob, label = built('build/scratch/hw_script', text, at(ROOM[0]), swaps)
