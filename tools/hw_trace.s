@@ -9,6 +9,9 @@
    5 vertical blank, 8 VDP1 done;
    6 the end of the blank, with where the screen is in the timer's place: dots / 16 (7 bits), line (9). Slave: 1 waited for work, 2 closed the list. */
     .set AREA, 0x202D1000
+    .ifndef PLAY
+    .set HEAD, AREA
+    .endif
     .set MASTER, AREA + 0x400
     .set MASTER_END, MASTER + 0x10000
     .set SLAVE, MASTER_END
@@ -79,7 +82,7 @@ note:
 .Lno_interrupts: .2byte 0x00F0
 .Lfrc: .2byte 0xFE12
     .balign 4
-.Larea: .4byte AREA
+.Larea: .4byte HEAD
 .Lmaster_end: .4byte MASTER_END
 
 /* in the place of FUN_06015214, first in the loop of FUN_06014E38 */
@@ -151,6 +154,7 @@ on_blank_in:
     mov.l @r15+, r1
     rts
     mov.l @r15+, r0
+    .ifndef PLAY
 /* in the place of FUN_0600FB06, first */
 on_blank_out:
     mov.l r0, @-r15
@@ -183,7 +187,8 @@ on_blank_out:
     .balign 4
 .Lscreen: .4byte 0x25F80000
 .Lreal_blank_out: .4byte REAL_BLANK_OUT
-.Lended: .4byte AREA + 16
+.Lended: .4byte HEAD + 16
+    .endif
 on_drawn:
     mov.l r0, @-r15
     sts.l pr, @-r15
@@ -192,15 +197,15 @@ on_drawn:
     rts
     mov.l @r15+, r0
     .balign 4
-.Larea2: .4byte AREA
+.Larea2: .4byte HEAD
 .Lreal_blank_in: .4byte REAL_BLANK_IN
 
 /* FUN_0600E934, the slave's loop, which also times what it waits for (half a thousand ticks and more) and the job that
-   closes the list. It comes in from that job, r0 and r4 as the job gets them. */
+   closes the list. It comes in from that job, r0 and r4 as the job gets them, and leaves after one. */
 slave_loop:
     mov.l .Lreal_close, r1
     bra .Lclose_it
-    nop
+    sts.l pr, @-r15
 .Lfrom_start:
     mov.l .Lqueue, r0
     mov.l .Luncached, r2
@@ -250,8 +255,14 @@ slave_loop:
     mov.l r4, @-r15
     bsr slave_note
     mov #0x2, r5
-    bra .Ldid
+    mov.l .Larea3, r1
+    mov.l @r1, r0
+    tst r0, r0
+    bf/s .Ldid
     mov.l @r15+, r4
+    lds.l @r15+, pr             /* no more notes: back into the real loop */
+    rts
+    nop
 .Lwait:
     bsr timer
     nop
@@ -327,7 +338,7 @@ slave_note:
     rts
     nop
     .balign 4
-.Larea3: .4byte AREA
+.Larea3: .4byte HEAD
 .Lslave_end: .4byte SLAVE_END
 .Lvdp2: .4byte 0x25F80000
 
@@ -382,7 +393,7 @@ trace_step:
     rts
     mov.l @r15+, r8
     .balign 4
-.Larea4: .4byte AREA
+.Larea4: .4byte HEAD
 .Lmaster_ring: .4byte MASTER
 .Lslave_ring: .4byte SLAVE
 .Lwait_at: .4byte 0x060FFFB4
@@ -391,7 +402,11 @@ trace_step:
 .Lset_vector: .4byte 0x06000300
 .Lslave_loop: .4byte slave_loop
 hooks: .4byte AT_15214, on_worked_out, AT_53EA, on_swap, 0
-vectors: .4byte 0x40, on_blank_in, 0x41, on_blank_out, 0x4D, on_drawn, 0
+vectors: .4byte 0x40, on_blank_in, 0x4D, on_drawn
+    .ifndef PLAY
+    .4byte 0x41, on_blank_out
+    .endif
+    .4byte 0
 
 /* Pages: number (16 bits, FFFF: every square white, for finding the grid; 0: AREA's head; n: AREA + 512 n), 512 bytes and
    the sum of all that as shorts. 80 by 52 squares of 4 dots, from (16, 8). Never comes back. */
@@ -399,6 +414,13 @@ trace_play:
     mov.w .Lno_interrupts5, r0
     ldc r0, sr
     mov.l .Larea5, r8
+    .ifdef PLAY
+    mov.l .Lhead5, r1
+    mov.l @(8, r1), r0
+    mov.l r0, @(8, r8)
+    mov.l @(12, r1), r0
+    mov.l r0, @(12, r8)
+    .endif
     mov #0, r0
     mov.l r0, @r8
     mov.l .Lvdp2_5, r9
@@ -537,6 +559,9 @@ trace_play:
     .balign 4
 .Larea5: .4byte AREA
 .Lslave5: .4byte SLAVE
+    .ifdef PLAY
+.Lhead5: .4byte HEAD
+    .endif
 .Lvdp2_5: .4byte 0x25F80000
 .Lvdp1: .4byte 0x25D00000
 .Lbuffer: .4byte 0x25C80000 + 8 * 1024 + 32

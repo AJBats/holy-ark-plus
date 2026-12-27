@@ -15,10 +15,12 @@ LINES, FIRST_BLANK_LINE = 263, 224
 SLAVE_FINER = 16                        # its timer's ticks in one of the master's
 
 
-def master_notes(area):
-    """([(ms from the first blank, what)], where the screen was at the blanks' ends: (line, dots), ticks a field)"""
-    end = struct.unpack_from('>I', area, 8)[0] - RING
-    raw = [struct.unpack_from('>I', area, i)[0] for i in range(MASTER_RING, end, 4)]
+def words(area, first, end):
+    return [struct.unpack_from('>I', area, i)[0] for i in range(first, end, 4)]
+
+
+def master_notes(raw):
+    """([(ms from the first blank, what)], where the screen was at the blanks' ends: (line, dots), ticks a field, that blank's number)"""
     lines = [(w & 0x1FF, (w >> 9 & 0x7F) * 16) for w in raw if w >> 28 == 6]
     raw = [w for w in raw if w >> 28 != 6]
     blanks = [w & 0xFFFF for w in raw if w >> 28 == 5]
@@ -34,16 +36,32 @@ def master_notes(area):
     return [(t - zero, what) for t, what in out], lines, field, count
 
 
-def slave_notes(area, first_blank):
+def slave_notes(raw, first_blank):
     """[(ms from the same blank, what, ms it took)]: its time is the blank and the line on the screen as it ended."""
-    end = struct.unpack_from('>I', area, 12)[0] - RING
     out = []
-    for i in range(SLAVE_RING, end, 8):
-        a, b = struct.unpack_from('>II', area, i)
+    for a, b in zip(raw[::2], raw[1::2]):
         line = b & 0x1FF
         line = line - 512 + LINES if line > LINES else line
-        at = (a >> 16 & 0xFFF) - first_blank + ((line - FIRST_BLANK_LINE) % LINES) / LINES
+        blank = (a >> 16) - first_blank & 0xFFF
+        at = (blank if blank < 0x800 else blank - 0x1000) + ((line - FIRST_BLANK_LINE) % LINES) / LINES
         out.append((at * FIELD, a >> 28, b >> 16))
+    return out
+
+
+def spots(area):
+    """[(where, the master's notes, the slave's)]: one of hw_disc.py's walk, one for each spot of hw_play.py's."""
+    master_end, slave_end = (x - RING for x in struct.unpack_from('>II', area, 8))
+    raw = words(area, MASTER_RING, master_end)
+    begins = [i for i, w in enumerate(raw) if w >> 28 == 9][::4]
+    if not begins:
+        return [('the walk', raw, words(area, SLAVE_RING, slave_end))]
+    out = []
+    for i, end in zip(begins, begins[1:] + [len(raw)]):
+        x, z, way, first = (w & 0xFFFF for w in raw[i:i + 4])
+        last = raw[end + 3] & 0xFFFF if end < len(raw) else (slave_end - SLAVE_RING) // 8
+        x, z = (v - 0x10000 if v & 0x8000 else v for v in (x, z))
+        out.append((f'x {x} z {z} turned {way * 360 / 65536:.0f} degrees (0x{way:04X})', raw[i + 4:end],
+                    words(area, SLAVE_RING + first * 8, SLAVE_RING + last * 8)))
     return out
 
 
@@ -53,18 +71,26 @@ def middle(values):
 
 
 def main():
-    area = open(sys.argv[1], 'rb').read()
-    notes, lines, field, first = master_notes(area)
-    slave = slave_notes(area, first)
+    for number, (where, master, slave) in enumerate(spots(open(sys.argv[1], 'rb').read()), 1):
+        print(f'== {number}: {where}')
+        report(master, slave)
+
+
+def report(master, slave):
+    notes, lines, field, first = master_notes(master)
+    slave = slave_notes(slave, first)
     ticks = field * SLAVE_FINER / FIELD
     print(f'a field is {field} ticks; notes: {dict(collections.Counter(WHAT[w] for _, w in notes))}, slave {len(slave)}')
-    print('the ends of the blanks came at these (line, dots), the first line shown being 0:', sorted(collections.Counter(lines).items()))
+    if lines:
+        print('the ends of the blanks came at these (line, dots), the first line shown being 0:', sorted(collections.Counter(lines).items()))
     at = {name: [t for t, w in notes if w == number] for number, name in WHAT.items()}
     closed = [t for t, w, _ in slave if w == 2]
     waits = [(t, took / ticks) for t, w, took in slave if w == 1]
     BLANK = 40 / LINES * FIELD          # from its start to the swap, at its last line
     pictures = []
     for begin, end in zip(at['next'], at['next'][1:]):
+        if not any(t <= begin for t in at['blank']):
+            continue
         def last(name):
             got = [t for t in at[name] if begin <= t < end]
             return got[-1] - swap if got else None
@@ -75,6 +101,9 @@ def main():
                              slave=list_closed[0] if list_closed else None,
                              idle=sum(took for t, took in waits if begin <= t < end)))
     moving = [p for p in pictures if p['fields'] <= 6]
+    if not moving:
+        print('nothing moved')
+        return
     count = collections.Counter(p['fields'] for p in moving)
     total = sum(p['fields'] for p in moving)
     print(f'{len(moving)} pictures, {len(moving) / total / FIELD * 1000:.1f} a second; fields: {dict(sorted(count.items()))}')

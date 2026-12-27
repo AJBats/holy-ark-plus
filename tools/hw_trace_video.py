@@ -10,6 +10,8 @@ import sys
 import cv2
 import numpy as np
 
+# where the squares are in Mednafen's pictures and in the capture box's, for when a bright wall beside them hides their edge
+KNOWN = (16, 8, 336, 216), (272, 0, 1647, 1036)
 COLS, ROWS, PAGE, MASTER, SLAVE, RING = 80, 52, 512, 0x400, 0x10400, 0x202D1000
 
 
@@ -60,14 +62,16 @@ def page(gray, grid):
 
 def main():
     path, out = sys.argv[1:3]
-    grid = next((g for g in map(white_page, pictures(path)) if g), None)
-    assert grid, 'no all-white page'
-    pages, seen = {}, 0
-    for gray in pictures(path):
-        seen += 1
-        got = page(gray, grid)
-        if got:
-            assert pages.setdefault(*got) == got[1] or got[0] == 0, f'page {got[0]} read in two ways'
+    found = next((g for g in map(white_page, pictures(path)) if g), None)
+    for grid in (found, *KNOWN) if found else KNOWN:
+        pages, seen = {}, 0
+        for gray in pictures(path):
+            seen += 1
+            got = page(gray, grid) if gray.shape[1] >= grid[2] and gray.shape[0] >= grid[3] else None
+            if got:
+                assert pages.setdefault(*got) == got[1] or got[0] == 0, f'page {got[0]} read in two ways'
+        if 0 in pages:
+            break
     assert 0 in pages, f'{seen} pictures, grid {grid}: no first page among the {len(pages)} read'
     ends = struct.unpack_from('>II', pages[0], 8)
     want = [n for first, end in ((0, ends[0]), (SLAVE, ends[1])) for n in range(first // PAGE, (end - RING + PAGE - 1) // PAGE)]
