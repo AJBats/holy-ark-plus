@@ -69,22 +69,27 @@ def textures(section1):
 
 
 def turn(section1, section4, wanted):
-    """Both sections with the textures numbered in wanted turned; those a list has no room for stay."""
+    """Both sections with wanted's textures turned, {number: what it gains}, and how many are. Turned pictures pack
+    less well: where a list outgrows its space, those that gain least stay as they are."""
     one, four = bytearray(section1), bytearray(section4)
     done = set()
     for first, at, raw, space in textures(section1):
-        n = struct.unpack_from('>I', raw)[0]
-        mine = [t for t in sorted(wanted) if first <= t < first + n]
-        new = bytearray(raw)
-        for t in mine:
-            e = 8 + 8 * (t - first)
-            w, h, off = struct.unpack_from('>HHI', raw, e)
-            px = 8 + 8 * n + off
-            struct.pack_into('>HH', new, e, h, w)
-            new[px:px + 2 * w * h] = turned(raw[px:px + 2 * w * h], w, h)
-        packed = lzw16.pack(bytes(new)) if mine else b''
-        if len(packed) > space:
-            raise ValueError(f'list at {at:x}: {len(packed)} bytes for {space}')
+        n = struct.unpack_from('>I', raw)[0] if raw else 0
+        mine = sorted((t for t in wanted if first <= t < first + n), key=lambda t: -wanted[t])
+        packed = b''
+        while mine:
+            new = bytearray(raw)
+            for t in mine:
+                e = 8 + 8 * (t - first)
+                w, h, off = struct.unpack_from('>HHI', raw, e)
+                px = 8 + 8 * n + off
+                struct.pack_into('>HH', new, e, h, w)
+                new[px:px + 2 * w * h] = turned(raw[px:px + 2 * w * h], w, h)
+            packed = lzw16.pack(bytes(new))
+            if len(packed) <= space:
+                break
+            mine = mine[:len(mine) - max(1, len(mine) // 8)]
+            packed = b''
         one[at:at + len(packed)] = packed
         done |= set(mine)
     faces = 0
@@ -107,7 +112,7 @@ def turn(section1, section4, wanted):
                 seen.add(k)
                 way = section4[k + 11]
                 four[k + 11] = way & ~(MIRROR_X | MIRROR_Y) | (MIRROR_Y if way & MIRROR_X else 0) | (MIRROR_X if way & MIRROR_Y else 0)
-    return bytes(one), bytes(four), faces
+    return bytes(one), bytes(four), faces, len(done)
 
 
 def users(section4):
@@ -126,6 +131,7 @@ def users(section4):
 # VDP1's cycles for a face, fitted to 24 views of Far East Village in Mednafen: for each line, and for each texel read
 LINE, TEXEL = 15.05, 1.61
 SIZES = (12, 25, 50, 100, 200)      # how long a face's longest side is on the screen, in pixels
+CLEAR = 0.11                        # the part of its cost a texture has to save
 LOOKS = [(turn / 24, tilt) for turn in range(24) for tilt in (-0.25, -0.08, 0.08, 0.25)]
 
 
@@ -135,18 +141,19 @@ def cost(lines, length, across):
 
 
 def better_turned(section1, section4):
-    """The textures whose faces cost less turned, seen from all round at a walker's height, near and far."""
+    """{number: gain} of the textures whose faces clearly cost less turned, seen from all round at a walker's height,
+    near and far. A floor or a ceiling is as often better as worse, by the way one looks: it stays."""
     import math
     size = {}
     for first, _, raw, _ in textures(section1):
-        for i in range(struct.unpack_from('>I', raw)[0]):
+        for i in range(struct.unpack_from('>I', raw)[0] if raw else 0):
             size[first + i] = struct.unpack_from('>HH', raw, 8 + 8 * i)
     views = []
     for t, tilt in LOOKS:
         s, c = math.sin(2 * math.pi * t), math.cos(2 * math.pi * t)
         st, ct = math.sin(tilt), math.cos(tilt)
         views.append(((c, 0, -s), (st * s, ct, st * c), (ct * s, -st, ct * c)))      # right, down, into the screen
-    gain = defaultdict(float)
+    gain, whole = defaultdict(float), defaultdict(float)
     for p, _, f, nf, eight in models(section4):
         for i in range(nf):
             t = struct.unpack_from('>H', section4, eight[0] + 12 * i + 2)[0]
@@ -167,7 +174,8 @@ def better_turned(section1, section4):
                 for pixels in SIZES:
                     a, b = across * pixels / longest + 1, along * pixels / longest + 1
                     gain[t] += cost(b, a, w) - cost(a, b, h)
-    return {t for t, g in gain.items() if g > 0 and size[t][1] % 8 == 0}
+                    whole[t] += cost(b, a, w)
+    return {t: g for t, g in gain.items() if g > CLEAR * whole[t] and size[t][1] % 8 == 0}
 
 
 def animated(section1):
@@ -188,10 +196,9 @@ def animated(section1):
 def turn_map(sections):
     """(section 1, section 4, faces turned, textures turned) of a map; unchanged where it isn't of this kind."""
     one, four = sections
-    if len(one) < 256 or not models(four):
+    all_known = all(v < np for _, np, f, nf, _ in models(four) for i in range(nf)
+                    for v in struct.unpack_from('>4H', four, f + 20 * i + 12))         # M521 has a few of another kind
+    if len(one) < 256 or not models(four) or not all_known:
         return one, four, 0, 0
-    wanted = better_turned(one, four) - animated(one)
-    counts = users(four)
-    wanted -= counts[1]
-    one, four, faces = turn(one, four, wanted)
-    return one, four, faces, len(wanted)
+    stay = animated(one) | users(four)[1]
+    return turn(one, four, {t: g for t, g in better_turned(one, four).items() if t not in stay})

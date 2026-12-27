@@ -2,7 +2,8 @@
 """Make a disc with our programs: the game's own data track with the programs that differ put in.
 
 usage: mkdisc.py <the game's .cue> <folder of programs .bin> <out folder> [--own-models]
---own-models leaves the map models as the game has them; without it tools/fast_shrink.py goes over them.
+--own-models leaves the map models as the game has them; without it tools/turn_textures.py and tools/fast_shrink.py
+go over them (the turned maps are kept in build/turned, by what they were made from).
 
 A program that is the disc's own byte for byte leaves its file alone. A changed one goes where the old one was if it
 fits the sectors there. A file that outgrows its sectors moves behind the last file: the track grows, keeping its 150
@@ -11,10 +12,13 @@ their order, so the file numbers don't change. A map's program is a section of i
 section is and how long: it is written anew, and sections behind a grown one move down. Every map's models get the table
 of tools/hidden_faces.py, which x01 looks for. The fighters' files get main's addresses in this build (tools/battle_files.py).
 """
+import hashlib
 import os
+import pickle
 import re
 import struct
 import sys
+from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from battle_files import labels, moved as with_our_main  # noqa: E402
@@ -22,9 +26,11 @@ from build_programs import TOOLS  # noqa: E402
 from cdimage import SECTOR, USER, Image  # noqa: E402
 from fast_shrink import fast_shrink  # noqa: E402
 from hidden_faces import table  # noqa: E402
-from programs import MAP, SECTION, mdx_sections, programs  # noqa: E402
+from programs import MAP, ROOT, SECTION, mdx_sections, programs  # noqa: E402
+from turn_textures import turn_map  # noqa: E402
 
-MODELS = 4                  # the section of an MDX file with the map's pieces and models
+TEXTURES, MODELS = 1, 4     # the sections of an MDX file with the map's textures, and its pieces and models
+TURNED = os.path.join(ROOT, 'build', 'turned')
 GAP = 150                   # empty sectors between the last file and the audio track
 
 
@@ -45,6 +51,40 @@ def with_section(whole, n, new):
         body, at = body + part, at + len(part)
     out = bytes(head) + body
     return out.ljust(len(whole), b'\0') if len(out) <= len(whole) else out
+
+
+def turned_map(sections):
+    """turn_map's answer, from build/turned if it is there."""
+    tools = b''.join(open(os.path.join(ROOT, 'tools', f), 'rb').read() for f in ('turn_textures.py', 'lzw16.py'))
+    path = os.path.join(TURNED, hashlib.sha1(tools + b''.join(sections)).hexdigest())
+    if os.path.exists(path):
+        with open(path, 'rb') as f:
+            return pickle.load(f)
+    out = turn_map(sections)
+    with open(f'{path}.{os.getpid()}', 'wb') as f:
+        pickle.dump(out, f)
+    os.replace(f'{path}.{os.getpid()}', path)
+    return out
+
+
+def turn_all(img):
+    """Turns the textures of every map that draw in fewer lines then; how many faces that is."""
+    os.makedirs(TURNED, exist_ok=True)
+    maps = []
+    for path, lba, size, _ in img.records():
+        if path.endswith('.MDX') and size:
+            whole = img.read(lba, sectors(size))
+            parts = mdx_sections(whole[:size])
+            if parts:
+                maps.append((lba, whole, parts[TEXTURES], parts[MODELS]))
+    with Pool(min(6, os.cpu_count() or 1)) as pool:
+        news = pool.map(turned_map, [tuple(w[at:at + n] for at, n in p) for _, w, *p in maps], chunksize=2)
+    for (lba, whole, *parts), new in zip(maps, news):
+        out = bytearray(whole)
+        for (at, n), section in zip(parts, new):
+            out[at:at + n] = section
+        img.write(lba, bytes(out))
+    return sum(n[2] for n in news)
 
 
 def main():
@@ -82,6 +122,7 @@ def main():
             new, n = with_our_main(img.read(lba, sectors(size))[:size], main_program.base, main_program.end, where, path)
             img.write(lba, new.ljust(sectors(size) * USER, b'\0'))
             calls += n
+    turned = 0 if own_models else turn_all(img)
     pieces = 0
     for path, lba, size, at in list(img.records()):
         whole = img.read(lba, sectors(size))[:size] if path.endswith('.MDX') and size else b''
@@ -121,7 +162,7 @@ def main():
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
         f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
-    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {faces} faces shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
+    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {turned} faces turned, {faces} shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 
 
