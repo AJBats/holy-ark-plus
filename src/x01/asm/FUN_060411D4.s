@@ -107,7 +107,7 @@ FUN_060411D4:
     .2byte 0x0000
     .balign 4
 .L_regroup:
-    .4byte pieces_group
+    .4byte main_placed_group
 .L_VAR_06046D70_0604129C:
     .4byte VAR_06046D70
 .L_FUN_06040BBC_060412A0:

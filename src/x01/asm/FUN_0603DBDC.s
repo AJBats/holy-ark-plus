@@ -51,7 +51,7 @@ FUN_0603DBDC:
 .L_main_placed_load:
     .4byte main_placed_load
 .L_pieces_group:
-    .4byte pieces_group
+    .4byte main_placed_group
 .L_VAR_06046D00_0603DC24:
     .4byte VAR_06046D00
 .L_pool_0603DC28:

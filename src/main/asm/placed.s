@@ -119,8 +119,8 @@ placed_seen:
     rts
     mov #-0x1, r0
 
-/* A map has come in. r1: its table, made by tools/hidden_faces.py; r2: what pieces_draw is to know, four longs from
-   PLACED_DELTA on. Gives what the map's first long led to in r3. The copy lies where fights have their program: x05 is
+/* A map has come in. r1: its table, made by tools/hidden_faces.py; r2: what pieces_draw is to know, five longs from
+   PLACED_DELTA on, and at the end of them where the map's sets of pieces are (tools/seen.py), or 0. Gives what the map's first long led to in r3. The copy lies where fights have their program: x05 is
    told that none is loaded, or it would take what it finds there for the last fight's. Uses r0-r7. */
     .global placed_load
 placed_load:
@@ -132,7 +132,9 @@ placed_load:
     mov.l @r1+, r0
     mov.l r0, @(8, r2)
     mov.l @r1+, r5
-    mov.l @r1, r6
+    mov.l @r1+, r6
+    mov.l @r1, r0
+    mov.l r0, @(16, r2)
     tst r5, r5
     bt/s .L_load_done
     mov #0x0, r7
@@ -340,3 +342,243 @@ placed_known:
     .balign 16
 placed_turns:
     .space 384
+
+/* The set of pieces that can be seen from where this picture is taken, or 0: draw them all. The player stands BACK in front of
+   the eye; if that is on one of the ways of tools/seen.py's file, at the height it was made for and with a level view, the way's set
+   holds all that shows, whichever way the eye looks. While a piece is out of its place, a door that opens, it doesn't.
+   r12: x01's light + LIGHT_END, whose fields these are; r1: x01's list of the pieces that are out, or -1. Gives r0; uses all but r12. */
+    .set PLACED_SEEN, 60
+    .set PLACED_FROM_Y, 24
+    .set BACK, 42                       /* as in tools/seen.py */
+    .set MOVERS, 52
+    .set WAYS, 0                        /* the file: how many ways, how many bytes a set */
+    .set SET_BYTES, 2
+    .set EYE_HEIGHT, 6
+    .set FIRST_STEP, 8                  /* the brightness of its pieces: the squares light_setup in x01 makes */
+    .set LAST_STEP, 12
+    .set WAYS_BEGIN, 16
+    .global placed_set
+placed_set:
+    mov.l @(PLACED_SEEN, r12), r7
+    tst r7, r7
+    bt .L_seen_none
+    mov #MOVERS, r2
+    mov #-0x1, r3
+.L_mover:
+    mov.w @r1+, r0
+    cmp/eq r3, r0
+    bf .L_seen_none
+    dt r2
+    bf .L_mover
+    mov.l @(LAST_STEP, r7), r2          /* a piece's model goes by its distance */
+    mov.l @r12, r3
+    cmp/eq r3, r2
+    bf .L_seen_none
+    mov r12, r1
+    add #-28, r1
+    mov.l @(FIRST_STEP, r7), r2
+    mov.l @r1, r3
+    cmp/eq r3, r2
+    bf .L_seen_none
+    mov.l @(28, gbr), r0
+    mov r0, r1
+    mov.l @(20, r1), r2                 /* the view's matrix: 1 when it is level */
+    mov #0x1, r3
+    shll16 r3
+    cmp/eq r3, r2
+    bf .L_seen_none
+    mov.l @(PLACED_FROM_Y, r12), r2
+    mov.w @(EYE_HEIGHT, r7), r0
+    cmp/eq r2, r0
+    bf .L_seen_none
+    /* r4, r5: the player's x and z */
+    mov.l @(32, r1), r4
+    mov.l @(40, r1), r5
+    mov #BACK, r2
+    mul.l r2, r4
+    sts macl, r4
+    mul.l r2, r5
+    sts macl, r5
+    mov r12, r2
+    add #-EYE_BEFORE, r2
+    mov.l @r2, r0
+    add r0, r4
+    mov.l @(8, r2), r0
+    add r0, r5
+    shlr r3
+    add r3, r4
+    add r3, r5
+    swap.w r4, r4
+    exts.w r4, r4
+    swap.w r5, r5
+    exts.w r5, r5
+    /* the last picture's way first */
+    mov.w @r7, r6
+    mov r6, r14
+    mov.l .L_seen_way, r1
+    mov.w @r1, r13
+    cmp/hs r14, r13
+    bf .L_way
+    mov #0x0, r13
+.L_way:
+    mov r13, r2
+    shll2 r2
+    add r2, r2
+    add r7, r2
+    add #WAYS_BEGIN, r2
+    mov.w @r2+, r8                      /* from it to the player: r0, r1; along it: r10, r11 */
+    mov.w @r2+, r9
+    mov.w @r2+, r10
+    mov.w @r2+, r11
+    mov r4, r0
+    sub r8, r0
+    mov r5, r1
+    sub r9, r1
+    sub r8, r10
+    sub r9, r11
+    /* r8: a unit's worth, or a little more; r9: how far along */
+    mov r10, r8
+    cmp/pz r8
+    bt .L_way_x
+    neg r8, r8
+.L_way_x:
+    mov r11, r9
+    cmp/pz r9
+    bt .L_way_z
+    neg r9, r9
+.L_way_z:
+    add r9, r8
+    mul.l r0, r10
+    sts macl, r9
+    mul.l r1, r11
+    sts macl, r3
+    add r3, r9
+    add r8, r9
+    cmp/pz r9
+    bf .L_way_no
+    mul.l r10, r10
+    sts macl, r2
+    mul.l r11, r11
+    sts macl, r3
+    add r3, r2
+    add r8, r2
+    add r8, r2
+    cmp/gt r2, r9
+    bt .L_way_no
+    mul.l r0, r11
+    sts macl, r2
+    mul.l r1, r10
+    sts macl, r3
+    sub r3, r2
+    cmp/pz r2
+    bt .L_way_beside
+    neg r2, r2
+.L_way_beside:
+    cmp/gt r8, r2
+    bf .L_way_found
+.L_way_no:
+    add #0x1, r13
+    cmp/eq r14, r13
+    bf .L_way_next
+    mov #0x0, r13
+.L_way_next:
+    dt r6
+    bf .L_way
+.L_seen_none:
+    rts
+    mov #0x0, r0
+.L_way_found:
+    mov.l .L_seen_way, r1
+    mov.w r13, @r1
+    mov.w @(SET_BYTES, r7), r0
+    mulu.w r0, r13
+    mov r14, r0
+    shll2 r0
+    add r0, r0
+    add r7, r0
+    sts macl, r1
+    add r1, r0
+    rts
+    add #WAYS_BEGIN, r0
+    .balign 4
+.L_seen_way:
+    .4byte seen_way
+seen_way:
+    .2byte 0
+    .balign 4
+
+/* From x01's pieces.s, which says what a piece and a group are */
+    .set PIECE, 56
+    .set GROUP, 16
+/* Makes the table of groups: when a map comes in, and when a piece that had moved goes back among them. Uses r0-r7. */
+    .global placed_group
+placed_group:
+    mov.l .L_group_table, r6
+    mov.l .L_piece_count, r2
+    mov.w @r2, r5
+    mov #0x10, r1
+    shll8 r1
+    cmp/ge r1, r5
+    mov.l .L_first_place, r4
+    bf/s .L_group_first
+    mov.l r8, @-r15
+    mov #0x0, r5
+    mov.w r5, @r2
+.L_group_first:
+    bra .L_group_next
+    mov.l r9, @-r15
+.L_group:
+    mov #GROUP, r7
+    cmp/ge r7, r5
+    bt .L_group_whole
+    mov r5, r7
+.L_group_whole:
+    sub r7, r5
+    mov.w @r4, r1
+    mov r1, r2
+    mov.w @(4, r4), r0
+    mov r0, r3
+    mov r0, r8
+.L_member:
+    mov.w @r4, r9
+    cmp/gt r9, r1
+    bf .L_x0
+    mov r9, r1
+.L_x0:
+    cmp/gt r2, r9
+    bf .L_x1
+    mov r9, r2
+.L_x1:
+    mov.w @(4, r4), r0
+    cmp/gt r0, r3
+    bf .L_z0
+    mov r0, r3
+.L_z0:
+    cmp/gt r8, r0
+    bf .L_z1
+    mov r0, r8
+.L_z1:
+    dt r7
+    bf/s .L_member
+    add #PIECE, r4
+    mov.w r1, @r6
+    mov r2, r0
+    mov.w r0, @(2, r6)
+    mov r3, r0
+    mov.w r0, @(4, r6)
+    mov r8, r0
+    mov.w r0, @(6, r6)
+    add #0x8, r6
+.L_group_next:
+    cmp/pl r5
+    bt .L_group
+    mov.l @r15+, r9
+    rts
+    mov.l @r15+, r8
+    .balign 4
+.L_group_table:
+    .4byte 0x0027F800                   /* GROUPS */
+.L_first_place:
+    .4byte 0x0023400C + 32              /* PIECES + PLACE */
+.L_piece_count:
+    .4byte x01_piece_count

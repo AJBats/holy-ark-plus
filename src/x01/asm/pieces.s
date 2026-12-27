@@ -39,10 +39,11 @@
     .set PLACED_PLACES, 48
     .set PLACED_PLANES, 52
     .set PLACED_STRIDE, 56
+    .set PLACED_SEEN, 60                /* the map's sets of pieces, tools/seen.py's file; 0: it has none */
 
     .balign 4
 light:
-    .space 100
+    .space 104
 
 /* Makes light for this picture. The brightness was (distance - near) / ((far - near) / 8), rounded down, with nothing
    drawn from 8 on; the same steps, squared, need no root and no division. Uses r0-r7. */
@@ -179,71 +180,6 @@ light_at:
 .L_VAR_06046CFE:
     .4byte VAR_06046CFE
 
-/* Makes the table of groups: when a map comes in, and when a piece that had moved goes back among them. Uses r0-r7. */
-pieces_group:
-    mov.l .L_groups, r6
-    mov.l .L_VAR_060469EE, r2
-    mov.w @r2, r5
-    mov #0x10, r1
-    shll8 r1
-    cmp/ge r1, r5
-    mov.l .L_pieces, r4
-    bf/s .L_group_first
-    mov.l r8, @-r15
-    mov #0x0, r5
-    mov.w r5, @r2
-.L_group_first:
-    bra .L_group_next
-    mov.l r9, @-r15
-.L_group:
-    mov #GROUP, r7
-    cmp/ge r7, r5
-    bt .L_group_whole
-    mov r5, r7
-.L_group_whole:
-    sub r7, r5
-    mov.w @r4, r1
-    mov r1, r2
-    mov.w @(4, r4), r0
-    mov r0, r3
-    mov r0, r8
-.L_member:
-    mov.w @r4, r9
-    cmp/gt r9, r1
-    bf .L_x0
-    mov r9, r1
-.L_x0:
-    cmp/gt r2, r9
-    bf .L_x1
-    mov r9, r2
-.L_x1:
-    mov.w @(4, r4), r0
-    cmp/gt r0, r3
-    bf .L_z0
-    mov r0, r3
-.L_z0:
-    cmp/gt r8, r0
-    bf .L_z1
-    mov r0, r8
-.L_z1:
-    dt r7
-    bf/s .L_member
-    add #PIECE, r4
-    mov.w r1, @r6
-    mov r2, r0
-    mov.w r0, @(2, r6)
-    mov r3, r0
-    mov.w r0, @(4, r6)
-    mov r8, r0
-    mov.w r0, @(6, r6)
-    add #0x8, r6
-.L_group_next:
-    cmp/pl r5
-    bt .L_group
-    mov.l @r15+, r9
-    rts
-    mov.l @r15+, r8
-
 /* Draws the pieces. r4: how far around its place a piece reaches. light must be this picture's.
    r8 a piece's place, r9 how far it is to the next one's, r10 pieces left in this one, r11 pieces after it, r12 light + LIGHT_END,
    r13 the distance's square, r14 the model. On the stack: the place in 65536ths and as seen (main's placed_seen), the
@@ -253,7 +189,9 @@ pieces_group:
     .set NEXT_GROUP, 32
     .set WHOLE, 36
     .set WHOLE_END, 40
-    .set FRAME, 44
+    .set SEEN_NEXT, 44                  /* the next group's word of the picture's set, or 0 */
+    .set SEEN_BITS, 48                  /* this group's: its last piece is bit 0 */
+    .set FRAME, 52
 pieces_draw:
     mov.l r8, @-r15
     mov.l r9, @-r15
@@ -310,6 +248,11 @@ pieces_draw:
     bf/s .L_from
     add #0x4, r2
 
+    mov.l .L_movers, r1
+    mov.l .L_main_placed_set, r0
+    jsr @r0
+    nop
+    mov.l r0, @(SEEN_NEXT, r15)
     mov #0x40, r0
     shll8 r0
     mov r12, r1
@@ -362,6 +305,17 @@ pieces_draw:
     mov.w @r5+, r2
     mov.w @r5+, r3
     mov.l r5, @(NEXT_GROUP, r15)
+    mov.l @(SEEN_NEXT, r15), r5
+    tst r5, r5
+    bt/s .L_group_seen
+    mov #-0x1, r4
+    mov.w @r5+, r4
+    mov.l r5, @(SEEN_NEXT, r15)
+    extu.w r4, r4
+    tst r4, r4
+    bt .L_skip_group
+.L_group_seen:
+    mov.l r4, @(SEEN_BITS, r15)
     mov.l @(BOX_X1, r12), r4
     cmp/gt r4, r0
     bt .L_skip_group
@@ -410,6 +364,13 @@ pieces_draw:
     add r0, r8
 
 .L_draw_piece:
+    mov.l .L_bits, r2
+    mov r10, r0
+    add r0, r0
+    mov.w @(r0, r2), r2
+    mov.l @(SEEN_BITS, r15), r1
+    tst r2, r1
+    bt .L_piece_far
     mov.w @r8, r6
     mov.l @(BOX_X1, r12), r1
     cmp/gt r1, r6
@@ -637,6 +598,16 @@ pieces_draw:
     rts
     mov.l @r15+, r8
     .balign 4
+bits:                                   /* a piece's bit, by how many are left in its group */
+    .2byte 0, 0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0080
+    .2byte 0x0100, 0x0200, 0x0400, 0x0800, 0x1000, 0x2000, 0x4000, 0x8000
+    .balign 4
+.L_bits:
+    .4byte bits
+.L_movers:
+    .4byte VAR_06046D70
+.L_main_placed_set:
+    .4byte main_placed_set
 .L_light_end:
     .4byte light + LIGHT_END
 .L_groups:

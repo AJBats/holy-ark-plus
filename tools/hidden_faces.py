@@ -10,6 +10,7 @@ table(section) gives the map's model section with this behind it, and its first 
     long    PLANES, or 0: nothing is known of this map's pieces
     long    how many longs to copy, from PLACES on, to
     long    FAST; 0 longs in a dungeon
+    long    where the map's sets of pieces are, data/seen's file for it (tools/seen.py), or 0
     the places
     a word for each piece, in order, ending at PLANES
     PLANES: planes, 8 bytes each: the normal (three words, 16384 is 1) and how far the plane is from the piece's place
@@ -22,13 +23,14 @@ second CPU's own test (06010468) decides by the sign of the same product, so not
 rounding: the game takes v in whole units.
 """
 import math
+import os
 import struct
 
 MODELS = 0x00234000
 PIECES = 12
 PIECE = 56
 PLACE = 32                      # in a piece
-HEADER = 24
+HEADER = 28
 MANY = 300                      # pieces that make the copy worth it
 LIMIT = 0x0027F800              # the table of groups, pieces.s
 # Fast memory behind every town's program, up to where the effects' are. A fight has its program there, from FIGHT on; so
@@ -146,5 +148,16 @@ def table(section, name):
         copied = len(body) // 4
     out = bytearray(section.ljust(header - HEADER, b'\0'))
     struct.pack_into('>I', out, 0, MODELS + header - HEADER)
-    out += struct.pack('>6I', first, places, stride, planes_at, copied, FAST)
-    return bytes(out + body), sum(w % 4096 != 0 for w in words) if planes_at else 0
+    seen, sets = b'', 0
+    file = os.path.join('data', 'seen', name[:4] + '.bin')
+    if any(words) and os.path.exists(file):
+        with open(file, 'rb') as f:
+            seen = f.read()
+        if struct.unpack_from('>H', seen, 4)[0] != count:
+            raise ValueError(f'{file} is for other pieces than {name} has')
+        body = body.ljust(len(body) + 3 & ~3, b'\0')
+        sets = MODELS + header + len(body)
+        if sets + len(seen) > LIMIT:
+            raise ValueError(f'{file}: no room for it')
+    out += struct.pack('>7I', first, places, stride, planes_at, copied, FAST, sets)
+    return bytes(out + body + seen), sum(w % 4096 != 0 for w in words) if planes_at else 0
