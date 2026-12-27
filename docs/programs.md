@@ -28,6 +28,9 @@ to an older main program: some of what they call isn't there any more.
   stays at its place and in its order; what it leads to can move.
 - Main can't get longer: its variables start 8 bytes behind it (0601F940) and go up to x03. 111 of its functions are
   reached by nothing the tracer knows of; one of those has to go before anything is added.
+- The fighters' files (BPCnnn.CPX) have code too, which calls main by address. They have no source: each is a row of blocks
+  of 0x19000 bytes that run at 06097000. `tools/battle_files.py` follows that code when a disc is made and gives it main's
+  addresses in our build. A label they need that is gone stops the build. Without it a fight ends in ADDRESS ERROR.
 - An overlay's variables stand behind it, named in its `ram.s` and counted from `<program>_ram`.
 
 ## How the source was made

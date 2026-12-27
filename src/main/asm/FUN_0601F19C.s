@@ -8,5 +8,10 @@ FUN_0601F19C:
     shlr16 r4
     rts
     exts.w r4, r4
+    /* called by the fighters' files, tools/battle_files.py */
+    .global FUN_0601F1AA
+FUN_0601F1AA:
     shar r4
+    .global FUN_0601F1AC
+FUN_0601F1AC:
     shar r4

@@ -9,7 +9,7 @@ fits the sectors there. A file that outgrows its sectors moves behind the last f
 empty sectors before the audio, and the record of the audio track (CDDA2) and the volume size follow. Records keep
 their order, so the file numbers don't change. A map's program is a section of its MDX file, whose header says where each
 section is and how long: it is written anew, and sections behind a grown one move down. Every map's models get the table
-of tools/hidden_faces.py, which x01 looks for.
+of tools/hidden_faces.py, which x01 looks for. The fighters' files get main's addresses in this build (tools/battle_files.py).
 """
 import os
 import re
@@ -17,6 +17,8 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from battle_files import labels, moved as with_our_main  # noqa: E402
+from build_programs import TOOLS  # noqa: E402
 from cdimage import SECTOR, USER, Image  # noqa: E402
 from fast_shrink import fast_shrink  # noqa: E402
 from hidden_faces import table  # noqa: E402
@@ -72,6 +74,14 @@ def main():
         img.write(lba, whole.ljust(sectors(len(whole)) * USER, b'\0'))
         img.set_extent(at, lba, len(whole))
         changed.append(p.name)
+    main_program = next(p for p in programs() if p.name == 'main')
+    where = labels(os.path.join(folder, 'main.elf'), TOOLS + 'nm', os.path.join(main_program.folder(), 'asm'))
+    calls = 0
+    for path, lba, size, at in list(img.records()):
+        if re.fullmatch(r'BPC\d+\.CPX', os.path.basename(path)):
+            new, n = with_our_main(img.read(lba, sectors(size))[:size], main_program.base, main_program.end, where, path)
+            img.write(lba, new.ljust(sectors(size) * USER, b'\0'))
+            calls += n
     pieces = 0
     for path, lba, size, at in list(img.records()):
         whole = img.read(lba, sectors(size))[:size] if path.endswith('.MDX') and size else b''
@@ -111,7 +121,7 @@ def main():
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
         f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
-    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {faces} faces shrink fast, {pieces} pieces know which way they look, {len(set(moved))} files moved to the end'
+    print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {faces} faces shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 
 
