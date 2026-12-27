@@ -12,6 +12,12 @@ FUN_060109B8:
     mov.l @(4, r8), r5
     mov.w r0, @(28, r11)
     mov.l r5, @(4, r11)
+    /* A shaded face keeps its corners in order, as each has its own shade; but the maps' walls have FFD7 to FFDE,
+       shades that are the same at all four. Begun outside the screen, a near wall takes VDP1 five times as long. */
+    add #0x29, r0
+    mov #0x7, r12
+    cmp/hi r12, r0
+    bf FUN_060109C8
     shlr16 r5
     mov r5, r0
     tst #0x4, r0
