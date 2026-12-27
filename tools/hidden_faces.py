@@ -11,6 +11,11 @@ table(section) gives the map's model section with this behind it, and its first 
     long    how many longs to copy, from PLACES on, to
     long    FAST; 0 longs in a dungeon
     long    where the map's sets of pieces are, data/seen's file for it (tools/seen.py), or 0
+    long    where x05 loads the menus' portraits: FACES in a town with room for them, else FIGHT
+    long    points and faces of a town's models, copied to MODELS_FAST and made for there; MARK is in front of them
+    long    how many longs that is
+    long    where the list for main's placed_swap is, or 0: how many models, then for each where it is and where its points, its
+            faces and its attributes are when they are copied
     the places
     a word for each piece, in order, ending at PLANES
     PLANES: planes, 8 bytes each: the normal (three words, 16384 is 1) and how far the plane is from the piece's place
@@ -25,17 +30,23 @@ rounding: the game takes v in whole units.
 import math
 import os
 import struct
+from collections import Counter
 
 MODELS = 0x00234000
 PIECES = 12
 PIECE = 56
 PLACE = 32                      # in a piece
-HEADER = 28
+HEADER = 44
 MANY = 300                      # pieces that make the copy worth it
 LIMIT = 0x0027F800              # the table of groups, pieces.s
 # Fast memory behind every town's program, up to where the effects' are. A fight has its program there, from FIGHT on; so
 # pieces_draw looks at the long there before it trusts the copy, and the copy always reaches it.
 FAST, FIGHT, FAST_END = 0x0604D400, 0x0604E000, 0x06052000
+# Fast memory of the effects, behind what the menus (200 bytes) and people's names (C80) borrow of it. main's placed.s puts
+# the models back when an effect comes.
+MODELS_FAST, MODELS_END, MARK = 0x06053000, 0x06058000, 0x504C4344
+# The menus' portraits, WIFACES.SPR (91AC bytes), at the end of the slow memory that maps leave.
+FACES = LIMIT - 0x9200
 SLACK = 4
 MOST = 4                        # planes a piece
 # their programs change models or pieces as they run
@@ -105,6 +116,31 @@ def eighth(section, piece):
     return 1 + q[12] // 8192
 
 
+def fast_models(section):
+    """(the bytes for MODELS_FAST, the list for placed_swap): the parts of models that most pieces use, as far as they fit."""
+    count = struct.unpack_from('>H', section, 8)[0]
+    users = Counter(m & 0x7FFFFFFF for i in range(count)
+                    for m in struct.unpack_from('>8I', section, PIECES + PIECE * i) if m & 0x7FFFFFFF)
+    parts, uses = {}, Counter()
+    for model, n in users.items():
+        points, n_points, polygons, n_polygons, attributes = struct.unpack_from('>5I', section, model - MODELS)
+        parts[model] = [section[at - MODELS:at - MODELS + size]
+                        for at, size in ((points, 12 * n_points), (polygons, 20 * n_polygons), (attributes, 12 * n_polygons))]
+        for part in parts[model]:
+            uses[part] += n
+    image, places = bytearray(struct.pack('>I', MARK)), {}
+    for part, _ in sorted(uses.items(), key=lambda u: (-u[1], u[0])):
+        if part and len(image) + len(part) <= MODELS_END - MODELS_FAST:
+            places[part] = MODELS_FAST + len(image)
+            image += part
+    swaps = b''
+    for model, own in parts.items():
+        if any(p in places for p in own):
+            slow = struct.unpack_from('>5I', section, model - MODELS)
+            swaps += struct.pack('>4I', model, *(places.get(p, at) for p, at in zip(own, (slow[0], slow[2], slow[4]))))
+    return bytes(image), struct.pack('>I', len(swaps) // 16) + swaps
+
+
 def table(section, name):
     """The section with its table, and how many pieces have planes."""
     first, _, count = struct.unpack_from('>IIH', section)
@@ -159,5 +195,16 @@ def table(section, name):
         sets = MODELS + header + len(body)
         if sets + len(seen) > LIMIT:
             raise ValueError(f'{file}: no room for it')
-    out += struct.pack('>7I', first, places, stride, planes_at, copied, FAST, sets)
-    return bytes(out + body + seen), sum(w % 4096 != 0 for w in words) if planes_at else 0
+    body += seen
+    body = body.ljust(len(body) + 3 & ~3, b'\0')
+    models, longs, swaps_at = 0, 0, 0
+    if planes_at and name[1] < '5':
+        image, swaps = fast_models(section)
+        if MODELS + header + len(body) + len(image) + len(swaps) <= LIMIT and len(swaps) > 4:
+            models, longs = MODELS + header + len(body), len(image) // 4
+            swaps_at = models + len(image)
+            body += image + swaps
+    town = name[1] < '5' and name[:4] not in LEFT_ALONE
+    faces = FACES if town and MODELS + header + len(body) <= FACES else FIGHT
+    out += struct.pack('>11I', first, places, stride, planes_at, copied, FAST, sets, faces, models, longs, swaps_at)
+    return bytes(out + body), sum(w % 4096 != 0 for w in words) if planes_at else 0

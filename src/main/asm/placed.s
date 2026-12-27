@@ -121,7 +121,9 @@ placed_seen:
 
 /* A map has come in. r1: its table, made by tools/hidden_faces.py; r2: what pieces_draw is to know, five longs from
    PLACED_DELTA on, and at the end of them where the map's sets of pieces are (tools/seen.py), or 0. Gives what the map's first long led to in r3. The copy lies where fights have their program: x05 is
-   told that none is loaded, or it would take what it finds there for the last fight's. Uses r0-r7. */
+   told that none is loaded, or it would take what it finds there for the last fight's. Then a town's models: the table leads to
+   their points and faces, which go to placed_models in fast memory, and to placed_swap's list. Uses r0-r7. */
+    .set placed_models, effect_slot_0 + 0x1000   /* the menus borrow 200 bytes in front of it, people's names C80 */
     .global placed_load
 placed_load:
     mov.l @r1+, r3
@@ -133,10 +135,15 @@ placed_load:
     mov.l r0, @(8, r2)
     mov.l @r1+, r5
     mov.l @r1+, r6
-    mov.l @r1, r0
+    mov.l @r1+, r0
     mov.l r0, @(16, r2)
+    mov.l @r1+, r0
+    mov.l .L_placed_faces, r7
+    mov.l r0, @r7
+    sts.l pr, @-r15
+    mov.l r1, @-r15
     tst r5, r5
-    bt/s .L_load_done
+    bt/s .L_load_models
     mov #0x0, r7
     mov r6, r7
     sub r4, r7
@@ -149,19 +156,129 @@ placed_load:
     mov.l .L_placed_fight, r1
     mov #-0x1, r0
     mov.w r0, @r1
-.L_load_done:
-    rts
+.L_load_models:
     mov.l r7, @r2
+    mov.l @r15+, r1
+    mov.l @r1+, r4
+    mov.l @r1+, r5
+    mov.l @r1, r7
+    mov.l .L_placed_swaps, r1
+    mov.l r7, @r1
+    tst r7, r7
+    bt .L_load_done
+    mov.l .L_placed_models, r6
+.L_load_model:
+    mov.l @r4+, r1
+    dt r5
+    mov.l r1, @r6
+    bf/s .L_load_model
+    add #0x4, r6
+    bsr placed_swap
+    mov r7, r4
+.L_load_done:
+    lds.l @r15+, pr
+    rts
+    nop
+
+/* Exchanges where models' points, faces and attributes are. r4: how many models, then four longs each: the model, and the other
+   places of the three. Uses r0, r1 and r4-r6. */
+placed_swap:
+    mov.l @r4+, r5
+.L_swap_model:
+    mov.l @r4, r6
+    mov.l @(4, r4), r0
+    mov.l @r6, r1
+    mov.l r0, @r6
+    mov.l r1, @(4, r4)
+    mov.l @(8, r4), r0
+    mov.l @(8, r6), r1
+    mov.l r0, @(8, r6)
+    mov.l r1, @(8, r4)
+    mov.l @(12, r4), r0
+    mov.l @(16, r6), r1
+    mov.l r0, @(16, r6)
+    mov.l r1, @(12, r4)
+    dt r5
+    bf/s .L_swap_model
+    add #0x10, r4
+    rts
+    nop
+
+/* x05 calls it for FUN_06016A38 when it is about to load an effect: the models go back to slow memory first. */
+    .global placed_effect
+placed_effect:
+    sts.l pr, @-r15
+    bsr placed_leave
+    nop
+    mov.l .L_placed_after, r0
+    jmp @r0
+    lds.l @r15+, pr
+
+/* x02 calls it for FUN_06014588 to unpack a portrait to r5. r4: four times its number. The file begins with where each
+   portrait is when the file is at dungeon_slot_0. */
+    .global placed_face
+placed_face:
+    mov.l .L_placed_faces, r1
+    mov.l @r1, r1
+    mov r4, r0
+    mov.l @(r0, r1), r4
+    mov.l .L_placed_faces_made_for, r0
+    sub r0, r1
+    mov.l .L_placed_unpack, r0
+    jmp @r0
+    add r1, r4
+
+/* The models back to where the map has them, if they aren't there. Uses r0, r1 and r4-r6. */
+placed_leave:
+    mov.l .L_placed_swaps, r1
+    mov.l @r1, r4
+    mov #0x0, r0
+    tst r4, r4
+    bf/s placed_swap
+    mov.l r0, @r1
+    rts
+    nop
     .balign 4
 .L_placed_fight:
     .4byte x05_fight_loaded
+.L_placed_models:
+    .4byte placed_models
+.L_placed_after:
+    .4byte FUN_06016A38
+.L_placed_swaps:
+    .4byte placed_swaps
+.L_placed_faces:
+    .4byte placed_faces
+.L_placed_faces_made_for:
+    .4byte dungeon_slot_0
+.L_placed_unpack:
+    .4byte FUN_06014588
+/* where x05 loads the menus' portraits (WIFACES.SPR) and x02 finds them: where fights have their program, or, for towns, slow
+   memory behind the map, so that the copies in fast memory outlast the menu */
+placed_faces:
+    .4byte dungeon_slot_0
+/* placed_swap's list while the map's models are in fast memory, else 0 */
+placed_swaps:
+    .4byte 0
 
-/* A new picture: no turn is worked out yet. r4: the end of x01's light, which begins with the eye. Maps that don't shade by distance leave
+/* A new picture: no turn is worked out yet. If something else has come over the models in fast memory, they are given up.
+   r4: the end of x01's light, which begins with the eye. Maps that don't shade by distance leave
    it as the last map had it, but which way a piece's faces look depends on it, so here it comes from the view's matrix:
    its place, turned back. Uses r0-r7. */
     .set EYE_BEFORE, 40                 /* LIGHT_END in x01's pieces.s */
     .global placed_begin
 placed_begin:
+    mov.l .L_begin_models, r1
+    mov.l @r1, r1
+    mov.l .L_begin_mark, r0
+    cmp/eq r0, r1
+    bt .L_begin_turns
+    sts.l pr, @-r15
+    bsr placed_leave
+    mov.l r4, @-r15
+    mov.l @r15+, r4
+    lds.l @r15+, pr
+.L_begin_turns:
     mov.l .L_placed_known, r1
     mov #0x0, r0
     mov.l r0, @r1
@@ -200,6 +317,10 @@ placed_begin:
     .balign 4
 .L_begin_shading:
     .4byte VAR_0602180C
+.L_begin_models:
+    .4byte placed_models + 0x20000000
+.L_begin_mark:
+    .4byte 0x504C4344                   /* MARK in tools/hidden_faces.py */
 
 /* Hands a piece over. r4 its model, r5 what placed_seen filled in, r6 its turn, 0 to 7. As FUN_06008500 does, it leaves
    the piece out when the picture's points or faces are used up. */

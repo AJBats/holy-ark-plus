@@ -3,7 +3,8 @@
 FUN_060CCF70:
     sts.l pr, @-r15
     mov.l .L_pool_060CCF8C, r6
-    mov.l .L_dungeon_slot_0_060CCF90, r5
+    mov.l .L_main_placed_faces, r5
+    mov.l @r5, r5
     mov.l .L_DAT_060CCF64_060CCF94, r4
     mov.l .L_main_FUN_060155E0_060CCF98, r0
     jsr @r0
@@ -14,12 +15,11 @@ FUN_060CCF70:
     lds.l @r15+, pr
     rts
     nop
-    .2byte 0x0000
     .balign 4
 .L_pool_060CCF8C:
     .4byte .L_060CCF58
-.L_dungeon_slot_0_060CCF90:
-    .4byte dungeon_slot_0
+.L_main_placed_faces:
+    .4byte main_placed_faces
 .L_DAT_060CCF64_060CCF94:
     .4byte DAT_060CCF64
 .L_main_FUN_060155E0_060CCF98:

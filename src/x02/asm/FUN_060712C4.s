@@ -22,10 +22,8 @@ FUN_060712C4:
 .L_060712E8:
     mov r10, r11
     shll2 r11
-    mov.l .L_dungeon_slot_0_060713B4, r1
-    mov r11, r0
-    mov.l @(r0, r1), r4
-    mov.l .L_main_FUN_06014588_060713B8, r0
+    mov r11, r4
+    mov.l .L_main_placed_face_060712C4, r0
     jsr @r0
     mov r13, r5
     mov.l .L_x03_slot_15_060713BC, r1
@@ -125,10 +123,8 @@ FUN_060712C4:
     .4byte 0x012C0000
 .L_VAR_0607C000_060713B0:
     .4byte VAR_0607C000
-.L_dungeon_slot_0_060713B4:
-    .4byte dungeon_slot_0
-.L_main_FUN_06014588_060713B8:
-    .4byte main_FUN_06014588
+.L_main_placed_face_060712C4:
+    .4byte main_placed_face
 .L_x03_slot_15_060713BC:
     .4byte x03_slot_15
 .L_main_FUN_06016600_060713C0:

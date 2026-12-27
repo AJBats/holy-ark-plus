@@ -71,7 +71,7 @@ FUN_060CCEAC:
     .2byte 0x0000
     .balign 4
 .L_main_FUN_06016A38_060CCF30:
-    .4byte main_FUN_06016A38
+    .4byte main_placed_effect            /* then goes on to FUN_06016A38 */
 .L_pool_060CCF34:
     .4byte 0x25C7F7C0
 .L_DAT_060CC060_060CCF38:
