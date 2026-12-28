@@ -12,7 +12,7 @@ from med import Mednafen  # noqa: E402
 
 ORIGINAL = '../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA) (Track 1).bin'
 MAP = 0x06021888
-MANSION, HALL, UPSTAIRS, INN = 552, 556, 555, 117     # the hall is where the music test's tunes play
+MANSION, HALL, UPSTAIRS, INN, FOREST = 552, 556, 555, 117, 542     # the hall is where the music test's tunes play
 BROKEN = '06021547:70:8'                # the story's bits that say the mansion's doors are broken
 # tests/pace.py has more: turning and spells, which fail until the game's overall pace is settled
 PACE = 'bats-wave', 'second-inn-bell', 'bell-144', 'map-136', 'enrich-scene'
@@ -50,12 +50,14 @@ def main():
     cue, elf = f'{folder}/game.cue', f'{folder}/elf/main.elf'
     began, failed = time.time(), []
     mansion, hall, inn, broken = state(cue, MANSION), state(cue, HALL), state(cue, INN, 16), state(cue, UPSTAIRS, story=BROKEN)
+    forest = state(cue, FOREST)
     for name, *args in (('effects',),
                         ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
                         ('sound', cue, elf, hall, inn),
                         ('pace', cue, f'{folder}/elf', *PACE),
                         ('figures', cue, mansion),
-                        ('doors', cue, hall, broken)):
+                        ('doors', cue, hall, broken),
+                        ('ground', cue, forest)):
         print(f'== {name}', flush=True)
         if subprocess.run([sys.executable, f'tests/{name}.py', *args]).returncode:
             failed.append(name)
