@@ -57,7 +57,7 @@ vars:
 def main():
     disc, elf, out = sys.argv[1:]
     names = labels(elf)
-    img = Image(os.path.join(disc, 'game.bin'))
+    img = Image(os.path.join(disc, 'game.parts'))
     files = {os.path.basename(p): (lba, size, at) for p, lba, size, at in img.records()}
     program = bytearray(img.read(files['1ST.BIN'][0], (files['1ST.BIN'][1] + USER - 1) // USER))
 
@@ -96,7 +96,7 @@ def main():
     assert size <= FIRST - x05.base and room == len(data) + -len(data) % USER, (size, room)
     img.write(lba, (data.ljust(FIRST - x05.base, b'\0') + code).ljust(room, b'\0'))
     img.set_extent(at, lba, room)
-    img.save(os.path.join(out, 'game.bin'))
+    img.save(os.path.join(out, 'game.parts'))
     print(f'{out}: {len(code)} of {END - FIRST} bytes behind X05')
 
 

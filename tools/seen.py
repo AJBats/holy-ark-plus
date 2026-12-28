@@ -402,7 +402,7 @@ def one_file(img, name, longest, taken):
 
 
 def main():
-    img = Image(sys.argv[1].replace('.cue', '.bin'))
+    img = Image(sys.argv[1].replace('.cue', '.parts'))
     for name in sys.argv[2:]:
         print(make(img, name) if name not in LEFT_ALONE else f'{name}: its program moves its pieces', flush=True)
 

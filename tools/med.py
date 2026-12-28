@@ -20,7 +20,7 @@ import logcap  # noqa: E402
 import medguard  # noqa: E402
 import tidy  # noqa: E402
 
-EXE = os.environ.get('MED_EXE', os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'TombRaiderSaturn', 'mednafen_sat', 'mednafen_sat2.exe'))
+EXE = os.environ.get('MED_EXE', os.path.join(os.path.dirname(ROOT), 'toolchain', 'mednafen_shining.exe'))
 CALIBRATED = ['-ss.vdp1.cost.texel', '20', '-ss.vdp1.cost.tex_pixel', '0', '-ss.vdp1.cost.gouraud', '14',
               '-ss.vdp1.cost.pixel', '0', '-ss.vdp1.cost.line', '262', '-ss.sh2.cost.mac_w', '8',
               '-ss.sh2.cost.mac_wait', '2', '-ss.sh2.cost.mul_l', '4', '-ss.sh2.cost.dmul', '3',

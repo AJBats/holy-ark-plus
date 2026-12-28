@@ -241,7 +241,7 @@ def main():
     def at(name, names=names):
         return int(name[4:], 16) if elf == '-' else names[name]
 
-    img = Image(os.path.join(disc, 'game.bin'))
+    img = Image(os.path.join(disc, 'game.parts'))
     files = {os.path.basename(p): (lba, size) for p, lba, size, _ in img.records()}
     program = img.read(files['1ST.BIN'][0], (files['1ST.BIN'][1] + USER - 1) // USER)
 
@@ -322,7 +322,7 @@ def main():
             data = img.read(lba, (size + USER - 1) // USER)[:size]
             for real in (SAVE_VECTOR, SAVE_INIT):
                 assert struct.pack('>I', real) not in data, name
-    img.save(os.path.join(out, 'game.bin'))
+    img.save(os.path.join(out, 'game.parts'))
     print(f'{out}: {len(menu_code)} of {TRACE_ROOM[1]} bytes in the menus, {len(blob)} of {ROOM[1]} in the main program, the script at {label["hook"]:08X}')
 
 

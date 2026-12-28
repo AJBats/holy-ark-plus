@@ -172,11 +172,11 @@ def main():
                 img.set_extent(at, lba + grown, size)
         img.volume_size(img.volume_size() + grown)
     os.makedirs(out, exist_ok=True)
-    img.save(os.path.join(out, 'game.bin'))
+    img.save(os.path.join(out, 'game.parts'))
     if not os.path.exists(os.path.join(out, 'audio.bin')):
         os.link(os.path.join(source, audio), os.path.join(out, 'audio.bin'))
     with open(os.path.join(out, 'game.cue'), 'w', newline='\n') as f:
-        f.write(text.replace(data_track, 'game.bin').replace(audio, 'audio.bin'))
+        f.write(text.replace(data_track, 'game.parts').replace(audio, 'audio.bin'))
     print(f'{os.path.join(out, "game.cue")}: {len(changed)} programs changed, {sum(t[2] for t in turned.values())} faces turned, {sum(t[5] for t in turned.values())} models have two ways, {sum(t[6] for t in turned.values())} textures have their empty borders cut off, {faces} shrink fast, {pieces} pieces know which way they look, {calls} calls from fighter files moved along, {len(set(moved))} files moved to the end'
           f'{": " + " ".join(moved[:12]) if moved else ""}, {grown} sectors longer')
 

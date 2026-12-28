@@ -11,6 +11,9 @@ from PIL import Image
 
 sys.path.insert(0, 'C:/Users/albat/Projects/TombRaiderSaturn/TombRaiderSaturn/tools')
 import hw  # noqa: E402
+import card  # noqa: E402
+
+card.use(hw)
 
 NAME = 'Shining the Holy Ark'
 folder, tag = sys.argv[1:3]

@@ -28,10 +28,11 @@ CACHE_S = 600
 GB = 1e9
 REPARSE = 0x400         # FILE_ATTRIBUTE_REPARSE_POINT: junctions and symlinks
 # What tests may leave under build/, a kind at a time: whatever writes too much of one is stopped long before the 5 GB.
-# MB on the disk; a disc is a .bin of more than 100 MB, and one under several names counts once.
-KINDS = {'discs': 750, 'emulator states': 100, 'pictures': 100, 'sound and video': 50}
-# What was there on 2026-12-28, before these limits: a kind that is over may not grow past it. Goes when Alan lets the old files go.
-LEFTOVERS = {'discs': 1532, 'emulator states': 791, 'pictures': 779, 'sound and video': 0}
+# MB on the disk. A whole disc is a .bin of more than 100 MB, and there is to be none: tools/cdimage.py keeps a changed disc as a .parts
+# file of 10 MB, and only a Saturn's card gets a whole one (Alan, 2026-12-28: no disc copies).
+KINDS = {'whole discs': 1, 'emulator states': 100, 'pictures': 100, 'sound and video': 50}
+# Whole discs from before that rule: no more than these may be there. 0 when they are gone.
+LEFTOVERS = {'whole discs': 452}
 SLACK = 20
 ENDINGS = {'.mcs': 'emulator states', '.png': 'pictures', '.wav': 'sound and video', '.avi': 'sound and video',
            '.mkv': 'sound and video', '.mp4': 'sound and video'}
@@ -124,7 +125,7 @@ def count(trees):
             rel = os.path.relpath(path, owner).split(os.sep)
             kind = ENDINGS.get(os.path.splitext(path)[1].lower())
             if path.lower().endswith('.bin') and os.path.getsize(path) > 100 << 20:
-                kind = 'discs'
+                kind = 'whole discs'
             if rel[0] == 'build' and kind:
                 by_kind[kind] = by_kind.get(kind, 0) + size
             if rel[0] == 'build' and len(rel) > 2:
@@ -177,7 +178,7 @@ def room():
 def check(trees, cache):
     """0, or 1 when there is no room left to write."""
     here = next((t for t in trees[1:] if norm(REPO) == norm(t) or inside(REPO, t)), None)
-    most = {k: max(mb, LEFTOVERS[k] + SLACK) if LEFTOVERS[k] > mb else mb for k, mb in KINDS.items()}
+    most = {k: max(mb, LEFTOVERS.get(k, 0) + SLACK) if LEFTOVERS.get(k, 0) > mb else mb for k, mb in KINDS.items()}
     over = lambda s: [k for k, mb in most.items() if s.get('kinds', {}).get(k, 0) >= mb * 1e6]
     full = lambda s: s['total'] >= STOP_GB * GB or own_use(s, here) >= WORKTREE_STOP_GB or over(s)
     state = kept(cache)

@@ -1,6 +1,22 @@
 """Mode 1 / 2352 CD image access: ISO9660 walking, file extraction, in-place
-file replacement with EDC/ECC regeneration."""
+file replacement with EDC/ECC regeneration.
+
+A changed disc is kept as a .parts file: what differs from the original's track, some 12 MB, and the name of that track. Mednafen
+(tools/mednafen) puts the disc together in memory, and so does Image here. Only a Saturn's card needs a whole image:
+
+    cdimage.py full DISC.parts OUT.bin      writes one, straight to where it is wanted
+
+The layout: b"SHAPARTS", then little-endian uint32s: version (1), CRC-32 of the whole track, its sectors, the sectors of data the
+file brings, the packed sizes of table and data, the length of the original's name; the name, seen from the file's folder;
+table and data, both zlib's. The table has a uint32 a sector: SAME for the original's sector as it is, OWN + n for the data's sector n,
+else the original's sector whose user data it has."""
+import os
 import struct
+import sys
+import zlib
+
+MAGIC = b'SHAPARTS'
+SAME, OWN = 0xFFFFFFFF, 0x80000000
 
 SECTOR = 2352
 USER = 2048
@@ -58,6 +74,16 @@ def fix_sector(sec):
     _ecc_pq(sec, 52, 43, 86, 88, 0x8C8)
     return sec
 
+def blank(lba):
+    """A Mode 1 sector for lba: the sync pattern and the address, zero data, no EDC and ECC yet."""
+    m, s = divmod(lba + 150, 75 * 60)
+    s, f = divmod(s, 75)
+    bcd = lambda v: (v // 10) << 4 | v % 10
+    sec = bytearray(SECTOR)
+    sec[0:12] = b'\x00' + b'\xff' * 10 + b'\x00'
+    sec[12:16] = bytes([bcd(m), bcd(s), bcd(f), 1])
+    return sec
+
 # ---------------------------------------------------------------- ISO9660
 
 class DirectoryFull(ValueError):
@@ -66,10 +92,36 @@ class DirectoryFull(ValueError):
 
 class Image:
     def __init__(self, path):
-        self.path = path
+        self.path = self.base = path            # base: the original's track, which a .parts file leans on
         with open(path, 'rb') as f:
             self.raw = bytearray(f.read())
         self.dirty = set()
+        if self.raw[:8] == MAGIC:
+            self._join()
+
+    def _join(self):
+        """The whole track from a .parts file and the original."""
+        packed = self.raw
+        version, crc, sectors, own, table_size, data_size, name = struct.unpack_from('<7I', packed, 8)
+        if version != 1:
+            raise ValueError(f'{self.path}: parts version {version}')
+        at = 36 + name
+        self.base = os.path.normpath(os.path.join(os.path.dirname(self.path), packed[36:at].decode('utf-8')))
+        table = struct.unpack(f'<{sectors}I', zlib.decompress(packed[at:at + table_size]))
+        data = zlib.decompress(packed[at + table_size:at + table_size + data_size])
+        with open(self.base, 'rb') as f:
+            base = f.read()
+        self.raw = raw = bytearray(sectors * SECTOR)
+        for lba, t in enumerate(table):
+            to = lba * SECTOR
+            if t == SAME:
+                raw[to:to + SECTOR] = base[to:to + SECTOR]
+            else:
+                sec = blank(lba)
+                sec[HDR:HDR + USER] = data[(t - OWN) * USER:(t - OWN + 1) * USER] if t >= OWN else base[t * SECTOR + HDR:t * SECTOR + HDR + USER]
+                raw[to:to + SECTOR] = fix_sector(sec)
+        if zlib.crc32(raw) != crc:
+            raise ValueError(f'{self.path} does not fit {self.base}')
 
     def read(self, lba, n=1):
         return b''.join(self.raw[(lba + i) * SECTOR + HDR:(lba + i) * SECTOR + HDR + USER]
@@ -250,19 +302,42 @@ class Image:
         """Grow the track to this many sectors: Mode 1 sectors, zero data."""
         old = len(self.raw) // SECTOR
         for lba in range(old, sectors):
-            m, s = divmod(lba + 150, 75 * 60)
-            s, f = divmod(s, 75)
-            bcd = lambda v: (v // 10) << 4 | v % 10
-            sec = bytearray(SECTOR)
-            sec[0:12] = b'\x00' + b'\xff' * 10 + b'\x00'
-            sec[12:16] = bytes([bcd(m), bcd(s), bcd(f), 1])
-            self.raw += sec
+            self.raw += blank(lba)
             self.dirty.add(lba)
 
     def save(self, path):
+        """The track as a .parts file, or whole under any other name."""
         for lba in self.dirty:
             sec = bytearray(self.raw[lba * SECTOR:(lba + 1) * SECTOR])
             fix_sector(sec)
             self.raw[lba * SECTOR:(lba + 1) * SECTOR] = sec
         with open(path, 'wb') as f:
-            f.write(self.raw)
+            f.write(self._parts(path) if path.endswith('.parts') else self.raw)
+
+    def _parts(self, path):
+        with open(self.base, 'rb') as f:
+            base = f.read()
+        user = lambda whole, lba: whole[lba * SECTOR + HDR:lba * SECTOR + HDR + USER]
+        have = {}
+        for lba in range(len(base) // SECTOR):
+            have.setdefault(user(base, lba), lba)
+        table, data, own = [], [], {}
+        for lba in range(len(self.raw) // SECTOR):
+            sec = bytes(self.raw[lba * SECTOR:(lba + 1) * SECTOR])
+            if sec == base[lba * SECTOR:(lba + 1) * SECTOR]:
+                table.append(SAME)
+                continue
+            u = sec[HDR:HDR + USER]
+            if u not in have and u not in own:
+                own[u] = OWN + len(data)
+                data.append(u)
+            table.append(have[u] if u in have else own[u])
+        name = os.path.relpath(self.base, os.path.dirname(os.path.abspath(path))).replace(os.sep, '/').encode('utf-8')
+        packed = zlib.compress(struct.pack(f'<{len(table)}I', *table), 9), zlib.compress(b''.join(data), 9)
+        return b''.join((MAGIC, struct.pack('<7I', 1, zlib.crc32(self.raw), len(table), len(data), *map(len, packed), len(name)), name, *packed))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 4 or sys.argv[1] != 'full' or sys.argv[3].endswith('.parts'):
+        sys.exit(__doc__)
+    Image(sys.argv[2]).save(sys.argv[3])
