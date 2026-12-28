@@ -1,11 +1,12 @@
-"""Every monster is drawn with the picture that its pose asks for. The original's own pictures are the key (figures.json: for each fight,
-which pictures go with a pose). On "fast 4" figures waited in turn for their next picture, and showed an old one meanwhile.
+"""Every monster, and every one of the party at an attack, is drawn with the picture that its pose asks for. The original's own pictures are the key (figures.json: for each fight,
+which pictures go with a pose; for the party, by who it is as well). On "fast 4" figures waited in turn for their next picture, and showed an old one meanwhile.
 
-usage: figures.py CUE MANSION_STATE [--learn]
+usage: figures.py CUE MANSION_STATE [--learn] [--only party]
 
 MANSION_STATE: one of CUE's own, standing in the mansion. --learn: CUE is the original, and adds what it shows to the key.
 Prints one line a fight and ends with 1 when one failed.
 """
+import collections
 import hashlib
 import json
 import os
@@ -20,6 +21,10 @@ GROUPS = (125, 119, 124, 106, 101, 75, 28)      # Mirages, reapers, bats and mor
 FIGURES = 0x0603D610            # a pointer to each figure in the fight
 TEXTURES = 0x0602A860           # 8 bytes a texture: +4 its place in VDP1's memory, by 8 bytes
 SAMPLES, APART = 150, 2         # how often each fight is looked at, and the refreshes between two looks
+PARTY_GROUPS = 101, 125          # fights that the party plays, attacking all the time
+PARTY_SAMPLES = 420
+MEMBERS = 0, 1, 5               # Arthur, Melody, Forte in the party's records, 0xCC bytes each
+STRONG = (0x0C, 999), (0x0E, 999), (0x80, 999), (0x82, 999), (0x84, 1), (0x88, 999), (0x8A, 999)      # they live, go first and hit softly
 MOST_WRONG = 0.08               # of the looks: the picture may come a moment after the pose
 
 
@@ -41,6 +46,27 @@ def figures(m):
     return out
 
 
+def party(m, state, group):
+    """The figures of the party in a fight that is played with C, as figures() tells them."""
+    m.load(state)
+    m.frames(5)
+    for member in MEMBERS:
+        for field, value in STRONG:
+            m.send(f'poke {0x06020730 + 0xCC * member + field:08X} {value >> 8:02X} {value & 255:02X}', 'ok poke')
+    m.send(f'poke 060214D4 00 00 {group >> 8:02X} {group & 255:02X}', 'ok poke')
+    m.frames(500)
+    looks = []
+    for i in range(PARTY_SAMPLES):
+        if i % 14 == 0:
+            m.send('input c', 'ok input')
+        if i % 14 == 3:
+            m.send('input_release c', 'ok input_release')
+        looks += [(f, f'{f}/{pose}', picture) for f, pose, picture in figures(m) if f < 8]
+        m.frames(APART)
+    m.send('input_release c', 'ok input_release')
+    return looks
+
+
 def main():
     cue, state = sys.argv[1:3]
     learn = '--learn' in sys.argv
@@ -50,21 +76,36 @@ def main():
             key = json.load(f)
     m = Mednafen(cue, 'test-figures', 2400)
     failed = 0
-    for group in GROUPS:
-        m.load(state)
-        m.frames(5)
-        m.send(f'poke 060214D4 00 00 {group >> 8:02X} {group & 255:02X}', 'ok poke')
-        m.frames(560)
-        looks = []
-        for _ in range(SAMPLES):
-            looks += figures(m)
-            m.frames(APART)
-        known = key.setdefault(str(group), {})
+    only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
+    for name in [str(g) for g in GROUPS] + [f'party {g}' for g in PARTY_GROUPS]:
+        if not name.startswith(only):
+            continue
+        group = int(name.split()[-1])
+        if name.startswith('party'):
+            looks = party(m, state, group)
+        else:
+            m.load(state)
+            m.frames(5)
+            m.send(f'poke 060214D4 00 00 {group >> 8:02X} {group & 255:02X}', 'ok poke')
+            m.frames(560)
+            looks = []
+            for _ in range(SAMPLES):
+                looks += figures(m)
+                m.frames(APART)
+        known = key.setdefault(name, {})
+        if learn and name.startswith('party'):
+            seen = collections.Counter((pose, picture) for _, pose, picture in looks)
+            all_of = collections.Counter(pose for _, pose, _ in looks)
+            for (pose, picture), n in seen.items():     # one seen only now and then came a moment late
+                if n * 4 >= all_of[pose] and picture not in known.setdefault(pose, []):
+                    known[pose].append(picture)
+            print(f'{name}: {len(looks)} looks at {len(all_of)} poses', flush=True)
+            continue
         if learn:
             for _, pose, picture in looks:
                 if picture not in known.setdefault(str(pose), []):
                     known[str(pose)].append(picture)
-            print(f'group {group}: {len(looks)} looks', flush=True)
+            print(f'group {name}: {len(looks)} looks', flush=True)
             continue
         looks = [(f, pose, picture) for f, pose, picture in looks if str(pose) in known]
         wrong = {}
@@ -73,8 +114,8 @@ def main():
         worst = max((sum(w) / len(w) for w in wrong.values()), default=1)
         right = worst <= MOST_WRONG
         failed += not right
-        print('PASS' if right else 'FAIL', f'group {group}: ' + (', '.join(
-            f'figure {f} has a wrong picture in {sum(w)} of {len(w)} looks' for f, w in sorted(wrong.items())) or 'no monster seen'), flush=True)
+        print('PASS' if right else 'FAIL', f'group {name}: ' + (', '.join(
+            f'figure {f} has a wrong picture in {sum(w)} of {len(w)} looks' for f, w in sorted(wrong.items())) or 'no figure seen'), flush=True)
     m.quit()
     if learn:
         with open(KEY, 'w') as f:

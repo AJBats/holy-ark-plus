@@ -14,11 +14,13 @@ ORIGINAL = '../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ar
 MAP = 0x06021888
 MANSION, HALL, UPSTAIRS, INN = 552, 556, 555, 117     # the hall is where the music test's tunes play
 BROKEN = '06021547:70:8'                # the story's bits that say the mansion's doors are broken
+# tests/pace.py has more: turning and spells, which fail until the game's overall pace is settled
+PACE = 'bats-wave', 'second-inn-bell', 'bell-144', 'map-136', 'enrich-scene'
 
 
 def state(cue, number, talk=0, story=''):
     """A new game that begins in map number, after talk presses of C, with story poked first; returns the state's path."""
-    path = f'build/states/l{number}{"b" if talk or story else ""}.mcs'
+    path = f"build/states/l{"b" if story else ""}{number}{"b" if talk else ""}.mcs"
     m = Mednafen(cue, 'test-state', 400)
     m.frames(1100)
     for _ in range(200):
@@ -51,6 +53,7 @@ def main():
     for name, *args in (('effects',),
                         ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
                         ('sound', cue, elf, hall, inn),
+                        ('pace', cue, f'{folder}/elf', *PACE),
                         ('figures', cue, mansion),
                         ('doors', cue, hall, broken)):
         print(f'== {name}', flush=True)
