@@ -16,9 +16,11 @@ that offset of its source.
 """
 import hashlib
 import json
+import os
 import re
 import struct
 import sys
+import zipfile
 import zlib
 from array import array
 
@@ -316,7 +318,7 @@ class Patch:
         return new
 
 
-# ---------------------------------------------------------------- cue sheets
+# ---------------------------------------------------------------- the player's rip, and the new disc
 
 def frames(text):
     m, s, f = map(int, text.split(':'))
@@ -328,34 +330,96 @@ def msf(n):
 
 
 def tracks(cue):
-    """[(file name, track number, kind, [(index, frame)])] of a cue sheet"""
+    """[(file name, kind, [(index, frame)], the pregap that no file holds or None)] of a cue sheet"""
     out, name = [], None
     for line in cue.splitlines():
-        if m := re.match(r'\s*FILE\s+"([^"]+)"|\s*FILE\s+(\S+)', line):
+        if m := re.match(r'\s*FILE\s+(?:"([^"]+)"|(\S+))', line, re.I):
             name = m[1] or m[2]
-        elif m := re.match(r'\s*TRACK\s+(\d+)\s+(\S+)', line):
-            out.append((name, int(m[1]), m[2], []))
-        elif (m := re.match(r'\s*INDEX\s+(\d+)\s+(\d+:\d+:\d+)', line)) and out:
-            out[-1][3].append((int(m[1]), frames(m[2])))
+        elif m := re.match(r'\s*TRACK\s+\d+\s+(\S+)', line, re.I):
+            out.append([name, m[1].upper(), [], None])
+        elif (m := re.match(r'\s*INDEX\s+(\d+)\s+(\d+:\d+:\d+)', line, re.I)) and out:
+            out[-1][2].append((int(m[1]), frames(m[2])))
+        elif (m := re.match(r'\s*PREGAP\s+(\d+:\d+:\d+)', line, re.I)) and out:
+            out[-1][3] = frames(m[1])
     return out
 
 
-def split(cue, read, size):
-    """(the data track, the audio track, the audio's index lines) of a rip: a cue with a file a track, or one file with both. read(name)
-    gives a file's bytes; size is the data track's length on the game's disc."""
-    found = tracks(cue)
-    if len(found) != 2 or not found[0][2].startswith('MODE1') or found[1][2] != 'AUDIO':
-        raise PatchError('The game has one data track and one audio track, and this .cue lists something else.')
-    first = read(found[0][0])
-    index = found[1][3]
-    if found[0][0] == found[1][0]:
-        data, audio = first[:size], first[size:]
-        index = [(i, max(0, at - size // SECTOR)) for i, at in index]
+def rip(path):
+    """(text of the cue sheet, read(name) -> bytes) of a .cue file, or of a .zip with one"""
+    if path.lower().endswith('.zip'):
+        try:
+            z = zipfile.ZipFile(path)
+        except (OSError, zipfile.BadZipFile):
+            raise PatchError('This .zip can\'t be read.') from None
+        names = z.namelist()
+        cues = [n for n in names if n.lower().endswith('.cue')]
+        if len(cues) != 1:
+            raise PatchError(f'This .zip has {len(cues) or "no"} .cue files; it needs one, with its .bin files.')
+        folder, text = cues[0].rpartition('/')[0], z.read(cues[0])
+        names, get = {n.lower(): n for n in names}, z.read
+        full = lambda name: names.get((f'{folder}/{name}' if folder else name).replace('\\', '/').lower())
+    elif path.lower().endswith('.cue'):
+        with open(path, 'rb') as f:
+            text = f.read()
+        folder = os.path.dirname(os.path.abspath(path))
+        full = lambda name: next((p for p in (os.path.join(folder, name), os.path.join(folder, re.split(r'[\\/]', name)[-1])) if os.path.isfile(p)), None)
+
+        def get(name):
+            with open(name, 'rb') as f:
+                return f.read()
     else:
-        data, audio = first, read(found[1][0])
-    return data, audio, index
+        raise PatchError('Please pick the .cue file of your rip, or a .zip with the rip in it.')
+
+    def read(name):
+        at = full(name)
+        if at is None:
+            raise PatchError(f'"{name}" is missing. It belongs beside the .cue file.')
+        try:
+            return get(at)
+        except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError):
+            raise PatchError(f'"{name}" can\'t be read.') from None
+    try:
+        return text.decode('utf-8-sig'), read
+    except UnicodeDecodeError:
+        return text.decode('latin-1'), read
 
 
-def cue_sheet(data, audio, index):
+def split(cue, read, size):
+    """(the data track, the audio track, the audio's [(index, frame)], its pregap) of a rip with a file a track, or with one file for
+    both. size: how long the data track is on the game's disc"""
+    found = tracks(cue)
+    if len(found) != 2 or found[0][1] != 'MODE1/2352' or found[1][1] != 'AUDIO':
+        raise PatchError('This isn\'t a full rip of the game: it has a data track (MODE1/2352) and an audio track, and this .cue lists '
+                         + (', '.join(kind for _, kind, *_ in found) or 'none') + '.')
+    (one, *_), (two, _, index, pregap) = found
+    data = read(one)
+    if one != two:
+        return data, read(two), index, pregap
+    index = [(i, at - size // SECTOR) for i, at in index]
+    if any(at < 0 for _, at in index):
+        raise PatchError('The audio track doesn\'t begin where it does on the game\'s disc.')
+    return data[:size], data[size:], index, pregap
+
+
+def cue_sheet(data, audio, index, pregap=None):
     lines = [f'FILE "{data}" BINARY', '  TRACK 01 MODE1/2352', '    INDEX 01 00:00:00', f'FILE "{audio}" BINARY', '  TRACK 02 AUDIO']
+    lines += [f'    PREGAP {msf(pregap)}'] if pregap else []
     return '\r\n'.join(lines + [f'    INDEX {i:02d} {msf(at)}' for i, at in index]) + '\r\n'
+
+
+def write_disc(folder, name, data, audio, index, pregap, keep=()):
+    """Writes the disc into folder -> its .cue. A file is in place only once it is whole; keep: files that must not be written over"""
+    one, two, cue = f'{name} (Track 1).bin', f'{name} (Track 2).bin', f'{name}.cue'
+    keep = {os.path.normcase(os.path.realpath(p)) for p in keep}
+    if any(os.path.normcase(os.path.realpath(os.path.join(folder, n))) in keep for n in (one, two, cue)):
+        raise PatchError('That folder has the rip you chose, and the new disc would replace it. Please choose another folder.')
+    try:
+        os.makedirs(folder, exist_ok=True)
+        for n, what in ((one, data), (two, audio), (cue, cue_sheet(one, two, index, pregap).encode())):
+            with open(os.path.join(folder, n + '.part'), 'wb') as f:
+                f.write(what)
+        for n in (one, two, cue):
+            os.replace(os.path.join(folder, n + '.part'), os.path.join(folder, n))
+    except OSError as e:
+        raise PatchError(f'The disc can\'t be written to {folder}: {e.strerror}. It needs about 330 MB there.') from None
+    return os.path.join(folder, cue)
