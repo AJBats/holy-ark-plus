@@ -26,7 +26,6 @@ FEWEST = 0x060FFC12                     # the game's own setting: the fewest ref
 MAP_START = 0x0604A000                  # the first long of a map's program: where it starts
 FREE = 0x060CFB00                       # behind X05, where nothing is kept
 PARTY = 0x0602073C, 0x06020808, 0x06020B38      # most HP; HP is 74 on, attack 78
-STATE = os.path.join(ROOT, 'build', 'states', 'test_pace.mcs')
 PLACES = {'sound': ('main', 'FUN_06015A90'), 'picture': ('main', 'FUN_060053EA'), 'walk': ('x05', 'FUN_060CD1A0'),
           'enter': ('x04', 'FUN_060BBB90'), 'turn': ('x03', 'FUN_06036798'), 'marker': ('x03', 'FUN_06038654')}
 NEAR = 0.1                              # how far from the original's pace is still right
@@ -40,6 +39,7 @@ class Game:
             if elf != '-':
                 nm = subprocess.run([build_programs.TOOLS + 'nm', os.path.join(elf, program + '.elf')], capture_output=True, text=True, check=True)
                 self.at[name] = next(int(x.split()[0], 16) for x in nm.stdout.splitlines() if x.split()[-1] == label)
+        self.at['scene'] = FREE + 0x08          # just before scene() below calls the scene
         self.m = Mednafen(cue, 'test-pace', 3000)
         self.m.frames(1100)
         for _ in range(200):
@@ -47,18 +47,20 @@ class Game:
                 break
             self.m.frames(10)
         self.m.frames(60)
-        self.m.save(STATE)
+        self.state = os.path.join(self.m.dir, 'pace.mcs')      # in the emulator's own folder, so that two runs never share it
+        self.m.save(self.state)
 
-    def go(self, number, pokes=()):
-        """Out of the opening into a map; pokes: (address, long) as the map is entered."""
+    def go(self, number, pokes=(), listen=()):
+        """Out of the opening into a map; pokes: (address, long) as the map is entered; listen: places to write down from the start."""
         m = self.m
         m.send('breakpoint_clear', 'ok')
         m.send('poke_breakpoint_clear', 'ok')
-        m.load(STATE)
+        m.load(self.state)
         m.frames(12)
         m.send(f'poke_breakpoint {self.at["walk"] + 0x3A:08X} 1 {MAP:08X}:{number:04X}:16', 'ok poke_breakpoint')
         if pokes:
             m.send(f'poke_breakpoint {self.at["enter"]:08X} {len(pokes)} ' + ' '.join(f'{a:08X}:{v:08X}:32' for a, v in pokes), 'ok poke_breakpoint')
+        self.listen(*listen)
         for wait in (120, 200, 200):
             m.tap('start', wait)
         if 'TRY_PACE' in os.environ:
@@ -85,21 +87,24 @@ def near(value, original):
     return value is not None and abs(value - original) <= NEAR * original
 
 
-def second_inn_bell(game):
-    """Map 135's scene FUN_0604A608, called behind the map's own start by a few words of code: the bell rings twice."""
-    scene, original = 0x0604A608, 20
-    game.go(135)
-    start = struct.unpack('>I', game.m.read(MAP_START, 4))[0]
-    code = 0x4F22D005, 0x400BE400, 0xD004E400, 0x400BE500, 0x4F26000B, 0x00090009, start, scene
-    game.go(135, [(FREE + 4 * i, v) for i, v in enumerate(code)] + [(MAP_START, FREE)])
-    game.listen('sound')
-    for _ in range(80):
-        game.m.tap('c', 24)
-        rings = [f for f, name, r4 in game.heard() if name == 'sound' and r4 == 0xD7]
-        if len(rings) > 1:
-            break
-    gap = rings[1] - rings[0] if len(rings) > 1 else None
-    return near(gap, original), f'rings {gap} refreshes apart, {original} on the original'
+def scene(number, function, sound, original, started=True):
+    """A scene of a map, called by a few words of code behind the map's own start: how far apart a sound's first two calls are.
+    started: False leaves the map's own start out, for a map whose start keeps the player."""
+    def test(game):
+        game.go(number)
+        start = struct.unpack('>I', game.m.read(MAP_START, 4))[0] if started else FREE + 0x12      # an rts of ours
+        code = 0x4F22D005, 0x400BE400, 0xD004E400, 0x400BE500, 0x4F26000B, 0x00090009, start, function
+        game.go(number, [(FREE + 4 * i, v) for i, v in enumerate(code)] + [(MAP_START, FREE)], ('sound', 'scene'))
+        for _ in range(130):
+            game.m.tap('c', 24)
+            heard = game.heard()
+            begins = next((i for i, h in enumerate(heard) if h[1] == 'scene'), len(heard))
+            calls = [f for f, name, r4 in heard[begins:] if name == 'sound' and r4 == sound]
+            if len(calls) > 1:
+                break
+        gap = calls[1] - calls[0] if len(calls) > 1 else None
+        return near(gap, original), f'sounds {gap} refreshes apart, {original} on the original'
+    return test
 
 
 def turning(game):
@@ -169,8 +174,9 @@ def effect(action, original):
     return test
 
 
-TESTS = {'bats-wave': bats_wave, 'second-inn-bell': second_inn_bell, 'turning': turning, 'spell-1': effect(1, 180), 'spell-308': effect(308, 150),
-         'spell-399': effect(399, 210)}
+TESTS = {'bats-wave': bats_wave, 'second-inn-bell': scene(135, 0x0604A608, 0xD7, 20), 'bell-144': scene(144, 0x0604A2EC, 0xD7, 61),
+         'map-136': scene(136, 0x0604A2BC, 0xB8, 24, started=False), 'enrich-scene': scene(111, 0x0604AEE4, 0x94, 32),
+         'turning': turning, 'spell-1': effect(1, 180), 'spell-308': effect(308, 150), 'spell-399': effect(399, 210)}
 
 
 def main():
