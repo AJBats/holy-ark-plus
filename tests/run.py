@@ -12,12 +12,13 @@ from med import Mednafen  # noqa: E402
 
 ORIGINAL = '../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA) (Track 1).bin'
 MAP = 0x06021888
-MANSION, HALL, INN = 552, 556, 117      # the hall is where the music test's tunes play
+MANSION, HALL, UPSTAIRS, INN = 552, 556, 555, 117     # the hall is where the music test's tunes play
+BROKEN = '06021547:70:8'                # the story's bits that say the mansion's doors are broken
 
 
-def state(cue, number, talk=0):
-    """A new game that begins in map number, after talk presses of C; returns the state's path."""
-    path = f'build/states/l{number}{"b" if talk else ""}.mcs'
+def state(cue, number, talk=0, story=''):
+    """A new game that begins in map number, after talk presses of C, with story poked first; returns the state's path."""
+    path = f'build/states/l{number}{"b" if talk or story else ""}.mcs'
     m = Mednafen(cue, 'test-state', 400)
     m.frames(1100)
     for _ in range(200):
@@ -25,7 +26,7 @@ def state(cue, number, talk=0):
             break
         m.frames(10)
     m.frames(60)
-    m.send(f'poke_breakpoint 060CD1DA 1 {MAP:08X}:{number:04X}:16', 'ok poke_breakpoint')
+    m.send(f'poke_breakpoint 060CD1DA {2 if story else 1} {MAP:08X}:{number:04X}:16 {story}'.strip(), 'ok poke_breakpoint')
     for wait in (120, 200, 200):
         m.tap('start', wait)
     m.frames(500)
@@ -46,11 +47,12 @@ def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else 'build/disc_loop'
     cue, elf = f'{folder}/game.cue', f'{folder}/elf/main.elf'
     began, failed = time.time(), []
-    mansion, hall, inn = state(cue, MANSION), state(cue, HALL), state(cue, INN, 16)
+    mansion, hall, inn, broken = state(cue, MANSION), state(cue, HALL), state(cue, INN, 16), state(cue, UPSTAIRS, story=BROKEN)
     for name, *args in (('effects',),
                         ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
                         ('sound', cue, elf, hall, inn),
-                        ('figures', cue, mansion)):
+                        ('figures', cue, mansion),
+                        ('doors', cue, hall, broken)):
         print(f'== {name}', flush=True)
         if subprocess.run([sys.executable, f'tests/{name}.py', *args]).returncode:
             failed.append(name)
