@@ -7,7 +7,8 @@
 # make patcher    the program that players download, with that patch in it; it tries itself on the real disc into TRY, which
 #                 has to be outside the project: build/patcher/ShiningTheHolyArk-Patcher.zip
 # make usage      what the project uses of its 5 GB
-PY  := .venv/Scripts/python.exe
+# a worktree uses the main checkout's Python
+PY  := $(firstword $(wildcard .venv/Scripts/python.exe ../ShiningHolyArk/.venv/Scripts/python.exe))
 CUE := ../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA).cue
 BIN := ../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA) (Track 1).bin
 
