@@ -102,26 +102,9 @@ FUN_06045500:
     mov.l @r0, r1
     mov #0x0, r13
     mov.l r1, @(20, r15)
-    mov.l @(44, r15), r1
+/* The ground turns as the walls do. The disc's game turned it 128 more or less within 128 of every 22.5 degrees, round the
+   map's origin and not the player, which threw it aside by a 80th of the way there: 26 units in the forest. */
     mov.l r13, @(56, r15)
-    add #0x2, r1
-    mov.w @r1, r1
-    tst r1, r1
-    bt/s .L_060455EC
-    mov.l @(52, r15), r2
-    mov.w .L_wpool_06045664, r1
-    mov.w .L_wpool_06045666, r3
-    and r1, r2
-    cmp/gt r3, r2
-    bt/s .L_060455E4
-    mov #-0x80, r0
-    bra .L_060455EC
-    mov.l r0, @(56, r15)
-.L_060455E4:
-    mov.w .L_wpool_06045668, r1
-    cmp/gt r1, r2
-    bf .L_060455EC
-    mov.l r3, @(56, r15)
 .L_060455EC:
     mov.l .L_main_FUN_060041F6_06045690, r10
     jsr @r10
@@ -187,12 +170,6 @@ DAT_06045658:
     .2byte .L_060458F4 - .L_base_06045658
     .2byte .L_060458B0 - .L_base_06045658
     .2byte .L_060458F4 - .L_base_06045658
-.L_wpool_06045664:
-    .2byte 0x0FFF
-.L_wpool_06045666:
-    .2byte 0x0080
-.L_wpool_06045668:
-    .2byte 0x0F7F
 .L_wpool_0604566A:
     .2byte 0xC000
     .balign 4
