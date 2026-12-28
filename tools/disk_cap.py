@@ -30,6 +30,9 @@ REPARSE = 0x400         # FILE_ATTRIBUTE_REPARSE_POINT: junctions and symlinks
 # What tests may leave under build/, a kind at a time: whatever writes too much of one is stopped long before the 5 GB.
 # MB on the disk; a disc is a .bin of more than 100 MB, and one under several names counts once.
 KINDS = {'discs': 750, 'emulator states': 100, 'pictures': 100, 'sound and video': 50}
+# What was there on 2026-12-28, before these limits: a kind that is over may not grow past it. Goes when Alan lets the old files go.
+LEFTOVERS = {'discs': 1532, 'emulator states': 791, 'pictures': 779, 'sound and video': 0}
+SLACK = 20
 ENDINGS = {'.mcs': 'emulator states', '.png': 'pictures', '.wav': 'sound and video', '.avi': 'sound and video',
            '.mkv': 'sound and video', '.mp4': 'sound and video'}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -174,7 +177,8 @@ def room():
 def check(trees, cache):
     """0, or 1 when there is no room left to write."""
     here = next((t for t in trees[1:] if norm(REPO) == norm(t) or inside(REPO, t)), None)
-    over = lambda s: [k for k, mb in KINDS.items() if s.get('kinds', {}).get(k, 0) >= mb * 1e6]
+    most = {k: max(mb, LEFTOVERS[k] + SLACK) if LEFTOVERS[k] > mb else mb for k, mb in KINDS.items()}
+    over = lambda s: [k for k, mb in most.items() if s.get('kinds', {}).get(k, 0) >= mb * 1e6]
     full = lambda s: s['total'] >= STOP_GB * GB or own_use(s, here) >= WORKTREE_STOP_GB or over(s)
     state = kept(cache)
     if not state or full(state):
@@ -191,7 +195,7 @@ def check(trees, cache):
         return 1
     for kind in over(state):
         print(f'disk_cap: STOPPED. {state["kinds"][kind] / 1e6:.0f} MB of {kind} under build/, and tests may leave '
-              f'{KINDS[kind]}: write over the old ones, or ask Alan which can go.')
+              f'{most[kind]}: write over the old ones, or ask Alan which can go.')
     if over(state):
         return 1
     if own_use(state, here) >= WORKTREE_STOP_GB:
