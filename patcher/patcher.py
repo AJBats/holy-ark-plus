@@ -21,7 +21,7 @@ if not getattr(sys, 'frozen', False):
     sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), 'tools')]
 import engine  # noqa: E402
 
-TITLE = 'Shining the Holy Ark Patcher'
+TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.2'
 NAME = 'Shining the Holy Ark (patched)'
 
 
@@ -59,6 +59,34 @@ def make(patch, path, out, fast, easy, progress=lambda part, whole: None):
     return engine.write_disc(out, NAME, new, audio, index, pregap, source)
 
 
+def beside(name):
+    """A file that comes with the program"""
+    return os.path.join(getattr(sys, '_MEIPASS', HERE), name)
+
+
+def take_drops(window, then):
+    """Files dropped on the window: then(the first one's path), called while Windows waits, so it should only note it"""
+    user, shell, long = ctypes.windll.user32, ctypes.windll.shell32, ctypes.c_ssize_t
+    kind = ctypes.WINFUNCTYPE(long, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, long)
+    user.SetWindowLongPtrW.restype, user.SetWindowLongPtrW.argtypes = ctypes.c_void_p, (ctypes.c_void_p, ctypes.c_int, kind)
+    user.CallWindowProcW.restype, user.CallWindowProcW.argtypes = long, (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, long)
+    shell.DragQueryFileW.argtypes = ctypes.c_void_p, ctypes.c_uint, ctypes.c_wchar_p, ctypes.c_uint
+    shell.DragFinish.argtypes = (ctypes.c_void_p,)
+    shell.DragAcceptFiles.argtypes = ctypes.c_void_p, ctypes.c_int
+
+    def proc(hwnd, message, w, l):
+        if message != 0x233:                    # WM_DROPFILES
+            return user.CallWindowProcW(old, hwnd, message, w, l)
+        name = ctypes.create_unicode_buffer(32768)
+        shell.DragQueryFileW(w, 0, name, len(name))
+        shell.DragFinish(w)
+        then(name.value)
+        return 0
+    window.drop_proc = kind(proc)               # kept for as long as the window
+    old = user.SetWindowLongPtrW(window.winfo_id(), -4, window.drop_proc)
+    shell.DragAcceptFiles(window.winfo_id(), 1)
+
+
 def default_out():
     base = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.join(os.path.dirname(HERE), 'build', 'patcher')
     return os.path.join(base, 'patched')
@@ -68,8 +96,10 @@ class Window:
     def __init__(self, patch):
         self.patch, self.out, self.events = patch, default_out(), queue.Queue()
         self.root = root = tk.Tk()
-        root.title(TITLE)
+        root.title(f'{TITLE} {VERSION}')
         root.resizable(False, False)
+        head = tk.Canvas(root, highlightthickness=0, width=1, height=1)
+        head.pack(fill='x')
         box = ttk.Frame(root, padding=10)
         box.pack()
         self.path, self.fast, self.easy = tk.StringVar(root), tk.BooleanVar(root, True), tk.BooleanVar(root, False)
@@ -85,7 +115,19 @@ class Window:
         self.go = ttk.Button(box, text='Patch', command=self.start)
         self.go.grid(row=3, column=1, pady=(10, 0))
         self.buttons = browse, fast, easy, self.go
+        root.update_idletasks()
+        wide = box.winfo_reqwidth()
+        self.banner = tk.PhotoImage(file=beside('banner.png'), master=root).zoom(max(1, round(wide / 220)))
+        head.configure(height=self.banner.height())
+        head.create_image(wide // 2, 0, image=self.banner, anchor='n')
+        if sys.platform == 'win32':
+            root.iconbitmap(default=beside('icon.ico'))
+            take_drops(root, lambda path: self.events.put((self.dropped, path)))
         root.after(100, self.poll)
+
+    def dropped(self, path):
+        if not self.go.instate(['disabled']):
+            self.path.set(path)
 
     def browse(self):
         path = filedialog.askopenfilename(parent=self.root, filetypes=[('Disc image', '*.cue *.zip')])
