@@ -22,7 +22,7 @@ SMALL = 64 << 10
 SAVES = '.bkr', '.bcr', '.bup', '.sav', '.srm'      # a console's or a cartridge's memory, whoever played
 BUILD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build')
 PLACES = {'med': r'(?!slot\d$).*', 'shots': r'.*\.png', 'states': r'.*\.mcs', 'hw': r'.*', 'seen': r'.*',
-          'scratch': r'.*\.(bin|png|mcs|txt|log|json|avi|mp4|mkv|wav)', '.': r'disc_(?!lists$)\w+|old\d*|moved'}
+          'scratch': r'.*\.(bin|png|mcs|txt|log|json|avi|mp4|mkv|wav)|mc', '.': r'disc_(?!lists$)\w+|old\d*|moved'}
 
 
 def is_link(path):
@@ -45,9 +45,9 @@ def contents(path):
     return out
 
 
-def old_ones(now):
-    """[(path, its files, bytes on the disk)]; a file that also has a name elsewhere frees nothing and counts 0."""
-    out = []
+def old_ones(now, days=DAYS):
+    """[(path, its files, bytes on the disk)]; a file with several names counts with the last of them to go, if all do."""
+    out, names = [], {}
     for place, pattern in PLACES.items():
         top = os.path.join(BUILD, place)
         if not os.path.isdir(top) or is_link(top):
@@ -60,11 +60,15 @@ def old_ones(now):
             if files is None:
                 continue
             stats = [os.stat(f) for f in files]
-            if any(now - s.st_mtime < DAYS * 86400 for s in stats + [os.stat(path)]):
+            if any(now - s.st_mtime < days * 86400 for s in stats + [os.stat(path)]):
                 continue
             if place == 'scratch' and sum(s.st_size for s in stats) <= SMALL:
                 continue
-            out.append((path, files, sum(on_disk(f, s) for f, s in zip(files, stats) if s.st_nlink == 1)))
+            size = 0
+            for f, s in zip(files, stats):
+                names[s.st_ino] = names.get(s.st_ino, 0) + 1
+                size += on_disk(f, s) if names[s.st_ino] == s.st_nlink else 0
+            out.append((path, files, size))
     return out
 
 
@@ -83,6 +87,16 @@ def remove(path):
             os.remove(os.path.join(folder, f))
         os.rmdir(folder)
     return True
+
+
+def daily():
+    """What Alan agreed to, once a day: tools/med.py calls it, so that nobody has to remember."""
+    done = os.path.join(BUILD, 'tidy.last')
+    if not os.path.exists(os.path.join(BUILD, 'tidy.on')) or (
+            os.path.exists(done) and time.time() - os.path.getmtime(done) < 86400):
+        return
+    with open(done, 'w') as f:
+        f.writelines(path + '\n' for path, _, _ in old_ones(time.time()) if remove(path))
 
 
 def main():

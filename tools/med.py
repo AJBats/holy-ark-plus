@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import disk_cap  # noqa: E402
 import logcap  # noqa: E402
 import medguard  # noqa: E402
+import tidy  # noqa: E402
 
 EXE = os.environ.get('MED_EXE', os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'TombRaiderSaturn', 'mednafen_sat', 'mednafen_sat2.exe'))
 CALIBRATED = ['-ss.vdp1.cost.texel', '20', '-ss.vdp1.cost.tex_pixel', '0', '-ss.vdp1.cost.gouraud', '14',
@@ -50,6 +51,7 @@ class Mednafen:
         """sound: a .wav to write what is heard to; it plays at the Saturn's own speed then, and silently."""
         if not os.path.exists(EXE):
             raise SystemExit(f'no Mednafen at {EXE}: MED_EXE can name it')
+        tidy.daily()
         if not disk_cap.room():
             raise SystemExit('no room left on the disk for this project: see above')
         self.dir, self.held = slot()    # name only says whose it is; what a run is to keep, it writes elsewhere

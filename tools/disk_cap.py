@@ -27,6 +27,11 @@ WORKTREE_STOP_GB = 1.5    # and where nothing more is written in it
 CACHE_S = 600
 GB = 1e9
 REPARSE = 0x400         # FILE_ATTRIBUTE_REPARSE_POINT: junctions and symlinks
+# What tests may leave under build/, a kind at a time: whatever writes too much of one is stopped long before the 5 GB.
+# MB on the disk; a disc is a .bin of more than 100 MB, and one under several names counts once.
+KINDS = {'discs': 750, 'emulator states': 100, 'pictures': 100, 'sound and video': 50}
+ENDINGS = {'.mcs': 'emulator states', '.png': 'pictures', '.wav': 'sound and video', '.avi': 'sound and video',
+           '.mkv': 'sound and video', '.mp4': 'sound and video'}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -105,7 +110,7 @@ def count(trees):
     parts = [p for p in parts if not getattr(os.lstat(p[1]), 'st_file_attributes', 0) & REPARSE]
     with ThreadPoolExecutor(8) as pool:
         walked = list(pool.map(lambda p: files_under(p[1]), parts))
-    seen, by_tree, by_build = set(), {}, {}
+    seen, by_tree, by_build, by_kind = set(), {}, {}, {}
     for (owner, _), files in zip(parts, walked):
         for path, size, identity in files:
             if identity:
@@ -114,10 +119,15 @@ def count(trees):
                 seen.add(identity)
             by_tree[owner] = by_tree.get(owner, 0) + size
             rel = os.path.relpath(path, owner).split(os.sep)
+            kind = ENDINGS.get(os.path.splitext(path)[1].lower())
+            if path.lower().endswith('.bin') and os.path.getsize(path) > 100 << 20:
+                kind = 'discs'
+            if rel[0] == 'build' and kind:
+                by_kind[kind] = by_kind.get(kind, 0) + size
             if rel[0] == 'build' and len(rel) > 2:
                 folder = os.path.join(owner, 'build', rel[1])
                 by_build[folder] = by_build.get(folder, 0) + size
-    return {'total': sum(by_tree.values()), 'trees': by_tree, 'build': by_build}
+    return {'total': sum(by_tree.values()), 'trees': by_tree, 'build': by_build, 'kinds': by_kind}
 
 
 def kept(cache):
@@ -164,7 +174,8 @@ def room():
 def check(trees, cache):
     """0, or 1 when there is no room left to write."""
     here = next((t for t in trees[1:] if norm(REPO) == norm(t) or inside(REPO, t)), None)
-    full = lambda s: s['total'] >= STOP_GB * GB or own_use(s, here) >= WORKTREE_STOP_GB
+    over = lambda s: [k for k, mb in KINDS.items() if s.get('kinds', {}).get(k, 0) >= mb * 1e6]
+    full = lambda s: s['total'] >= STOP_GB * GB or own_use(s, here) >= WORKTREE_STOP_GB or over(s)
     state = kept(cache)
     if not state or full(state):
         state = fresh(trees, cache)
@@ -177,6 +188,11 @@ def check(trees, cache):
         print(f'disk_cap: STOPPED. the project uses {used:.1f} GB and nothing more is written from {STOP_GB} GB '
               f'(the limit is {LIMIT_GB}).\nThe largest folders under build/; deleting any is Alan\'s call:')
         largest(state, 8)
+        return 1
+    for kind in over(state):
+        print(f'disk_cap: STOPPED. {state["kinds"][kind] / 1e6:.0f} MB of {kind} under build/, and tests may leave '
+              f'{KINDS[kind]}: write over the old ones, or ask Alan which can go.')
+    if over(state):
         return 1
     if own_use(state, here) >= WORKTREE_STOP_GB:
         print(f'disk_cap: STOPPED. A worktree writes nothing more from {WORKTREE_STOP_GB} GB of its own. Its largest folders:')
@@ -199,6 +215,8 @@ def main():
     state = fresh(trees, cache)
     for tree, size in sorted(state['trees'].items(), key=lambda kv: -kv[1]):
         print(f'{size / GB:8.2f} GB  {tree}')
+    for kind, mb in KINDS.items():
+        print(f'{state["kinds"].get(kind, 0) / 1e6:8.0f} MB of {mb} for {kind}')
     print(f'{state["total"] / GB:8.2f} GB  in all, of {LIMIT_GB} (stops at {STOP_GB})\nlargest under build/:')
     largest(state, 12)
     return 0
