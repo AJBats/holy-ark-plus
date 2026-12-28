@@ -63,11 +63,18 @@ FUN_06053370:
     mov #0x2, r1
     cmp/gt r1, r2
     bt .L_06053408
-    mov.l .L_DAT_06053782_060534DC, r1
-    mov.w @r1, r0
-    and #0x1, r0
-    tst r0, r0
-    bf .L_0605340A
+/* The wave's sound starts again six fields after its last start at the soonest, the pace the game has at 20 pictures a second. By every
+   other picture, as it was, more of them sound at once when the pictures come faster, and take the music's voices. */
+    mov.l .L_main_fields, r1
+    mova .L_last_start, r0
+    mov.l @r1, r3
+    mov.l @r0, r2
+    mov r3, r1
+    sub r2, r1
+    mov #0x6, r2
+    cmp/hs r2, r1
+    bf .L_06053408
+    mov.l r3, @r0
     mov.l .L_DAT_06053774_060534D8, r1
     mov.w @r1, r1
     tst r1, r1
@@ -206,6 +213,10 @@ FUN_06053370:
     .balign 4
 .L_DAT_06053774_060534D8:
     .4byte DAT_06053774
+.L_main_fields:
+    .4byte main_VAR_06021884
+.L_last_start:
+    .4byte 0
 .L_DAT_06053782_060534DC:
     .4byte DAT_06053782
 .L_main_FUN_060054E0_060534E0:

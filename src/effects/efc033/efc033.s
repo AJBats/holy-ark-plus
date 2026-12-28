@@ -8,7 +8,7 @@
     .include "src/effects/efc033/asm/FUN_0605214C.s"
     .include "src/effects/efc033/asm/FUN_06052194.s"
     .include "src/effects/efc033/asm/FUN_06052288.s"
-    .include "src/effects/efc033/asm/FUN_060522B2.s"
+/* FUN_060522B2.s is left out: nothing leads to it, and the pacing of the sound in FUN_06053370 has its room. */
     .include "src/effects/efc033/asm/FUN_0605235C.s"
     .include "src/effects/efc033/asm/FUN_06052404.s"
     .include "src/effects/efc033/asm/FUN_06052448.s"

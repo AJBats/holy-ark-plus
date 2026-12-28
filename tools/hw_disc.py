@@ -10,7 +10,9 @@ notes on the screen for hw_trace.py.
 --spots: the same, but it stands for five seconds at each of the three heavy spots that Alan found in Enrich, and then
 walks from the last. hw_trace.py --spots takes them apart.
 --at: the same at places in another map, after pressing C over and over for so many fields, for whoever talks there first. A place may have a Y, for the
-floor there: X,Z,WAY,Y."""
+floor there: X,Z,WAY,Y.
+--fight=MAP,GROUP,TURN: a fight with that group in that map, played with C, in which every turn is the one in the file TURN: words of the
+list at 060B9000 that a fight's turn is kept in. Three members of the party keep 999 HP and hit for 1, so that it doesn't end."""
 import math
 import os
 import struct
@@ -19,8 +21,9 @@ import sys
 
 from build_programs import TOOLS
 from cdimage import Image, USER
-from programs import SECTION
+from programs import SECTION, programs
 
+BEHIND_X05, END_X05 = 0x060CF980, 0x060D0000    # X05's last variable is the word at 060CF95A
 OPENING, MENU, ENRICH = 0x32B, 0x321, 111
 RIGHT, LEFT, UP, START, NONE = 0x8000, 0x4000, 0x1000, 0x0800, 0
 SCRIPT = [('map', OPENING), (180, NONE), (6, START), (150, NONE), (6, START), (220, NONE), (6, START), ('map', ENRICH),
@@ -96,7 +99,7 @@ hook:
     mov.l r2, @r1
     mov.l r3, @(4, r1)
 .Lpress:
-TRACE_STEPTALK_STEP    mov.l .Lpad, r3
+TRACE_STEPFIGHT_STEPTALK_STEP    mov.l .Lpad, r3
     mov.l @r3, r3
     mov #0x2, r0
     mov.b r0, @r3
@@ -109,6 +112,9 @@ TRACE_STEPTALK_STEP    mov.l .Lpad, r3
 .Ltalk: .2byte 0xFDFF
     .endif
     .balign 4
+    .ifdef FIGHT_CODE
+.Lfight: .4byte FIGHT_CODE
+    .endif
 .Lstate: .4byte state
 .Lmap: .4byte 0x06021888
 .Lagain: .4byte again
@@ -166,6 +172,60 @@ TALK, TALK_STEP = 0x4, '''    mov r6, r0
     mov.w .Ltalk, r6
 .Lno_talk:
 '''
+# in the hook: a step with button 8 goes on with the fight, by code behind X05
+FIGHT_AT = 0x060214D4
+FIGHT_STEP = '''    mov r6, r0
+    not r0, r0
+    tst #0x8, r0
+    bt .Lno_fight
+    mov.l .Lfight, r1
+    sts.l pr, @-r15
+    jsr @r1
+    add #0x8, r6
+    lds.l @r15+, pr
+.Lno_fight:
+'''
+# starts the fight at its first call, and keeps the party whole. turn: in place of what X03's FUN_06036798, which plays a list, calls first;
+# every turn's list begins with a 20, and ours is played for it
+FIGHT = '''
+    .text
+fight:
+    mova .Lbegun, r0
+    mov.l @r0, r5
+    tst r5, r5
+    bf .Lstarted
+    mov.l .Lstart, r1
+    mov.w .Lgroup, r0
+    mov.l r0, @r1
+.Lstarted:
+    mov.l .Lrecords, r7
+    mov #0x3, r2
+.Lmember:
+    mov.l @r7+, r1
+    mov.w .Lmany, r3
+    mov.w r3, @r1
+    mov #0x74, r0
+    mov.w r3, @(r0, r1)
+    mov #0x1, r3
+    mov #0x78, r0
+    dt r2
+    bf/s .Lmember
+    mov.w r3, @(r0, r1)
+    mova .Lbegun, r0
+    mov #0x1, r1
+    rts
+    mov.l r1, @r0
+turn:
+    mov.w @r4, r0
+    cmp/eq #0x14, r0
+    bf .Lother
+    mova ours, r0
+    mov.l r0, @r8
+.Lother:
+    mov.l .Lreal_first, r0
+    jmp @r0
+    nop
+'''
 # in the hook: a step of the script for the trace, buttons 1 and 2, which no pad has
 TRACE_STEP = '''    mov r6, r0
     not r0, r0
@@ -202,6 +262,19 @@ close:
 '''
 
 
+def turn_data(group, words, first):
+    return f'''.Lgroup: .2byte {group}
+.Lmany: .2byte 999
+    .balign 4
+.Lstart: .4byte {FIGHT_AT}
+.Lrecords: .4byte records
+records: .4byte 0x0602073C, 0x06020808, 0x06020B38     /* most HP; HP is 74 on, attack 78 */
+.Lbegun: .4byte 0
+.Lreal_first: .4byte {first}
+ours: .2byte {', '.join(map(str, words))}
+'''
+
+
 def run(tool, *args):
     done = subprocess.run([TOOLS + tool, *args], capture_output=True, text=True)
     assert not done.returncode and 'arning' not in done.stderr, done.stderr
@@ -234,6 +307,13 @@ def main():
         script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE)] + [(talk, TALK)] * bool(talk) + [(1, 0x2)]
         script += standing([[int(v, 0) for v in place.split(',')] for place in where[1:]]) + [(1, 0x1), 'again', (2, 0)]
     trace = spots or bool(where) or '--trace' in sys.argv
+    fight = next((x[8:].split(',') for x in sys.argv if x.startswith('--fight=')), None)
+    if fight:
+        first = int(fight[0])
+        with open(fight[2], 'rb') as f:
+            turn = f.read()
+        turn = struct.unpack(f'>{len(turn) // 2}h', turn)
+        script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE), (1, 0x8), 'again', (30000, TALK | 0x8)]
     disc, elf, out = [x for x in sys.argv[1:] if not x.startswith('--')]
     names = labels(elf)
     menu_names = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x02.elf'))
@@ -265,8 +345,11 @@ def main():
     menu_code, menu_label = built('build/scratch/hw_menu', '    .text\n' + text, menu_room, swaps)
     assert len(menu_code) <= TRACE_ROOM[1], len(menu_code)
 
-    text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '').replace('TALK_STEP', TALK_STEP if where else '')
-    text = '    .set talks, 1\n' * bool(where) + text
+    text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '').replace('TALK_STEP', TALK_STEP if where or fight else '')
+    text = text.replace('FIGHT_STEP', FIGHT_STEP if fight else '')
+    if fight:
+        text = f'    .set FIGHT_CODE, {BEHIND_X05:#x}\n' + text
+    text = '    .set talks, 1\n' * bool(where or fight) + text
     for step in TRACED if '--trace' in sys.argv else script:
         if step == 'again':
             text += 'again:\n'
@@ -314,6 +397,23 @@ def main():
         i = data.index(menu, at)
         data[i:i + 2] = struct.pack('>H', first)
 
+    if fight:
+        x05, = (p for p in programs() if p.name == 'x05')
+        x03 = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x03.elf'))
+        plays, real = (x03.get(n, int(n[4:], 16)) for n in ('FUN_06036798', 'FUN_0603671C'))
+        code, there = built('build/scratch/hw_fight', FIGHT + turn_data(int(fight[1]), turn, real), BEHIND_X05, {})
+
+        def turns(data):
+            base = next(p.base for p in programs() if p.name == 'x03')
+            i = data.index(struct.pack('>I', real), plays - base, plays - base + 0x44)
+            data[i:i + 4] = struct.pack('>I', there['turn'])
+        change('X03.BIN', turns)
+        assert len(code) <= END_X05 - BEHIND_X05, len(code)
+        lba, size, at_record = next((l, z, a) for p, l, z, a in img.records() if p.endswith('X05.BIN'))
+        data = img.read(lba, (size + USER - 1) // USER)[:size]
+        assert size <= BEHIND_X05 - x05.base, size
+        img.write(lba, data.ljust(BEHIND_X05 - x05.base, b'\0') + code.ljust(END_X05 - BEHIND_X05, b'\0'))
+        img.set_extent(at_record, lba, END_X05 - x05.base)
     change('1ST.BIN', main_program)
     change(f'M{OPENING}.MDX', opening)
     change('X02.BIN', menus)
