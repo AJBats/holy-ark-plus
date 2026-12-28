@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The patcher as players download it: build/patcher/ShiningTheHolyArk-Patcher.zip, from patcher/ and build/patcher/sha.patch.
 
-usage: <a Python with PyInstaller> make_patcher.py <version> <the game's .cue> <a folder for the disc it makes, written over>
+usage: <a Python with PyInstaller> make_patcher.py <the game's .cue> <a folder for the disc it makes, written over>
 
 PyInstaller packs the program into a folder (one file would unpack itself at every start, which antivirus programs like less). That
 program then patches the real disc with both options, before it is zipped; it checks the disc's SHA-1 itself.
@@ -35,9 +35,9 @@ def notices():
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
-    version, cue, disc = sys.argv[1], *map(os.path.abspath, sys.argv[2:])
+    cue, disc = map(os.path.abspath, sys.argv[1:])
     run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--windowed', '--name', NAME,
          '--paths', os.path.join(ROOT, 'patcher'), '--paths', os.path.join(ROOT, 'tools'), '--add-data', f'{os.path.join(OUT, "sha.patch")}{os.pathsep}.',
          '--exclude-module', 'numpy', '--exclude-module', 'PIL', '--distpath', os.path.join(OUT, 'dist'), '--workpath', os.path.join(OUT, 'work'),
@@ -46,7 +46,7 @@ def main():
     run([os.path.join(folder, NAME + '.exe'), '--disc', cue, '--out', disc, '--easy-pixies'])
     print('the packed program makes the disc with both options')
     crlf = lambda text: re.sub(r'\r?\n', '\r\n', text)
-    readme = open(os.path.join(ROOT, 'patcher', 'README.txt'), encoding='utf-8').read().replace('{version}', version)
+    readme = open(os.path.join(ROOT, 'patcher', 'README.txt'), encoding='utf-8').read()
     path = os.path.join(OUT, 'ShiningTheHolyArk-Patcher.zip')
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for at, _, names in os.walk(folder):

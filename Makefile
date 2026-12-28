@@ -4,7 +4,7 @@
 #                 the git tag `original`; since then src/ has changes, and check lists the programs that have them
 # make moved      a test disc with the code of every program in another order: build/disc_moved/game.cue
 # make patch      the players' patch from a disc of ours, OURS: build/patcher/sha.patch
-# make patcher    the program that players download, with that patch in it, VERSION its name; it tries itself on the real disc into TRY, which
+# make patcher    the program that players download, with that patch in it; it tries itself on the real disc into TRY, which
 #                 has to be outside the project: build/patcher/ShiningTheHolyArk-Patcher.zip
 # make usage      what the project uses of its 5 GB
 PY  := .venv/Scripts/python.exe
@@ -12,7 +12,6 @@ CUE := ../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (US
 BIN := ../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA) (Track 1).bin
 
 OURS := build/disc
-VERSION := test
 # a Python with PyInstaller
 PACK_PY := ../../TombRaiderSaturn/TombRaiderSaturn/build/builder_venv/Scripts/python.exe
 
@@ -39,7 +38,7 @@ patch: room
 	$(PY) tools/make_patch.py "$(BIN)" "$(OURS)" build/patcher/sha.patch
 
 patcher: room
-	$(PACK_PY) tools/make_patcher.py "$(VERSION)" "$(CUE)" "$(or $(TRY),$(error TRY=<a folder outside the project>))"
+	$(PACK_PY) tools/make_patcher.py "$(CUE)" "$(or $(TRY),$(error TRY=<a folder outside the project>))"
 
 extracted/MANIFEST.txt:
 	$(PY) tools/extract.py "$(BIN)" extracted

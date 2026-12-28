@@ -270,7 +270,7 @@ def make_file(job):
 class Patch:
     def __init__(self, data):
         if data[:8] != MAGIC:
-            raise PatchError('The patch file is damaged. Please download the patcher again.')
+            raise PatchError('sha.patch is broken. Download the patcher again.')
         n = struct.unpack_from('<I', data, 8)[0]
         self.header = json.loads(zlib.decompress(data[12:12 + n]))
         self.streams = memoryview(data)[12 + n:]
@@ -286,15 +286,14 @@ class Patch:
         if len(track) >= SECTOR and track[HDR:HDR + 15] == b'SEGA SEGASATURN':
             product = track[HDR + 0x20:HDR + 0x2A].decode('ascii', 'replace').strip()
             if product != disc['product']:
-                raise PatchError(f'This is another game or another region\'s release ({product}). The patcher needs {disc["name"]}, {disc["product"]}.')
-            raise PatchError(f'This is {disc["name"]}, but not an exact copy of the disc. A changed or already patched disc won\'t work. '
-                             'Please rip your disc again.')
-        raise PatchError('This isn\'t a Saturn disc with full 2352-byte sectors. Please pick the .cue file of your rip.')
+                raise PatchError('Wrong game. Needs the USA version.')
+            raise PatchError('Bad rip, or already patched.')
+        raise PatchError('Not a Saturn disc.')
 
     def build(self, track, fast, easy, progress=lambda part, whole: None, run=map):
         """The data track with the options that are on. track: the player's, checked. run: map, or a pool's imap"""
         if not (fast or easy):
-            raise PatchError('Nothing is chosen.')
+            raise PatchError('Nothing checked.')
         out = Track(track)
         want = self.header['fast']['sha1'] if fast else None
         if fast:
@@ -303,7 +302,7 @@ class Patch:
             out.resize(spec['sectors'])
             for i, (f, new) in enumerate(zip(spec['files'], run(make_file, jobs))):
                 if len(new) != f['length']:
-                    raise PatchError('A file came out wrong. Please report this.')
+                    raise PatchError('Patch failed.')
                 out.write(f['to'], new)
                 progress(i + 1, len(jobs) + 1)
             out.change(spec['changes'])
@@ -313,7 +312,7 @@ class Patch:
             out.change(spec['changes'])
         new = out.finish()
         if hashlib.sha1(new).hexdigest() != want:
-            raise PatchError('The new disc came out wrong, so it was not written. Please report this.')
+            raise PatchError('Patch failed.')
         progress(1, 1)
         return new
 
@@ -350,11 +349,11 @@ def rip(path):
         try:
             z = zipfile.ZipFile(path)
         except (OSError, zipfile.BadZipFile):
-            raise PatchError('This .zip can\'t be read.') from None
+            raise PatchError('Can\'t read that zip.') from None
         names = z.namelist()
         cues = [n for n in names if n.lower().endswith('.cue')]
         if len(cues) != 1:
-            raise PatchError(f'This .zip has {len(cues) or "no"} .cue files; it needs one, with its .bin files.')
+            raise PatchError('Zip needs one .cue in it.')
         folder, text = cues[0].rpartition('/')[0], z.read(cues[0])
         names, get = {n.lower(): n for n in names}, z.read
         full = lambda name: names.get((f'{folder}/{name}' if folder else name).replace('\\', '/').lower())
@@ -368,16 +367,16 @@ def rip(path):
             with open(name, 'rb') as f:
                 return f.read()
     else:
-        raise PatchError('Please pick the .cue file of your rip, or a .zip with the rip in it.')
+        raise PatchError('Pick a .cue or .zip.')
 
     def read(name):
         at = full(name)
         if at is None:
-            raise PatchError(f'"{name}" is missing. It belongs beside the .cue file.')
+            raise PatchError(f'Missing {name}')
         try:
             return get(at)
         except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError):
-            raise PatchError(f'"{name}" can\'t be read.') from None
+            raise PatchError(f'Can\'t read {name}') from None
     try:
         return text.decode('utf-8-sig'), read
     except UnicodeDecodeError:
@@ -389,15 +388,14 @@ def split(cue, read, size):
     both. size: how long the data track is on the game's disc"""
     found = tracks(cue)
     if len(found) != 2 or found[0][1] != 'MODE1/2352' or found[1][1] != 'AUDIO':
-        raise PatchError('This isn\'t a full rip of the game: it has a data track (MODE1/2352) and an audio track, and this .cue lists '
-                         + (', '.join(kind for _, kind, *_ in found) or 'none') + '.')
+        raise PatchError('Bad rip. Wrong tracks in the .cue.')
     (one, *_), (two, _, index, pregap) = found
     data = read(one)
     if one != two:
         return data, read(two), index, pregap
     index = [(i, at - size // SECTOR) for i, at in index]
     if any(at < 0 for _, at in index):
-        raise PatchError('The audio track doesn\'t begin where it does on the game\'s disc.')
+        raise PatchError('Bad rip. Audio track is off.')
     return data[:size], data[size:], index, pregap
 
 
@@ -412,7 +410,7 @@ def write_disc(folder, name, data, audio, index, pregap, keep=()):
     one, two, cue = f'{name} (Track 1).bin', f'{name} (Track 2).bin', f'{name}.cue'
     keep = {os.path.normcase(os.path.realpath(p)) for p in keep}
     if any(os.path.normcase(os.path.realpath(os.path.join(folder, n))) in keep for n in (one, two, cue)):
-        raise PatchError('That folder has the rip you chose, and the new disc would replace it. Please choose another folder.')
+        raise PatchError('Move your rip out of the patched folder.')
     try:
         os.makedirs(folder, exist_ok=True)
         for n, what in ((one, data), (two, audio), (cue, cue_sheet(one, two, index, pregap).encode())):
@@ -421,5 +419,5 @@ def write_disc(folder, name, data, audio, index, pregap, keep=()):
         for n in (one, two, cue):
             os.replace(os.path.join(folder, n + '.part'), os.path.join(folder, n))
     except OSError as e:
-        raise PatchError(f'The disc can\'t be written to {folder}: {e.strerror}. It needs about 330 MB there.') from None
+        raise PatchError(f'Can\'t save to {folder}\n{e.strerror}') from None
     return os.path.join(folder, cue)
