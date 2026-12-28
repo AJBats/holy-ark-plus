@@ -28,18 +28,21 @@ FUN_06015AE0:
     mov.l .L_FUN_060181A0_06015D70, r1
     jsr @r1
     mov r15, r4
+/* A tune's end takes two calls: the music's half volume, then its return and the full volume. The sound chip empties the
+   command slots while they are filled, so that half and full sent together could be played the wrong way round. */
+    mov.l .L_VAR_06020660_06015D74, r9
+    mov.l .L_FUN_06017BC0_06015EE0, r8
     mov.l @r10, r0
+    cmp/eq #-0x2, r0
+    bt .L_tune_full
     cmp/eq #-0x1, r0
     bt .L_06015B28
-    mov.l @r10, r0
     cmp/eq #0x1, r0
     bf/s .L_06015B5C
     mov.w @r15, r1
     tst r1, r1
     bf .L_06015B5C
 .L_06015B28:
-    mov.l .L_VAR_06020660_06015D74, r9
-    mov.l .L_FUN_06017BC0_06015EE0, r8
     mov #0x0, r6
     mov.l @r9, r5
     mov #0x0, r4
@@ -50,6 +53,10 @@ FUN_06015AE0:
     shar r5
     jsr @r8
     extu.b r5, r5
+    mov #-0x2, r1
+    bra .L_06015F8A
+    mov.l r1, @r10
+.L_tune_full:
     mov.l .L_FUN_06017B64_06015D7C, r0
     jsr @r0
     mov #0x0, r4

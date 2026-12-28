@@ -18,9 +18,10 @@ FUN_0604AD60:
     jsr @r13
     mov r9, r4
     mov.l .L_x04_slot_1_0604AF14, r8
+/* The bell rings twice, a quarter of a second apart: 8 pictures at 30 a second (it was 5, at the original's 20). */
     mov.l @r8, r0
     jsr @r0
-    mov #0x5, r4
+    mov #0x8, r4
     jsr @r13
     mov r9, r4
     mov.l @r8, r0
