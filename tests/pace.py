@@ -23,6 +23,7 @@ GROUP, FIGHT_MAP, BATS = 0x060214D4, 542, 84
 TURN = 0x060B9000                       # the list that a fight's turn is played from; each begins with a 20
 VIEW = 0x060FFE38                       # the camera's matrix: the cosine of its way, and 8 on the sine
 FEWEST = 0x060FFC12                     # the game's own setting: the fewest refreshes a picture stays up
+MAP_START = 0x0604A000                  # the first long of a map's program: where it starts
 FREE = 0x060CFB00                       # behind X05, where nothing is kept
 PARTY = 0x0602073C, 0x06020808, 0x06020B38      # most HP; HP is 74 on, attack 78
 STATE = os.path.join(ROOT, 'build', 'states', 'test_pace.mcs')
@@ -86,9 +87,11 @@ def near(value, original):
 
 def second_inn_bell(game):
     """Map 135's scene FUN_0604A608, called behind the map's own start by a few words of code: the bell rings twice."""
-    start, scene, original = 0x0604B2D0, 0x0604A608, 20
+    scene, original = 0x0604A608, 20
+    game.go(135)
+    start = struct.unpack('>I', game.m.read(MAP_START, 4))[0]
     code = 0x4F22D005, 0x400BE400, 0xD004E400, 0x400BE500, 0x4F26000B, 0x00090009, start, scene
-    game.go(135, [(FREE + 4 * i, v) for i, v in enumerate(code)] + [(0x0604A000, FREE)])
+    game.go(135, [(FREE + 4 * i, v) for i, v in enumerate(code)] + [(MAP_START, FREE)])
     game.listen('sound')
     for _ in range(80):
         game.m.tap('c', 24)
