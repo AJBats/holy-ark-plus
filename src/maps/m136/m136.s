@@ -12,6 +12,7 @@
     .include "src/maps/m136/asm/FUN_0604A77C.s"
     .include "src/maps/m136/asm/FUN_0604A824.s"
     .include "src/maps/m136/asm/FUN_0604A8F0.s"
+    .include "src/shared/wait_fields.s"
     .include "src/maps/m136/asm/DAT_0604A9BC.s"
     .include "src/maps/m136/asm/DAT_0604AA2C.s"
     .global program_end

@@ -50,6 +50,7 @@
     .include "src/maps/m111/asm/FUN_0604C93C.s"
     .include "src/maps/m111/asm/DAT_0604CA58.s"
     .include "src/maps/m111/asm/FUN_0604CA68.s"
+    .include "src/shared/wait_fields.s"
     .include "src/maps/m111/asm/DAT_0604CAB4.s"
     .include "src/maps/m111/asm/DAT_0604CBE8.s"
     .global program_end

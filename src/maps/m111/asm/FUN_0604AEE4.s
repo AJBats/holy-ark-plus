@@ -153,9 +153,10 @@ FUN_0604AEE4:
     jsr @r12
     nop
     mov.l .L_x04_slot_1_0604B14C, r9
-    mov.l @r9, r0
+/* The same sound twice. */
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #31, r4
     mov.w .L_wpool_0604B0D8, r4
     jsr @r12
     nop
@@ -328,6 +329,8 @@ FUN_0604AEE4:
     .4byte x03_slot_25
 .L_x04_slot_1_0604B14C:
     .4byte x04_slot_1
+.L_wait_fields:
+    .4byte wait_fields
 .L_x01_slot_44_0604B150:
     .4byte x01_slot_44
 .L_x04_slot_54_0604B154:

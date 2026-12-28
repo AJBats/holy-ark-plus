@@ -1,0 +1,61 @@
+"""Every test on one build: run.py [FOLDER], a disc made by tools/mkdisc.py with its elf/ beside it; build/disc_loop unless said otherwise.
+Makes that disc's own save states first, written over the last build's in build/states: l*.mcs is the newest build's one set. Ends with 1 when a test failed, or could not run."""
+import os
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+sys.path.insert(0, 'tools')
+from med import Mednafen  # noqa: E402
+
+ORIGINAL = '../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA) (Track 1).bin'
+MAP = 0x06021888
+MANSION, HALL, INN = 552, 556, 117      # the hall is where the music test's tunes play
+
+
+def state(cue, number, talk=0):
+    """A new game that begins in map number, after talk presses of C; returns the state's path."""
+    path = f'build/states/l{number}{"b" if talk else ""}.mcs'
+    m = Mednafen(cue, 'test-state', 400)
+    m.frames(1100)
+    for _ in range(200):
+        if m.read(MAP, 2).hex() == '032b':      # the title's own map
+            break
+        m.frames(10)
+    m.frames(60)
+    m.send(f'poke_breakpoint 060CD1DA 1 {MAP:08X}:{number:04X}:16', 'ok poke_breakpoint')
+    for wait in (120, 200, 200):
+        m.tap('start', wait)
+    m.frames(500)
+    m.send('poke_breakpoint_clear', 'poke')
+    there = int(m.read(MAP, 2).hex(), 16)
+    if there != number:
+        m.quit()
+        raise SystemExit(f'FAIL the game did not begin in map {number}, but in {there}')
+    for _ in range(talk):
+        m.tap('c', 50)
+    m.frames(200 if talk else 0)
+    m.save(path)
+    m.quit()
+    return path
+
+
+def main():
+    folder = sys.argv[1] if len(sys.argv) > 1 else 'build/disc_loop'
+    cue, elf = f'{folder}/game.cue', f'{folder}/elf/main.elf'
+    began, failed = time.time(), []
+    mansion, hall, inn = state(cue, MANSION), state(cue, HALL), state(cue, INN, 16)
+    for name, *args in (('effects',),
+                        ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
+                        ('sound', cue, elf, hall, inn),
+                        ('figures', cue, mansion)):
+        print(f'== {name}', flush=True)
+        if subprocess.run([sys.executable, f'tests/{name}.py', *args]).returncode:
+            failed.append(name)
+    print(f'{folder}: ' + (f'FAILED {", ".join(failed)}' if failed else 'every test passed') + f', in {(time.time() - began) / 60:.0f} min')
+    return bool(failed)
+
+
+sys.exit(main())

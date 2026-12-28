@@ -24,6 +24,7 @@
     .include "src/maps/m117/asm/FUN_0604B010.s"
     .include "src/maps/m117/asm/FUN_0604B0B8.s"
     .include "src/maps/m117/asm/FUN_0604B184.s"
+    .include "src/shared/wait_fields.s"
     .include "src/maps/m117/asm/DAT_0604B250.s"
     .include "src/maps/m117/asm/DAT_0604B34C.s"
     .global program_end

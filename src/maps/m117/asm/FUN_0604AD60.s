@@ -18,10 +18,10 @@ FUN_0604AD60:
     jsr @r13
     mov r9, r4
     mov.l .L_x04_slot_1_0604AF14, r8
-/* The bell rings twice, a quarter of a second apart: 8 pictures at 30 a second (it was 5, at the original's 20). */
-    mov.l @r8, r0
+/* The bell rings twice. */
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #14, r4
     jsr @r13
     mov r9, r4
     mov.l @r8, r0
@@ -231,6 +231,8 @@ FUN_0604AD60:
     .4byte main_FUN_06015A90
 .L_x04_slot_1_0604AF14:
     .4byte x04_slot_1
+.L_wait_fields:
+    .4byte wait_fields
 .L_FUN_0604ACF4_0604AF18:
     .4byte FUN_0604ACF4
 .L_x04_slot_51_0604AF1C:
