@@ -21,7 +21,7 @@ if not getattr(sys, 'frozen', False):
     sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), 'tools')]
 import engine  # noqa: E402
 
-TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.2'
+TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.3'
 NAME = 'Shining the Holy Ark (patched)'
 
 
@@ -59,11 +59,6 @@ def make(patch, path, out, fast, easy, progress=lambda part, whole: None):
     return engine.write_disc(out, NAME, new, audio, index, pregap, source)
 
 
-def beside(name):
-    """A file that comes with the program"""
-    return os.path.join(getattr(sys, '_MEIPASS', HERE), name)
-
-
 def take_drops(window, then):
     """Files dropped on the window: then(the first one's path), called while Windows waits, so it should only note it"""
     user, shell, long = ctypes.windll.user32, ctypes.windll.shell32, ctypes.c_ssize_t
@@ -98,30 +93,40 @@ class Window:
         self.root = root = tk.Tk()
         root.title(f'{TITLE} {VERSION}')
         root.resizable(False, False)
-        head = tk.Canvas(root, highlightthickness=0, width=1, height=1)
-        head.pack(fill='x')
-        box = ttk.Frame(root, padding=10)
-        box.pack()
         self.path, self.fast, self.easy = tk.StringVar(root), tk.BooleanVar(root, True), tk.BooleanVar(root, False)
-        ttk.Entry(box, textvariable=self.path, width=50).grid(row=0, column=0, padx=(0, 5))
-        browse = ttk.Button(box, text='Browse...', command=self.browse)
-        browse.grid(row=0, column=1)
-        fast = ttk.Checkbutton(box, text='FPS boost', variable=self.fast)
-        fast.grid(row=1, column=0, sticky='w', pady=(10, 0))
-        easy = ttk.Checkbutton(box, text='Easy Pixie Attack', variable=self.easy)
-        easy.grid(row=2, column=0, sticky='w')
-        self.bar = ttk.Progressbar(box, maximum=1.0)
-        self.bar.grid(row=3, column=0, sticky='ew', padx=(0, 5), pady=(10, 0))
+        self.state = tk.StringVar(root, 'Ready')
+
+        self.menu = menu = tk.Menu(root, tearoff=False)
+        self.file, about = tk.Menu(menu, tearoff=False), tk.Menu(menu, tearoff=False)
+        self.file.add_command(label='Open...', command=self.browse)
+        self.file.add_separator()
+        self.file.add_command(label='Exit', command=root.destroy)
+        about.add_command(label='About', command=lambda: messagebox.showinfo('About', f'{TITLE} {VERSION}', parent=root))
+        menu.add_cascade(label='File', menu=self.file)
+        menu.add_cascade(label='Help', menu=about)
+        root.configure(menu=menu)
+
+        box = ttk.Frame(root, padding=10)
+        box.pack(fill='x')
+        disc = ttk.LabelFrame(box, text='Disc', padding=8)
+        disc.pack(fill='x')
+        ttk.Entry(disc, textvariable=self.path, width=50).pack(side='left', padx=(0, 5))
+        browse = ttk.Button(disc, text='Browse...', command=self.browse)
+        browse.pack(side='left')
+        options = ttk.LabelFrame(box, text='Options', padding=8)
+        options.pack(fill='x', pady=10)
+        fast = ttk.Checkbutton(options, text='FPS boost', variable=self.fast)
+        fast.pack(anchor='w')
+        easy = ttk.Checkbutton(options, text='Easy Pixie Attack', variable=self.easy)
+        easy.pack(anchor='w')
         self.go = ttk.Button(box, text='Patch', command=self.start)
-        self.go.grid(row=3, column=1, pady=(10, 0))
+        self.go.pack(side='right')
+        self.bar = ttk.Progressbar(box, maximum=1.0)
+        self.bar.pack(side='left', fill='x', expand=True, padx=(0, 5))
+        ttk.Label(root, textvariable=self.state, relief='sunken', padding=(4, 1)).pack(fill='x')
         self.buttons = browse, fast, easy, self.go
-        root.update_idletasks()
-        wide = box.winfo_reqwidth()
-        self.banner = tk.PhotoImage(file=beside('banner.png'), master=root).zoom(max(1, round(wide / 220)))
-        head.configure(height=self.banner.height())
-        head.create_image(wide // 2, 0, image=self.banner, anchor='n')
         if sys.platform == 'win32':
-            root.iconbitmap(default=beside('icon.ico'))
+            root.update_idletasks()
             take_drops(root, lambda path: self.events.put((self.dropped, path)))
         root.after(100, self.poll)
 
@@ -137,6 +142,8 @@ class Window:
     def start(self):
         for b in self.buttons:
             b.configure(state='disabled')
+        self.file.entryconfigure(0, state='disabled')
+        self.state.set('Patching...')
         self.bar.configure(value=0)
         path, fast, easy = self.path.get().strip().strip('"'), self.fast.get(), self.easy.get()
         threading.Thread(target=self.run, args=(path, fast, easy), daemon=True).start()
@@ -154,6 +161,8 @@ class Window:
     def finished(self, why):
         for b in self.buttons:
             b.configure(state='normal')
+        self.file.entryconfigure(0, state='normal')
+        self.state.set('Failed' if why else 'Done')
         if why:
             self.bar.configure(value=0)
             messagebox.showerror(TITLE, why, parent=self.root)

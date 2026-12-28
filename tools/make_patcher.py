@@ -40,8 +40,6 @@ def main():
     cue, disc = map(os.path.abspath, sys.argv[1:])
     run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--windowed', '--name', NAME,
          '--paths', os.path.join(ROOT, 'patcher'), '--paths', os.path.join(ROOT, 'tools'), '--add-data', f'{os.path.join(OUT, "sha.patch")}{os.pathsep}.',
-         '--add-data', f'{os.path.join(ROOT, "patcher", "banner.png")}{os.pathsep}.', '--add-data', f'{os.path.join(ROOT, "patcher", "icon.ico")}{os.pathsep}.',
-         '--icon', os.path.join(ROOT, 'patcher', 'icon.ico'),
          '--exclude-module', 'numpy', '--exclude-module', 'PIL', '--distpath', os.path.join(OUT, 'dist'), '--workpath', os.path.join(OUT, 'work'),
          '--specpath', OUT, os.path.join(ROOT, 'patcher', 'patcher.py')])
     folder = os.path.join(OUT, 'dist', NAME)
