@@ -53,70 +53,54 @@ FUN_060410BC:
     or r2, r1
     mov.l r1, @r3
 .L_0604111C:
+    mov.l r6, @r4
+    mov.l r6, @(4, r4)
+    mov.l r6, @(8, r4)
     mov r4, r1
     add #0x60, r1
     mov.l r5, @r1
-    mov r4, r1
-    add #0x64, r1
-    mov.w r6, @r1
-    mov.w .L_wpool_060411B4, r0
-    mov.w r7, @(r0, r4)
-    mov #0x0, r1
-    mov.l r1, @r4
-    mov.l r1, @(4, r4)
-    mov.l r1, @(8, r4)
-    mov.w .L_wpool_060411B6, r0
-    mov #-0x1, r1
+    mov r6, r0
+    mov.w r0, @(4, r1)
+    add #0x2A, r1
+    mov.w r7, @r1
+    add #-0x9, r1
+    mov #-0x1, r0
+    cmp/pz r7
     bf/s .L_060411A0
-    mov.b r1, @(r0, r4)
+    mov.b r0, @r1
+    /* the piece's place, twice, its turns and its size */
     mov r3, r1
     add #0x20, r1
-    mov.w @r1, r1
-    shll16 r1
-    mov.l r1, @r4
-    mov r3, r1
-    add #0x22, r1
-    mov.w @r1, r1
-    shll16 r1
-    mov.l r1, @(4, r4)
-    mov r3, r1
-    add #0x24, r1
-    mov.w @r1, r1
-    shll16 r1
-    mov.l r1, @(8, r4)
-    mov.l @r4, r1
-    mov.l r1, @(12, r4)
+    mov r4, r6
+    mov #0x3, r2
+.L_place:
+    mov.w @r1+, r0
+    shll16 r0
+    mov.l r0, @r6
+    mov.l r0, @(12, r6)
+    dt r2
+    bf/s .L_place
+    add #0x4, r6
+    add #0xC, r6
+    mov.w .L_wpool_060411B8, r5
+    mov #0x3, r2
+.L_turn:
+    mov.w @r1+, r0
+    muls.w r5, r0
+    sts macl, r0
+    mov.l r0, @r6
+    dt r2
+    bf/s .L_turn
+    add #0x4, r6
+    mov #0x3, r2
+.L_size:
+    mov.l @r1+, r0
+    mov.l r0, @r6
+    dt r2
+    bf/s .L_size
+    add #0x4, r6
     mov.l @(4, r4), r1
-    mov.l r1, @(16, r4)
-    mov.l @(8, r4), r1
-    mov.l r1, @(20, r4)
-    mov r3, r1
-    add #0x26, r1
-    mov.w @r1, r1
-    mov.w .L_wpool_060411B8, r2
-    muls.w r2, r1
-    sts macl, r0
-    mov.l r0, @(24, r4)
-    mov r3, r1
-    add #0x28, r1
-    mov.w @r1, r1
-    muls.w r2, r1
-    sts macl, r0
-    mov.l r0, @(28, r4)
-    mov r3, r1
-    add #0x2A, r1
-    mov.w @r1, r1
-    muls.w r2, r1
-    sts macl, r0
-    mov.l r0, @(32, r4)
-    mov.l @(44, r3), r1
-    mov.l r1, @(36, r4)
-    mov.l @(48, r3), r1
-    mov.l r1, @(40, r4)
-    mov.l @(52, r3), r1
     mov r4, r2
-    mov.l r1, @(44, r4)
-    mov.l @(4, r4), r1
     add #0x7C, r2
     mov.l r1, @r2
 .L_060411A0:
@@ -132,13 +116,8 @@ FUN_060410BC:
     mov.l @r15+, r8
 .L_wpool_060411B2:
     .2byte 0x00E8
-.L_wpool_060411B4:
-    .2byte 0x008A
-.L_wpool_060411B6:
-    .2byte 0x0081
 .L_wpool_060411B8:
     .2byte 0x0168
-    .2byte 0x0000
     .balign 4
 .L_VAR_06046D70_060411BC:
     .4byte VAR_06046D70

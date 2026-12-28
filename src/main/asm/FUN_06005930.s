@@ -194,7 +194,7 @@ FUN_060059CE:
     add r1, r3
 .L_06005A94:
     sub r10, r3
-    mov.l .L_pool_06005ADC, r0
+    mov.l .L_pool_06005BD8, r0
     mov #-0x1, r1
     shll8 r1
     mov.l r0, @(0, r1)
@@ -231,8 +231,6 @@ FUN_060059CE:
     shll8 r0
     .2byte 0x0000
     .balign 4
-.L_pool_06005ADC:
-    .4byte 0x01FF0000
 .L_wpool_06005AE0:
     .2byte 0x3FFF
 .L_wpool_06005AE2:

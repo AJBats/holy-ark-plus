@@ -28,7 +28,7 @@ from fast_shrink import fast_shrink  # noqa: E402
 from hidden_faces import FACES, LEFT_ALONE, LIMIT, table  # noqa: E402
 from hidden_faces import MODELS as MODELS_AT  # noqa: E402
 from programs import MAP, ROOT, SECTION, mdx_sections, programs  # noqa: E402
-from turn_textures import turn_map  # noqa: E402
+from turn_textures import REPLACED, turn_map  # noqa: E402
 from trim_textures import trim  # noqa: E402
 from two_ways import better_seen, two_ways  # noqa: E402
 
@@ -72,7 +72,7 @@ def turned_map(name, one, four):
     if walked and name[:4] not in LEFT_ALONE:
         room = (FACES if name[1] < '5' else LIMIT) - MODELS_AT - len(table(four, name)[0])
         one, four, trimmed, _ = trim(one, four, room - 64)
-    one, four, faces, textures = turn_map((one, four), (lambda *own: better_seen(*own, name[:4])) if walked else None)
+    one, four, faces, textures = turn_map((one, four), (lambda *own: better_seen(*own, name[:4])) if walked else None, REPLACED.get(name[:4], set()))
     pairs = None, 0
     if walked:
         room = (FACES if name[1] < '5' else LIMIT) - MODELS_AT - len(table(four, name)[0])

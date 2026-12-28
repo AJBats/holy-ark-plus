@@ -9,7 +9,7 @@ FUN_0601D848:
     sts.l pr, @-r15
     add #-0x18, r15
     mov r15, r14
-    mov.l .L_VAR_0602BC38_0601D944, r8
+    mov.l .L_VAR_0602BC38_0601DA28, r8
     mov.l @r8, r1
     mov.w .L_wpool_0601D93A, r9
     mov r1, r0
@@ -23,7 +23,7 @@ FUN_0601D848:
     mov r14, r5
     add #0x10, r5
     mov r14, r4
-    mov.l .L_FUN_0601E1BC_0601D948, r0
+    mov.l .L_FUN_0601E1BC_0601DA40, r0
     jsr @r0
     add #0xC, r4
     mov r0, r1
@@ -60,7 +60,7 @@ FUN_0601D848:
     bra .L_0601D8EC
     mov.l r11, @(r0, r9)
 .L_0601D8B8:
-    mov.l .L_VAR_0602BC38_0601D944, r8
+    mov.l .L_VAR_0602BC38_0601DA28, r8
     mov.l @r8, r1
     mov.w .L_wpool_0601D93E, r0
     mov.w @(r0, r1), r5
@@ -87,7 +87,7 @@ FUN_0601D848:
     mov r1, r0
     mov.l r11, @(r0, r2)
 .L_0601D8EC:
-    mov.l .L_VAR_0602BC38_0601D944, r8
+    mov.l .L_VAR_0602BC38_0601DA28, r8
 .L_0601D8EE:
     mov.l @r8, r1
     mov.w .L_wpool_0601D93A, r9
@@ -97,7 +97,7 @@ FUN_0601D848:
     cmp/eq #0x2, r0
     bf .L_0601D960
     mov.w .L_wpool_0601D940, r4
-    mov.l .L_FUN_0601DB88_0601D950, r0
+    mov.l .L_FUN_0601DB88_0601DA3C, r0
     jsr @r0
     nop
     tst r0, r0
@@ -107,7 +107,7 @@ FUN_0601D848:
     mov r14, r5
     add #0x10, r5
     mov r14, r4
-    mov.l .L_FUN_0601E1BC_0601D948, r0
+    mov.l .L_FUN_0601E1BC_0601DA40, r0
     jsr @r0
     add #0xC, r4
     mov r0, r1
@@ -138,14 +138,8 @@ FUN_0601D848:
     .2byte 0x0200
     .2byte 0x0000
     .balign 4
-.L_VAR_0602BC38_0601D944:
-    .4byte VAR_0602BC38
-.L_FUN_0601E1BC_0601D948:
-    .4byte FUN_0601E1BC
 .L_FUN_0601E188_0601D94C:
     .4byte FUN_0601E188
-.L_FUN_0601DB88_0601D950:
-    .4byte FUN_0601DB88
 .L_0601D954:
     mov.l .L_VAR_0602BC38_0601DA28, r1
     mov.l @r1, r1

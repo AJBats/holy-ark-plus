@@ -1,16 +1,12 @@
 /* FUN_0600FB06: the disc's 0600FB06-0600FC67 */
-/* erase_ask has asked for the swap already. If VDP1 erases too, its list wipes only the lines that the blank is too short for. */
+/* erase_ask has asked for the swap already. */
 .L_erase_asked:
     mov.b r4, @r1
     mov.l .L_vdp1, r5
-    cmp/eq #ERASED, r0
-    bf/s .L_swapped
+    bsr wipe_pick
     mov.w r4, @r5
-    mov.l .L_DAT_0601F4F4_0600FC60, r5
-    mov.l .L_wipe_rest, r6
-    mov.l @r5, r5
     bra .L_swapped
-    mov.l r6, @(8, r5)
+    nop
     .global FUN_0600FB06
 FUN_0600FB06:
     mov.l r0, @-r15
@@ -85,6 +81,8 @@ FUN_0600FB06:
    blank, unless VDP1 got done since: then they go here. VDP2 reads them as the first line begins, a line from now. */
     mov #0x3, r1
     mov.w r1, @r2
+    bsr wipe_pick
+    mov #0x0, r0
 .L_swapped:
     mov.w @(224, gbr), r0
     tst #0x30, r0
@@ -262,20 +260,15 @@ sky_kept:
 
 /* At the blank's start. FUN_0600FB06 swaps at its end if the list is closed and VDP1 done: when both are so already, and that
    list begins with the plain wipe of the whole picture, the swap is asked for here together with VDP1's own erase. It works
-   through the blank from line 0 down, on the buffer that has been on the screen, and costs no drawing time.
+   through the blank from the top down, on the buffer that has been on the screen, and costs no drawing time.
    Keeps r2; r0, r1 and r3-r6 go. */
     .set ASKED, 1
-    .set ERASED, 2
-    .set ERASE_LINES, 96                    /* of 240: the Saturn gets to about 104 in this blank */
+    .set ERASED, 96                         /* the lines erased, of 240: the Saturn gets to about 104 in this blank */
 erase_ask:
     mov.b @(176, gbr), r0
-    mov #-0x68, r1                          /* 0x98: drawing on, 16-bit pixels */
-    extu.b r1, r1
-    and r1, r0
-    mov #-0x80, r1
-    extu.b r1, r1
-    cmp/eq r1, r0
-    bf .L_no_erase
+    xor #0x80, r0                           /* drawing on, 16-bit pixels */
+    tst #0x98, r0
+    bf wipe_dirty
     mov.b @(19, gbr), r0
     tst r0, r0
     bf .L_no_erase
@@ -290,37 +283,20 @@ erase_ask:
     mov.w @(16, r5), r0
     tst #0x2, r0
     bt .L_no_erase
-    mov.l .L_table, r1
-    mov.l @r1, r1
-    mov.l .L_uncached, r3                   /* the second CPU wrote the table */
-    or r3, r1
-    mov.l @(8, r1), r1
-    mov.l .L_wipe, r4
-    cmp/eq r4, r1
+    sts.l pr, @-r15
+    bsr wipe_plain
+    nop
+    lds.l @r15+, pr
     bf .L_no_erase
-    or r3, r4
-    mov.l .L_wipe_rest, r6
-    mov.l @r4, r0
-    mov.l @r6, r1
-    cmp/eq r1, r0
-    bf .L_no_erase
-    mov.l @(4, r4), r0                      /* effects blend with it, or change its color */
-    mov.l @(4, r6), r1
-    cmp/eq r1, r0
-    bf .L_no_erase
-    mov.l @(8, r4), r0
-    mov.l @(8, r6), r1
-    cmp/eq r1, r0
-    bf .L_no_erase
-    mov.l @(16, r4), r0
-    mov.l .L_wipe_size, r1
-    cmp/eq r1, r0
-    bf .L_no_erase
-    mov.w @(12, r4), r0                     /* its corner goes with the view's center */
-    mov.w r0, @(12, r6)
-    mov.w @(14, r4), r0
-    add #ERASE_LINES, r0
-    mov.w r0, @(14, r6)
+    mov.l .L_vdp1, r5
+    mov.l .L_unclipped, r1
+    mov.b @r1, r0
+    tst #0x7, r0
+    mov.l .L_window_all, r1
+    bf .L_window
+    mov.l .L_window_shown, r1
+.L_window:
+    mov.l r1, @(8, r5)
     mov.l .L_wipe_color, r1
     mov.w @r1, r0
     mov.w r0, @(6, r5)
@@ -345,6 +321,72 @@ erase_ask:
 .L_no_erase:
     rts
     nop
+/* The list's wipe leaves out what VDP1 has erased, and the black borders around the window while they are clean.
+   r0: erase_state. r0, r1 and r3-r7 go. */
+wipe_pick:
+    and #ERASED, r0
+    sts.l pr, @-r15
+    bsr wipe_plain
+    mov r0, r7
+    lds.l @r15+, pr
+    bf .L_no_erase
+    mov.l .L_unclipped, r1
+    mov.l r6, @r5
+    mov.b @r1, r0
+    tst #0x7, r0
+    bf/s .L_borders
+    mov #0x0, r1
+    mov #0x8, r1
+.L_borders:
+    mov.w @(12, r4), r0                     /* its corner goes with the view's center */
+    add r1, r0
+    mov.w r0, @(12, r6)
+    add r1, r1
+    add r1, r7
+    mov.w @(14, r4), r0
+    add r7, r0
+    mov.w r0, @(14, r6)
+    mov.w @(16, r4), r0
+    sub r1, r0
+    mov.w r0, @(16, r6)
+    mov.w @(18, r4), r0
+    sub r7, r0
+    sub r1, r0
+    rts
+    mov.w r0, @(18, r6)
+/* T: the closed list begins with the plain wipe, uncached at r4; r5 the table's word that points to it, r6 wipe_rest.
+   Effects blend with it, or change its color: then the borders count as painted. r0, r1 and r3 go. */
+wipe_plain:
+    mov.l .L_table, r5
+    mov.l .L_uncached, r3                   /* the second CPU wrote the table */
+    mov.l @r5, r5
+    mov.l .L_wipe, r4
+    or r3, r5
+    add #0x8, r5
+    mov.l @r5, r1
+    cmp/eq r4, r1
+    bf/s wipe_dirty
+    or r3, r4
+    mov.l .L_wipe_rest, r6
+    mov #0x3, r3
+.L_wipe_same:
+    mov.l @r4+, r0
+    mov.l @r6+, r1
+    cmp/eq r1, r0
+    bf wipe_dirty
+    dt r3
+    bf .L_wipe_same
+    mov.l @(4, r4), r0
+    mov.l .L_wipe_size, r1
+    add #-0xC, r4
+    cmp/eq r1, r0
+    bt/s .L_no_erase
+    add #-0xC, r6
+wipe_dirty:
+    mov.l .L_unclipped, r1
+    mov #0x7, r0
+    rts
+    mov.b r0, @r1
     .balign 4
 .L_closed:
     .4byte 0x260FFCA8
@@ -364,12 +406,22 @@ erase_ask:
     .4byte 0x25C7F7E0
 .L_wipe_size:
     .2byte 351, 239
+.L_window_all:
+    .4byte 0x000058FF
+.L_window_shown:                            /* x 8-343, y 16-223 */
+    .4byte 0x021056DF
 .L_erase_state:
     .4byte erase_state
-/* DAT_0600ECC0, the wipe, for the lines from ERASE_LINES on */
+.L_unclipped:
+    .4byte unclipped + 0x20000000
+/* DAT_0600ECC0, the wipe, as the lists send it */
 wipe_rest:
     .2byte 0x0501, 0x0000, 0x0048, 0xFEFC, 0xFEFD, 0x0101
-    .2byte 0, 0, 351, 239 - ERASE_LINES, 0, 0, 0, 0, 0, 0
+    .2byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 erase_state:
     .byte 0
+/* A bit a list, the newest lowest: set if one of its commands isn't held to the window. Menus, portraits, talk and the fairies
+   reach into the borders. Three clear ones: both buffers' borders are black. */
+unclipped:
+    .byte 7
     .balign 4

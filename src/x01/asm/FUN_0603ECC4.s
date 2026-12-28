@@ -40,57 +40,34 @@ FUN_0603ECC4:
     mov.l @(4, r8), r7
     mov.l @(8, r8), r4
 .L_0603ED0C:
-    mov.w @r7, r0
+    mov.w @r7+, r1
+    mov r1, r0
     cmp/eq #-0x1, r0
     bt/s .L_0603ED3C
-    mov #0x0, r3
-    mov.l .L_pool_0603ED94, r6
-    mov r3, r0
-.L_0603ED18:
-    add r0, r0
-    mov.w @(r0, r7), r1
     muls.w r11, r1
     mov.l .L_pool_0603ED98, r2
     sts macl, r1
     add r1, r2
     mov.l @r2, r1
-    and r6, r1
+    shll r1
+    shlr r1
+    bra .L_0603ED0C
     mov.l r1, @r2
-    mov r3, r1
-    add #0x1, r1
-    exts.w r1, r3
-    mov r3, r0
-    add r0, r0
-    mov.w @(r0, r7), r0
-    cmp/eq #-0x1, r0
-    bf/s .L_0603ED18
-    mov r3, r0
 .L_0603ED3C:
-    mov.w @r4, r0
+    mov.w @r4+, r1
+    mov r1, r0
     cmp/eq #-0x1, r0
     bt/s .L_0603ED6C
-    mov #0x0, r3
-    mov.l .L_pool_0603ED9C, r7
-    mov r3, r0
-.L_0603ED48:
-    add r0, r0
-    mov.w @(r0, r4), r1
     muls.w r11, r1
     mov.l .L_pool_0603ED98, r2
     sts macl, r1
     add r1, r2
     mov.l @r2, r1
-    or r7, r1
+    shll r1
+    sett
+    rotcr r1
+    bra .L_0603ED3C
     mov.l r1, @r2
-    mov r3, r1
-    add #0x1, r1
-    exts.w r1, r3
-    mov r3, r0
-    add r0, r0
-    mov.w @(r0, r4), r0
-    cmp/eq #-0x1, r0
-    bf/s .L_0603ED48
-    mov r3, r0
 .L_0603ED6C:
     mov r9, r1
     add #0x4, r1
@@ -115,9 +92,5 @@ FUN_0603ECC4:
     .4byte 0x0022C000
 .L_x04_slot_138_0603ED90:
     .4byte x04_slot_138
-.L_pool_0603ED94:
-    .4byte 0x7FFFFFFF
 .L_pool_0603ED98:
     .4byte 0x0023400C
-.L_pool_0603ED9C:
-    .4byte 0x80000000

@@ -19,7 +19,7 @@ FUN_06015AE0:
 .L_06015AFE:
     movt r0
     mov.l r0, @r2
-    mov.l .L_VAR_0602A850_06015D6C, r10
+    mov.l .L_VAR_0602A850_06015EE4, r10
     mov.l @r10, r1
     movt r3
     tst r1, r1
@@ -39,7 +39,7 @@ FUN_06015AE0:
     bf .L_06015B5C
 .L_06015B28:
     mov.l .L_VAR_06020660_06015D74, r9
-    mov.l .L_FUN_06017BC0_06015D78, r8
+    mov.l .L_FUN_06017BC0_06015EE0, r8
     mov #0x0, r6
     mov.l @r9, r5
     mov #0x0, r4
@@ -59,13 +59,13 @@ FUN_06015AE0:
     jsr @r8
     extu.b r5, r5
     mov.l r11, @r10
-    mov.l .L_DAT_0601F704_06015D80, r1
+    mov.l .L_DAT_0601F704_06015EDC, r1
     mov.l r11, @r1
-    mov.l .L_VAR_06020664_06015D84, r2
+    mov.l .L_VAR_06020664_06015ED8, r2
     mov #-0x1, r1
     mov.l r1, @(4, r2)
 .L_06015B5C:
-    mov.l .L_VAR_0602A850_06015D6C, r3
+    mov.l .L_VAR_0602A850_06015EE4, r3
     mov.l @r3, r2
     mov #0x1, r1
     cmp/gt r1, r2
@@ -89,10 +89,10 @@ FUN_06015AE0:
     cmp/gt r1, r2
     bt/s .L_06015BC4
     mov r2, r0
-    mov.l .L_FUN_06017B08_06015D94, r0
+    mov.l .L_FUN_06017B08_06015EF8, r0
     jsr @r0
     mov #0x0, r4
-    mov.l .L_FUN_06017BC0_06015D78, r0
+    mov.l .L_FUN_06017BC0_06015EE0, r0
     mov #0x0, r6
     mov #0x78, r5
     jsr @r0
@@ -105,17 +105,17 @@ FUN_06015AE0:
     mov.l @(r0, r8), r6
     mov #0x1, r4
     add #-0x40, r6
-    mov.l .L_FUN_06017A28_06015D98, r0
+    mov.l .L_FUN_06017A28_06015F00, r0
     jsr @r0
     extu.b r6, r6
-    mov.l .L_VAR_0602A850_06015D6C, r2
+    mov.l .L_VAR_0602A850_06015EE4, r2
     mov #0x1E, r1
     mov.l r1, @r2
     mov.l @r9, r1
     mov r1, r0
     shll2 r0
     mov.l @(r0, r8), r1
-    mov.l .L_VAR_06020664_06015D84, r2
+    mov.l .L_VAR_06020664_06015ED8, r2
     bra .L_06015C0C
     mov.l r1, @(4, r2)
 .L_06015BC4:
@@ -144,7 +144,7 @@ FUN_06015AE0:
     mov.l @(r0, r8), r6
     mov #0x2, r5
     add #-0x80, r6
-    mov.l .L_FUN_06017A28_06015D98, r0
+    mov.l .L_FUN_06017A28_06015F00, r0
     jsr @r0
     extu.b r6, r6
     mov r10, r3
@@ -153,7 +153,7 @@ FUN_06015AE0:
     shll2 r1
     mov r1, r0
     mov.l @(r0, r8), r1
-    mov.l .L_VAR_06020664_06015D84, r2
+    mov.l .L_VAR_06020664_06015ED8, r2
     mov r3, r0
     mov.l r1, @(r0, r2)
 .L_06015C0C:
@@ -163,7 +163,7 @@ FUN_06015AE0:
 .L_06015C12:
     mov.l .L_VAR_06020688_06015DA4, r1
     mov.l @r1, r1
-    mov.l .L_VAR_06020684_06015DA8, r2
+    mov.l .L_VAR_06020684_06015FE0, r2
     mov.l @r2, r2
     cmp/eq r2, r1
     bf/s .L_06015C24
@@ -263,7 +263,7 @@ DAT_06015C44:
     jsr @r0
     nop
     mov.l .L_VAR_06020688_06015DA4, r6
-    mov.l .L_VAR_06020684_06015DA8, r7
+    mov.l .L_VAR_06020684_06015FE0, r7
     mov.l .L_VAR_06020690_06015D88, r3
     mov.l .L_VAR_0602068C_06015D8C, r2
     mov #0x0, r1
@@ -273,7 +273,7 @@ DAT_06015C44:
     mov.l r1, @r6
     mov #0x7, r3
     mov #-0x1, r2
-    mov.l .L_VAR_06020664_06015D84, r1
+    mov.l .L_VAR_06020664_06015ED8, r1
 .L_06015CE8:
     mov.l r2, @r1
     add #0x1, r8
@@ -297,16 +297,16 @@ DAT_06015C44:
     bra .L_06015F7E
     nop
 .L_06015D0C:
-    mov.l .L_FUN_06017BC0_06015D78, r0
+    mov.l .L_FUN_06017BC0_06015EE0, r0
     mov #0x2, r6
     mov #0x1, r5
     jsr @r0
     mov #0x0, r4
-    mov.l .L_VAR_06020664_06015D84, r2
+    mov.l .L_VAR_06020664_06015ED8, r2
     bra .L_06015E08
     mov #-0x1, r1
 .L_06015D1C:
-    mov.l .L_VAR_060206D4_06015DBC, r2
+    mov.l .L_VAR_060206D4_06015FAC, r2
     mov #0x2, r1
     bra .L_06015F7E
     mov.l r1, @r2
@@ -324,7 +324,7 @@ DAT_06015C44:
     shlr2 r0
     mov.w .L_wpool_06015D66, r1
     and r0, r1
-    mov.l .L_FUN_06017BC0_06015D78, r0
+    mov.l .L_FUN_06017BC0_06015EE0, r0
     mov #0x1, r6
     mov r1, r5
     jsr @r0
@@ -334,7 +334,7 @@ DAT_06015C44:
 .L_06015D4A:
     mov.l .L_VAR_06020660_06015D74, r1
     mov.l @r1, r5
-    mov.l .L_FUN_06017BC0_06015D78, r0
+    mov.l .L_FUN_06017BC0_06015EE0, r0
     mov #0x1, r6
     mov #0x0, r4
     jsr @r0
@@ -342,7 +342,7 @@ DAT_06015C44:
     bra .L_06015F7E
     nop
 .L_06015D5C:
-    mov.l .L_FUN_06017AAC_06015DC0, r0
+    mov.l .L_FUN_06017AAC_06015FC0, r0
     jsr @r0
     mov #0x2, r4
     bra .L_06015F7E
@@ -352,38 +352,24 @@ DAT_06015C44:
     .balign 4
 .L_VAR_060206D8_06015D68:
     .4byte VAR_060206D8
-.L_VAR_0602A850_06015D6C:
-    .4byte VAR_0602A850
 .L_FUN_060181A0_06015D70:
     .4byte FUN_060181A0
 .L_VAR_06020660_06015D74:
     .4byte VAR_06020660
-.L_FUN_06017BC0_06015D78:
-    .4byte FUN_06017BC0
 .L_FUN_06017B64_06015D7C:
     .4byte FUN_06017B64
-.L_DAT_0601F704_06015D80:
-    .4byte DAT_0601F704
-.L_VAR_06020664_06015D84:
-    .4byte VAR_06020664
 .L_VAR_06020690_06015D88:
     .4byte VAR_06020690
 .L_VAR_0602068C_06015D8C:
     .4byte VAR_0602068C
 .L_VAR_060206B4_06015D90:
     .4byte VAR_060206B4
-.L_FUN_06017B08_06015D94:
-    .4byte FUN_06017B08
-.L_FUN_06017A28_06015D98:
-    .4byte FUN_06017A28
 .L_DAT_0601F624_06015D9C:
     .4byte DAT_0601F624
 .L_DAT_0601F708_06015DA0:
     .4byte DAT_0601F708
 .L_VAR_06020688_06015DA4:
     .4byte VAR_06020688
-.L_VAR_06020684_06015DA8:
-    .4byte VAR_06020684
 .L_VAR_06020694_06015DAC:
     .4byte VAR_06020694
 .L_FUN_06017988_06015DB0:
@@ -392,13 +378,9 @@ DAT_06015C44:
     .4byte FUN_060179D8
 .L_VAR_0602BC18_06015DB8:
     .4byte VAR_0602BC18
-.L_VAR_060206D4_06015DBC:
-    .4byte VAR_060206D4
-.L_FUN_06017AAC_06015DC0:
-    .4byte FUN_06017AAC
 .L_06015DC4:
     mov #0x0, r8
-    mov.l .L_FUN_06017AAC_06015ED4, r10
+    mov.l .L_FUN_06017AAC_06015FC0, r10
     mov.l .L_VAR_06020664_06015ED8, r9
 .L_06015DCA:
     jsr @r10
@@ -451,7 +433,7 @@ DAT_06015C44:
 .L_06015E1C:
     mov.l .L_DAT_0601F5A8_06015EEC, r2
     mov.w .L_wpool_06015ED0, r10
-    mov.l .L_VAR_060206DC_06015EF0, r7
+    mov.l .L_VAR_060206DC_06015FD4, r7
 .L_06015E22:
     mov.w @r2+, r3
 .L_06015E24:
@@ -518,7 +500,7 @@ DAT_06015C44:
     mov.l @r2, r1
     tst r1, r1
     bt .L_06015F04
-    mov.l .L_VAR_060206DC_06015EF0, r1
+    mov.l .L_VAR_060206DC_06015FD4, r1
     mov.l @r1, r1
     cmp/eq r10, r1
     bt/s .L_06015E9C
@@ -533,7 +515,7 @@ DAT_06015C44:
     mov.l .L_FUN_06017B08_06015EF8, r0
     jsr @r0
     mov #0x0, r4
-    mov.l .L_DAT_0601F66C_06015EFC, r1
+    mov.l .L_DAT_0601F66C_06015FB0, r1
     mov r9, r0
     mov.b @(r0, r1), r5
     mov #0x0, r6
@@ -556,8 +538,6 @@ DAT_06015C44:
     .2byte 0x03E7
     .2byte 0x0000
     .balign 4
-.L_FUN_06017AAC_06015ED4:
-    .4byte FUN_06017AAC
 .L_VAR_06020664_06015ED8:
     .4byte VAR_06020664
 .L_DAT_0601F704_06015EDC:
@@ -570,14 +550,10 @@ DAT_06015C44:
     .4byte DAT_0601F700
 .L_DAT_0601F5A8_06015EEC:
     .4byte DAT_0601F5A8
-.L_VAR_060206DC_06015EF0:
-    .4byte VAR_060206DC
 .L_VAR_06020668_06015EF4:
     .4byte VAR_06020668
 .L_FUN_06017B08_06015EF8:
     .4byte FUN_06017B08
-.L_DAT_0601F66C_06015EFC:
-    .4byte DAT_0601F66C
 .L_FUN_06017A28_06015F00:
     .4byte FUN_06017A28
 .L_06015F04:

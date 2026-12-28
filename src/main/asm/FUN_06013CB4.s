@@ -1,6 +1,7 @@
 /* FUN_06013CB4: the disc's 06013CB4-06013DF3 */
     .global FUN_06013CB4
 FUN_06013CB4:
+    mov #-0x1, r5
     mov.l .L_DAT_0601F4F8_06013DC8, r10
     mov.l .L_DAT_0601F4F4_06013DC4, r11
     mov.l @r10, r10
@@ -44,6 +45,8 @@ FUN_06013CB4:
     mov #0x0, r6
     mov #0x0, r7
 .L_06013D02:
+    mov.w @(4, r8), r0
+    and r0, r5
     mov.w @(30, r8), r0
     mov.l @(32, r8), r2
     extu.b r0, r0
@@ -95,6 +98,13 @@ FUN_06013CB4:
     bra .L_06013CD2
     add #0x18, r11
 .L_06013D60:
+/* whether every command is held to the window: see unclipped */
+    swap.b r5, r0
+    mov.l .L_unclipped_06013DE8, r2
+    tst #0x4, r0
+    mov.b @r2, r1
+    rotcl r1
+    mov.b r1, @r2
     mov.l .L_pool_06013DDC, r2
     mov.l r2, @(8, r11)
     mov.l @(4, r11), r1
@@ -170,5 +180,7 @@ DAT_06013DC2:                               /* a VDP1 command that ends the list
 .L_DAT_0600ECC0_06013DE8:
     .4byte DAT_0600ECC0
     .4byte DAT_060149BC
+.L_unclipped_06013DE8:
+    .4byte unclipped + 0x20000000
 .L_pool_06013DF0:
     .4byte 0x25C00020

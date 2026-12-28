@@ -22,7 +22,30 @@ def addresses(block, low, high, known=()):
     follow(block, low, high, [struct.unpack_from('>I', block)[0] - BASE], found, seen, handed, None)
     while handed:
         follow(block, low, high, [handed.pop()], found, seen, handed, known)
+    found.update(called(block, known))
     return found
+
+
+def called(block, known):
+    """{offset of a long: its value} for each of known that is loaded anywhere in the block and jumped to right after. Some of a block's
+    functions are led to only by its tables."""
+    out = {}
+    word = lambda at: struct.unpack_from('>H', block, at)[0]
+    for at in range(0, len(block) - 3, 2):
+        op = word(at)
+        q = (at & ~3) + 4 + 4 * (op & 255)
+        if op >> 12 != 0xD or q + 4 > len(block):
+            continue
+        v = struct.unpack_from('>I', block, q)[0]
+        if v in known and jumped_to(block, at):
+            out[q] = v
+    return out
+
+
+def jumped_to(block, at):
+    """Whether the register that the instruction at this place loads is jumped to within the next 31"""
+    word = lambda a: struct.unpack_from('>H', block, a)[0]
+    return any(word(a) & 0xF0DF == 0x400B and (word(a) ^ word(at)) >> 8 & 15 == 0 for a in range(at + 2, min(at + 64, len(block) - 1), 2))
 
 
 def follow(block, low, high, todo, found, seen, handed, known):
@@ -40,9 +63,7 @@ def follow(block, low, high, todo, found, seen, handed, known):
                         if known is None or v in known:
                             found[q] = v
                     elif BASE <= v < BASE + len(block) and v % 2 == 0:
-                        jumps = any(word(a) & 0xF0DF == 0x400B and word(a) >> 8 & 15 == op >> 8 & 15
-                                    for a in range(at + 2, min(at + 24, len(block) - 1), 2))
-                        (todo if jumps else handed).append(v - BASE)
+                        (todo if jumped_to(block, at) else handed).append(v - BASE)
             if op >> 8 in (0x89, 0x8B, 0x8D, 0x8F):                         # bt, bf, bt/s, bf/s
                 todo.append(at + 4 + 2 * ((op & 255) - (op >> 7 & 1) * 256))
             elif op >> 12 in (0xA, 0xB):                                    # bra, bsr

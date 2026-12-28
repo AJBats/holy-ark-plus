@@ -18,6 +18,7 @@ import lzw16
 
 LISTS, HEAD, MODELS = (0x84, 0x88, 0x8C), 0x0022C000, 0x00234000
 LONGEST = 0x49B84           # the longest section 1 the game itself has (M141): what it loads there, any map may
+REPLACED = {'M141': {6, 7}, 'M146': {6, 7}}      # textures whose map's program puts another picture in: the far tower in haze
 END_CODE, MIRROR_X, MIRROR_Y = 0x7FFF, 0x10, 0x20
 
 
@@ -224,13 +225,13 @@ def usual(one, four):
                                                           for v in struct.unpack_from('>4H', four, f + 20 * i + 12))
 
 
-def turn_map(sections, measure=None):
+def turn_map(sections, measure=None, stay=frozenset()):
     """(section 1, section 4, faces turned, textures turned) of a map; unchanged where it isn't of this kind. measure: what gives
-    the textures to turn in place of better_turned, or None where it doesn't know"""
+    the textures to turn in place of better_turned, or None where it doesn't know. stay: textures that aren't to be turned"""
     one, four = sections
     if not usual(one, four):
         return one, four, 0, 0
-    stay = animated(one) | users(four)[1] | unknown(four)
+    stay = stay | animated(one) | users(four)[1] | unknown(four)
     wanted = measure and measure(one, four)
     if wanted is None:
         wanted = better_turned(one, four)

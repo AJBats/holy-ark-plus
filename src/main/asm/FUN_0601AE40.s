@@ -42,7 +42,7 @@ FUN_0601AE40:
     bra .L_0601B18E
     or r0, r0
 .L_0601AE8C:
-    mov.l .L_FUN_0601AC9C_0601AF70, r10
+    mov.l .L_FUN_0601AC9C_0601B1B0, r10
     jsr @r10
     mov r11, r4
     mov.l @r14, r0
@@ -93,7 +93,7 @@ FUN_0601AE40:
     cmp/gt r10, r8
     bf/s .L_0601AED2
     mov r14, r5
-    mov.l .L_FUN_0601AC9C_0601AF70, r8
+    mov.l .L_FUN_0601AC9C_0601B1B0, r8
     jsr @r8
     mov r11, r4
     mov #0xF, r7
@@ -169,8 +169,6 @@ FUN_0601AE40:
     .balign 4
 .L_FUN_0601ADBC_0601AF6C:
     .4byte FUN_0601ADBC
-.L_FUN_0601AC9C_0601AF70:
-    .4byte FUN_0601AC9C
 .L_FUN_0601AD48_0601AF74:
     .4byte FUN_0601AD48
 .L_FUN_0601ACF4_0601AF78:
@@ -180,7 +178,7 @@ FUN_0601AE40:
     bt/s .L_0601AFB8
     exts.b r9, r0
 .L_0601AF82:
-    mov.l .L_FUN_0601AC9C_0601B0CC, r0
+    mov.l .L_FUN_0601AC9C_0601B1B0, r0
     mov r14, r5
     jsr @r0
     mov r11, r4
@@ -218,7 +216,7 @@ FUN_0601AE40:
     cmp/ge r1, r8
     bt/s .L_0601B01C
     mov r14, r5
-    mov.l .L_FUN_0601AC9C_0601B0CC, r12
+    mov.l .L_FUN_0601AC9C_0601B1B0, r12
     mov r1, r9
 .L_0601AFCA:
     jsr @r12
@@ -246,7 +244,7 @@ FUN_0601AE40:
     cmp/ge r1, r8
     bt/s .L_0601B01C
     mov r14, r5
-    mov.l .L_FUN_0601AC9C_0601B0CC, r12
+    mov.l .L_FUN_0601AC9C_0601B1B0, r12
 .L_0601AFF8:
     jsr @r12
     mov r11, r4
@@ -274,7 +272,7 @@ FUN_0601AE40:
     mov r14, r5
     mov r1, r12
 .L_0601B022:
-    mov.l .L_FUN_0601AC9C_0601B0CC, r7
+    mov.l .L_FUN_0601AC9C_0601B1B0, r7
     jsr @r7
     mov r11, r4
     mov r0, r9
@@ -294,7 +292,7 @@ FUN_0601AE40:
     extu.b r13, r9
     mov r14, r5
 .L_0601B046:
-    mov.l .L_FUN_0601AC9C_0601B0CC, r7
+    mov.l .L_FUN_0601AC9C_0601B1B0, r7
     jsr @r7
     mov r11, r4
     mov.l @r14, r0
@@ -348,7 +346,7 @@ FUN_0601AE40:
     tst r0, r0
     bt/s .L_0601B0B8
     mov r14, r5
-    mov.l .L_FUN_0601AC9C_0601B0CC, r0
+    mov.l .L_FUN_0601AC9C_0601B1B0, r0
     jsr @r0
     mov r11, r4
     mov.l @r14, r0
@@ -369,8 +367,6 @@ FUN_0601AE40:
     bra .L_0601B0E6
     mov.w r1, @r2
     .balign 4
-.L_FUN_0601AC9C_0601B0CC:
-    .4byte FUN_0601AC9C
 .L_DAT_0601AE38_0601B0D0:
     .4byte DAT_0601AE38
 .L_0601B0D4:

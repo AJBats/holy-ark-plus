@@ -46,7 +46,8 @@ def slot():
 
 
 class Mednafen:
-    def __init__(self, cue, name, life=1800, calibrated=True):
+    def __init__(self, cue, name, life=1800, calibrated=True, sound=None):
+        """sound: a .wav to write what is heard to; it plays at the Saturn's own speed then, and silently."""
         if not os.path.exists(EXE):
             raise SystemExit(f'no Mednafen at {EXE}: MED_EXE can name it')
         if not disk_cap.room():
@@ -67,7 +68,7 @@ class Mednafen:
         env = dict(os.environ, MEDNAFEN_HOME=home, MEDNAFEN_ALLOWMULTI='1', MEDNAFEN_NOSTDREDIR='1')
         self.err = open(os.path.join(self.ipc, 'stderr.txt'), 'w')
         self.proc = subprocess.Popen(
-            [EXE, '--sound', '0', '-cd.image_memcache', '1', '-video.frameskip', '0', *(CALIBRATED if calibrated else ()),
+            [EXE, *(('--sound', '1', '--sound.volume', '0', '--soundrecord', os.path.abspath(sound)) if sound else ('--sound', '0')), '-cd.image_memcache', '1', '-video.frameskip', '0', *(CALIBRATED if calibrated else ()),
              '--automation', self.ipc, os.path.abspath(cue)],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.err, env=env)
         medguard.guard(self.proc, name, life)

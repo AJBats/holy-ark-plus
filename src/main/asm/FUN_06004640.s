@@ -81,7 +81,7 @@ FUN_06004640:
     mov.l r3, @(44, r7)
     mov #0x30, r0
     add r7, r0
-    mov.l .L_pool_0600485C, r1
+    mov.l .L_pool_060048BC, r1
     mov.l r0, @(72, gbr)
     mov.w r0, @r1
     rts
@@ -154,7 +154,7 @@ FUN_06004640:
     mov.l r3, @(8, r7)
     mov #0x30, r0
     add r7, r0
-    mov.l .L_pool_0600485C, r1
+    mov.l .L_pool_060048BC, r1
     mov.l r0, @(72, gbr)
     mov.w r1, @r1
     mov #0x1, r0
@@ -279,8 +279,6 @@ FUN_06004640:
     .balign 4
 .L_pool_06004858:
     .4byte 0x260FFC44
-.L_pool_0600485C:
-    .4byte 0x21000000
 FUN_06004860:
     mov.w @(2, r8), r0
     mov.l @(20, r15), r5

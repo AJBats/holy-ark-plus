@@ -65,18 +65,15 @@ FUN_06040D9C:
 .L_06040E10:
     add #0x60, r1
     mov.l r9, @r1
-    mov r4, r1
-    add #0x64, r1
-    mov.w r5, @r1
-    mov.w .L_wpool_06040E3E, r0
-    mov.w r7, @(r0, r4)
-    mov #0x0, r1
-    mov.l r1, @r4
-    mov.l r1, @(4, r4)
-    mov.l r1, @(8, r4)
-    mov.l @(4, r4), r6
+    mov r5, r0
+    mov.w r0, @(4, r1)
+    add #0x2A, r1
+    mov.w r7, @r1
+    mov.l r5, @r4
+    mov.l r5, @(4, r4)
+    mov.l r5, @(8, r4)
+    mov r5, r6
     mov.l .L_FUN_060407F4_06040E58, r1
-    mov.l @r4, r5
     jsr @r1
     mov #0x0, r7
     mov r8, r0
@@ -89,8 +86,6 @@ FUN_06040D9C:
     .2byte 0x00E8
 .L_wpool_06040E3C:
     .2byte 0x3039
-.L_wpool_06040E3E:
-    .2byte 0x008A
     .balign 4
 .L_VAR_06046D30_06040E40:
     .4byte VAR_06046D30

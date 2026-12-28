@@ -22,7 +22,7 @@ import numpy as np
 import lzw16
 from hidden_faces import LEFT_ALONE, MODELS, PIECE, PIECES, eighth, turned
 from seen import ANGLE, BACK, heights, net, own_section, reaches
-from turn_textures import HEAD, LINE, LONGEST, MIRROR_X, MIRROR_Y, TEXEL, animated, drawn, textures
+from turn_textures import HEAD, LINE, LONGEST, MIRROR_X, MIRROR_Y, REPLACED, TEXEL, animated, drawn, textures
 
 NUMBERS = 128               # other programs' textures begin here
 BUFFER = 0x34000            # where a list is unpacked there is room for so much
@@ -205,7 +205,7 @@ def two_ways(one, four, name, room):
     last = max(size) + 1
     own = sum(2 * w * h + 255 & ~255 for w, h in size.values())
     budget = POOL_DUNGEON - own if name[1] >= '5' else POOL_TOWN - LOADED.get(name, POOL_TOWN)
-    stay = animated(one)
+    stay = animated(one) | REPLACED.get(name, set())
     count = struct.unpack_from('>H', four, 8)[0]
     gains = defaultdict(float)
     better = {shape: [] for shape in shapes}    # {shape: [(face, version, texture, what it saves)]}

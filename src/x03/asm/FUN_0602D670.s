@@ -422,9 +422,8 @@ DAT_0602D7B0:
     bra .L_0602D758
     mov.l r4, @(56, r9)
 .L_0602D982:
-    mov.w .L_wpool_0602DACA, r1
-    mov r9, r11
-    add r1, r11
+    mov.w .L_wpool_0602DACA, r11
+    add r9, r11
     mov.l @r11, r2
     tst r2, r2
     bf .L_0602D992
@@ -433,7 +432,6 @@ DAT_0602D7B0:
 .L_0602D992:
     mov.w .L_wpool_0602DACC, r0
     mov.b @(r0, r9), r1
-    extu.b r1, r1
     tst r1, r1
     bt/s .L_0602DA0C
     mov r9, r8
@@ -456,8 +454,7 @@ DAT_0602D7B0:
     mov.l .L_main_FUN_060085AC_0602DAEC, r0
     jsr @r0
     mov r15, r4
-    mov r0, r1
-    cmp/pl r1
+    cmp/pl r0
     bt .L_0602D9D2
     mov.b @r8, r1
     mov.w .L_wpool_0602DAD0, r2
@@ -537,10 +534,7 @@ DAT_0602D7B0:
     mov.w @r6, r1
     mov.w .L_wpool_0602DAD2, r2
     mov.w r1, @(r0, r2)
-    mov r8, r1
-    add #0x4, r1
-    mov.w @r1, r2
-    mov r2, r0
+    mov.w @(4, r8), r0
     mov #0x20, r2
     cmp/eq #0x2, r0
     bt .L_0602DB34
@@ -921,19 +915,25 @@ DAT_0602D7B0:
 .L_FUN_0603B4A4_0602DDA4:
     .4byte FUN_0603B4A4
 
-/* Unpacking a person's picture takes 7.5 ms. It waits until everything that is drawn has been handed to the other CPU: pose_draw
-   runs as the last of the frame's tasks, and takes one person a frame. Somebody without a picture so far gets theirs at once.
+/* Unpacking a person's picture takes 7.5 ms. In towns and houses it waits until everything that is drawn has been handed to the
+   other CPU: pose_draw runs as the last of the frame's tasks, and takes one person a frame, who has waited longest. Somebody without a
+   picture so far gets theirs at once, and so does everybody where there are fights: enemies change theirs too often to take turns.
    r4: the person, r5: the picture's number. */
 pose_later:
     mov.w .L_pose_number, r0
     mov.b @(r0, r4), r3
+    mov.b r5, @(r0, r4)
     add #0x1, r3
     tst r3, r3
+    bt pose_show
+    mov.l .L_pose_map, r1
+    mov.w @r1, r1
+    mov.w .L_pose_fights, r2
+    cmp/ge r2, r1
     bt/s pose_show
-    mov.b r5, @(r0, r4)
+    mov #0x4, r2
     mova pose_people, r0
     mov r0, r1
-    mov #0x4, r2
 .L_pose_look:
     mov.l @r1+, r3
     tst r3, r3
@@ -942,8 +942,7 @@ pose_later:
     bt .L_pose_task
     dt r2
     bf .L_pose_look
-    bra pose_show
-    nop
+    bt pose_show
 .L_pose_free:
     mov.l r4, @-r1
 .L_pose_task:
@@ -954,19 +953,21 @@ pose_later:
 
 pose_draw:
     mova pose_people, r0
-    mov #0x4, r1
-.L_pose_next:
-    mov.l @r0+, r4
+    mov.l @r0, r4
     tst r4, r4
-    bf .L_pose_one
+    bt .L_pose_nobody
+    mov #0x3, r1
+.L_pose_move_up:
+    mov.l @(4, r0), r2
+    mov.l r2, @r0
     dt r1
-    bf .L_pose_next
+    bf/s .L_pose_move_up
+    add #0x4, r0
+    bra pose_show
+    mov.l r1, @r0
+.L_pose_nobody:
     rts
     nop
-.L_pose_one:
-    mov #0x0, r1
-    bra pose_show
-    mov.l r1, @-r0
 
 /* r4: a person. Shows the picture they are to have, if they are still there and of the kind with packed pictures. */
 pose_show:
@@ -1023,11 +1024,15 @@ pose_show:
     .2byte 0x0113
 .L_pose_height:
     .2byte 0x00D8
+.L_pose_fights:                         /* the first map with fights */
+    .2byte 500
 .L_pose_texture:
     .2byte 0x0082
     .balign 4
 pose_people:
     .4byte 0, 0, 0, 0
+.L_pose_map:
+    .4byte main_VAR_06021888
 .L_pose_draw:
     .4byte pose_draw
 .L_pose_add_task:
