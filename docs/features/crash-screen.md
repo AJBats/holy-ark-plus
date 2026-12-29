@@ -23,3 +23,5 @@
 Not on a real Saturn yet. There, see first that the game starts at all: the longer IP.BIN is new.
 
 ## Concluded
+
+2026-12-29: Alan saw the screen and said "looks good", on every patched disc with no option to leave it out. Merged with patcher v0.7.
