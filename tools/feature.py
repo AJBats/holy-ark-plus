@@ -42,7 +42,10 @@ def git(tree, *args, check=True):
 def place(name):
     if not re.fullmatch(r'[a-z][a-z0-9-]*', name):
         sys.exit('feature: a name is small letters, digits and hyphens')
-    main = disk_cap.worktrees()[0]
+    main, *trees = disk_cap.worktrees()
+    for tree in trees:              # one made by hand may have another folder name than its branch
+        if branch_of(tree) == name:
+            return main, tree
     return main, os.path.join(os.path.dirname(main), 'sha_' + name.replace('-', '_'))
 
 

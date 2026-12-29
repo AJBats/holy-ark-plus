@@ -157,6 +157,9 @@ def feature(main):
     out, code = run('park', 'later')
     check('park takes an unmerged worktree away', code == 0 and not os.path.exists(tree))
     out, code = run('start', 'later', 'another')
+    git(main, 'worktree', 'add', os.path.join(top, 'sha_short'), '-b', 'by-hand')
+    out, code = run('park', 'by-hand')
+    check('a worktree is found by its branch, whatever its folder is called', code == 0 and not os.path.exists(os.path.join(top, 'sha_short')))
     check('and start brings it back', code == 0 and os.path.exists(os.path.join(tree, 'docs', 'features', 'later.md')))
 
 

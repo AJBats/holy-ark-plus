@@ -28,7 +28,7 @@ CALIBRATED = ['-ss.vdp1.cost.texel', '20', '-ss.vdp1.cost.tex_pixel', '0', '-ss.
               '-ss.sh2.cost.slow', '1350', '-ss.sh2.cost.slow_slave', '1380']
 
 
-SLOTS = 8                               # folders under build/med that runs take in turn and write over
+SLOTS = 9                               # folders under build/med that runs take in turn and write over
 
 
 def slot():
@@ -72,13 +72,24 @@ class Mednafen:
         self.proc = subprocess.Popen(
             [EXE, *(('--sound', '1', '--sound.volume', '0', '--soundrecord', os.path.abspath(sound)) if sound else ('--sound', '0')), '-cd.image_memcache', '1', '-video.frameskip', '0', *(CALIBRATED if calibrated else ()),
              '--automation', self.ipc, os.path.abspath(cue)],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.err, env=env)
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.err, env=env, creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
         medguard.guard(self.proc, name, life)
         logcap.watch(self.proc, self.err.name)
         self.seq = int.from_bytes(os.urandom(3), 'big')
-        time.sleep(4)
+        self.awake()
 
-    def send(self, cmd, key, timeout=300):
+    def awake(self, limit=1200):
+        """Asks until it answers: what is asked while Mednafen still starts, it never reads."""
+        end = time.time() + limit
+        while time.time() < end:
+            try:
+                return self.send('status', '', timeout=5)
+            except SystemExit:
+                if medguard.ended(self.proc):
+                    raise
+        raise SystemExit(f'Mednafen never answered: {self.err.name}')
+
+    def send(self, cmd, key, timeout=1500):
         """cmd, and its answer: the acknowledgement that has key in it."""
         action, ack = (os.path.join(self.ipc, f'mednafen_{n}.txt') for n in ('action', 'ack'))
         last = open(ack).read().strip() if os.path.exists(ack) else None
@@ -107,7 +118,7 @@ class Mednafen:
                     raise SystemExit(f'{cmd[:80]}: {got}')
             n += 1
             if n % 200 == 0 and medguard.ended(self.proc):
-                raise SystemExit(f'Mednafen has gone: {self.err.name}')
+                raise SystemExit(f'Mednafen has gone, exit code {self.proc.poll()}: ' + ' / '.join(open(self.err.name, errors='replace').read().splitlines()[-3:])[-400:])
             time.sleep(0.001)
         raise SystemExit(f'{cmd[:80]}: timed out')
 
