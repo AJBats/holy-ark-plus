@@ -7,6 +7,9 @@ Shining the Holy Ark Patcher
 New disc goes in the "patched" folder. Old saves still work.
 If Windows blocks it, click More info > Run anyway.
 
+If the game crashes, take a photo of the screen and post it at
+github.com/AJBats/holy-ark-plus/issues
+
 
 FPS boost
 

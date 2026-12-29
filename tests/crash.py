@@ -1,9 +1,9 @@
 """Causes every kind of crash the crash screen knows, and looks whether it comes up and stays.
 
-    crash.py <disc folder> [MAP]       a disc with the crash screen on it (tools/crash.py put)
+    crash.py <.cue> [MAP] [NAME]       a disc with the crash screen on it: tools/crash.py put, or the patcher's
 
 It boots the disc into MAP (552: Enrich) and crashes it from there, several at once. A crash screen passes when it has its colour, and
-when buttons and five more seconds change nothing on it. What it says, a person reads: build/shots/cs_KIND.png
+when buttons and five more seconds change nothing on it. What it says, a person reads: build/shots/cs_NAME_KIND.png
 """
 import concurrent.futures
 import os
@@ -11,11 +11,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-os.chdir(ROOT)
 from med import Mednafen  # noqa: E402
 
 MAP = 0x06021888
-WAIT = 0x06015184                       # in the loop where the first CPU waits for the vertical blank
+WAIT = None                             # where the first CPU waits for the vertical blank: found by looking, the game's own is elsewhere
 IDLE = 0x0600E942                       # in the one where the second waits for a job
 RED, MAGENTA, BLUE = (16, 0, 0), (14, 0, 14), (0, 0, 18)
 # what is written where; the colour, and the vertical blanks until it must be there
@@ -30,8 +29,8 @@ KINDS = {
 }
 
 
-def state(folder, number, path):
-    m = Mednafen(os.path.join(folder, 'game.cue'), 'crash-state', 300)
+def state(cue, number, path):
+    m = Mednafen(cue, 'crash-state', 300)
     m.frames(1100)
     for _ in range(200):
         if m.word(MAP, '>H') == 811:    # the title's
@@ -49,18 +48,22 @@ def state(folder, number, path):
     m.quit()
 
 
-def case(folder, path, kind):
+def case(cue, path, kind, tag):
     from PIL import Image
     at, code, colour, blanks = KINDS[kind]
-    m = Mednafen(os.path.join(folder, 'game.cue'), 'crash-' + kind, 300)
+    m = Mednafen(cue, 'crash-' + kind, 300)
     m.load(path)
-    m.frames(20)
+    seen = []
+    for _ in range(20):
+        m.frames(1)
+        seen.append(int(m.send('dump_regs', 'PC=').split(' PC=')[1][:8], 16))
+    at = at or max(seen, key=seen.count) & ~3
     if kind == 'wrecked':
         for a in range(0x06020000, 0x060FF000, 0x800):
             m.send(f'poke {a:08X} ' + ' '.join(['A5 5B F1 0D'] * 32), 'ok poke')
     m.send(f'poke {at:08X} ' + ' '.join(code.replace(' ', '')[i:i + 2] for i in range(0, 8, 2)), 'ok poke')
     m.frames(blanks)
-    shots = [f'build/shots/cs_{kind}{x}.png' for x in ('', '_later')]
+    shots = [f'build/shots/cs_{tag}_{kind}{x}.png' for x in ('', '_later')]
     m.shot(shots[0])
     for b in ('a', 'c', 'start'):
         m.tap(b, 20)
@@ -80,14 +83,16 @@ def case(folder, path, kind):
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    folder, number = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 552
+    cue, number = os.path.abspath(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 552
+    tag = sys.argv[3] if len(sys.argv) > 3 else 'test'
+    os.chdir(ROOT)
     for d in ('build/states', 'build/shots'):
         os.makedirs(d, exist_ok=True)
-    path = f'build/states/cs_test{number}.mcs'
-    state(folder, number, path)
+    path = f'build/states/cs_test{os.getpid()}.mcs'
+    state(cue, number, path)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         bad = 0
-        for kind, wrong in pool.map(lambda k: case(folder, path, k), KINDS):
+        for kind, wrong in pool.map(lambda k: case(cue, path, k, tag), KINDS):
             print(f'{kind}: {"; ".join(wrong) or "comes up and stays"}', flush=True)
             bad += bool(wrong)
     sys.exit(f'{bad} crash screens are wrong' if bad else 0)

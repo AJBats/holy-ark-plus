@@ -20,10 +20,10 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'patcher')]
 from build_programs import TOOLS, labels  # noqa: E402
+from engine import CHOICES  # noqa: E402  the bits of crash_options, crash.c's order
 from programs import BASES, DUNGEON, EFFECT, MAP  # noqa: E402
 
 SOURCE = os.path.join(ROOT, 'src', 'crash')
-OPTIONS = 'fast', 'easy', 'heal', 'save'            # the bits of crash_options, crash.c's order
 IP_SIZE, IP_ROOM = 0xE0, 0x1000                     # IP.BIN says its length here; it is 0x1000, and as much again fits before 06004000
 RESIDENT_END = 0x06001C80                           # the second CPU's stack comes down from 06001E00
 STUB, STUB_END = 'DAT_06016264', 'FUN_060162B8'
@@ -94,7 +94,18 @@ def screen(ip, main, version, options=(), main_labels=None):
 
 
 def bits(options):
-    return sum(1 << OPTIONS.index(o) for o in options)
+    return sum(1 << CHOICES.index(o) for o in options)
+
+
+def on(track, img, version, options=(), main_labels=None):
+    """The crash screen on a track that has read(lba, size) and write(lba, data) -> {the sectors written}. img: the disc's Image"""
+    lba, size = next((lba, size) for path, lba, size, _ in img.records() if path.endswith('1ST.BIN'))
+    n = (size + 2047) // 2048
+    whole = track.read(lba, n * 2048)
+    ip, main = screen(track.read(0, 16 * 2048), whole[:size], version, options, main_labels)
+    track.write(0, ip)
+    track.write(lba, main + whole[size:])
+    return {*range(16), *range(lba, lba + n)}
 
 
 def commit():
@@ -103,23 +114,22 @@ def commit():
 
 
 def put(ours, out, version, *options):
-    from cdimage import SECTOR, USER
+    from cdimage import SECTOR
+    from engine import Track
     from option_disc import load
     img = load(os.path.join(ours, 'game.parts'))
     was = bytes(img.raw)
-    lba, size = next((lba, size) for path, lba, size, _ in img.records() if path.endswith('1ST.BIN'))
-    n = (size + USER - 1) // USER
-    whole = img.read(lba, n)
-    ip, main = screen(img.read(0, 16), whole[:size], version, options, labels(os.path.join(ours, 'elf', 'main.elf'), TOOLS))
-    img.write(0, ip)
-    img.write(lba, main + whole[size:])
+    track = Track(was)
+    lbas = on(track, img, version, options, labels(os.path.join(ours, 'elf', 'main.elf'), TOOLS))
+    img.raw[:] = track.finish()
+    img.dirty.update(lbas)
     os.makedirs(os.path.join(out, 'elf'), exist_ok=True)
     img.save(os.path.join(out, 'game.parts'))
     for name in ['audio.bin', 'game.cue'] + [f'elf/{x}' for x in os.listdir(os.path.join(ours, 'elf'))]:
         shutil.copyfile(os.path.join(ours, name), os.path.join(out, name))
     new = bytes(load(os.path.join(out, 'game.parts')).raw)
     changed = [i for i in range(len(was) // SECTOR) if was[i * SECTOR:(i + 1) * SECTOR] != new[i * SECTOR:(i + 1) * SECTOR]]
-    if len(new) != len(was) or any(i not in (0, 2, 3) and not lba <= i < lba + n for i in changed):
+    if len(new) != len(was) or not lbas.issuperset(changed):
         raise SystemExit(f'more than IP.BIN and 1ST.BIN changed: sectors {changed[:9]}')
     print(f'{out}: crash screen, {version}, sectors {changed}')
 

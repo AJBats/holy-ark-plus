@@ -18,9 +18,11 @@ from multiprocessing import Pool
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'patcher')]
+import crash  # noqa: E402
 import engine  # noqa: E402
 import heal  # noqa: E402
 import pixie  # noqa: E402
+import patcher  # noqa: E402
 import save  # noqa: E402
 import numpy as np  # noqa: E402
 from build_programs import TOOLS, labels  # noqa: E402
@@ -208,6 +210,19 @@ def with_option(track, img, name, of=None):
     return changes(track, bytes(out.finish()))
 
 
+def with_crash(track, img, main_labels=None):
+    """The crash screen, which every disc gets: {'changes', 'chosen': [lba, offset] of the byte that says which of CHOICES the disc has}"""
+    made = []
+    for options in (), engine.CHOICES:
+        out = engine.Track(track)
+        crash.on(out, img, patcher.VERSION, options, main_labels)
+        made.append(bytes(out.finish()))
+    ((lba, ((at, value),)),) = changes(*made)
+    if value != f'{(1 << len(engine.CHOICES)) - 1:02x}':
+        sys.exit('the crash screen has more than one byte for the choices')
+    return {'changes': changes(track, made[0]), 'chosen': [lba, at]}
+
+
 def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
@@ -246,8 +261,9 @@ def main():
         rest = changes(bytes(t.raw), target)
         of = lambda n: labels(os.path.join(ours, 'elf', f'{n}.elf'), TOOLS)
         options = {name: {'plain': with_option(base, game, name), 'fast': with_option(target, fast, name, of)} for name in OPTIONS}
+        screen = {'plain': with_crash(base, game), 'fast': with_crash(target, fast, of('main'))}
         for on in 'plain', 'fast':
-            lbas = [lba for o in options.values() for lba, _ in o[on]]
+            lbas = [lba for o in options.values() for lba, _ in o[on]] + [lba for lba, _ in screen[on]['changes']]
             if len(lbas) != len(set(lbas)):
                 sys.exit(f'two options change the same sector, {on}')
         discs = {}                      # {the choices: SHA-1 of the disc}
@@ -257,15 +273,14 @@ def main():
             for name in wanted:
                 if name != 'fast':
                     t.change(options[name]['fast' if 'fast' in wanted else 'plain'])
+            t.crash_screen(screen['fast' if 'fast' in wanted else 'plain'], wanted)
             discs['+'.join(wanted)] = hashlib.sha1(t.finish()).hexdigest()
         sha = lambda x: hashlib.sha1(x).hexdigest()
         header = {
             'format': 1,
             'disc': {'name': 'Shining the Holy Ark (USA)', 'product': base[HDR + 0x20:HDR + 0x2A].decode().strip(), 'size': len(base), 'sha1': sha(base)},
             'fast': {'sectors': sectors, 'files': files, 'changes': rest},
-            'options': options, 'sha1': discs}
-        if discs['fast'] != sha(target):
-            sys.exit('our disc has a sector with wrong error correction')
+            'options': options, 'crash': screen, 'sha1': discs}
         head = zlib.compress(json.dumps(header, separators=(',', ':')).encode(), 9)
         data = engine.MAGIC + struct.pack('<I', len(head)) + head + bytes(streams)
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
