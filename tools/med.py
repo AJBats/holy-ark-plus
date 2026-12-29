@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import logcap  # noqa: E402
 import medguard  # noqa: E402
-try:                    # the disk limits of the PC this is made on; they are not in the public repository
+try:                    # the disk limits of the PC this is made on; it runs without them too
     import disk_cap  # noqa: E402
     import tidy  # noqa: E402
 except ImportError:
