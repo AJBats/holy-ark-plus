@@ -29,9 +29,9 @@ from fast_shrink import fast_shrink  # noqa: E402
 from hidden_faces import FACES, LEFT_ALONE, LIMIT, table  # noqa: E402
 from hidden_faces import MODELS as MODELS_AT  # noqa: E402
 from programs import MAP, ROOT, SECTION, mdx_sections, programs  # noqa: E402
-from turn_textures import REPLACED, turn_map  # noqa: E402
+from turn_textures import REPLACED, textures, turn_map  # noqa: E402
 from trim_textures import trim  # noqa: E402
-from two_ways import better_seen, two_ways  # noqa: E402
+from two_ways import BUFFER, better_seen, two_ways  # noqa: E402
 
 TEXTURES, MODELS = 1, 4     # the sections of an MDX file with the map's textures, and its pieces and models
 TURNED = os.path.join(ROOT, 'build', 'turned')
@@ -143,6 +143,8 @@ def main():
         if not mdx_sections(whole):
             continue
         if path in turned:
+            if max(len(raw) for _, _, raw, *_ in textures(turned[path][0])) > BUFFER:
+                raise SystemExit(f'{path}: its textures would be unpacked over the item pictures')
             for i, section in zip((TEXTURES, MODELS), turned[path]):
                 whole = with_section(whole, i, section)
         start, length = mdx_sections(whole)[MODELS]

@@ -59,7 +59,8 @@ def main():
                         ('figures', cue, mansion),
                         ('doors', cue, hall, broken),
                         ('ground', cue, forest),
-                        ('tombs', cue, f'{folder}/elf')):
+                        ('tombs', cue, f'{folder}/elf'),
+                        ('maps', cue, f'{folder}/elf')):
         print(f'== {name}', flush=True)
         if subprocess.run([sys.executable, f'tests/{name}.py', *args]).returncode:
             failed.append(name)
