@@ -1,24 +1,25 @@
-/* Quick save, an option: stands in x02's FUN_06071010 and FUN_060710B8, the makers' own "X- Save Test" menu, which nothing opens in the
-   finished game, at the same size, so nothing else moves. tools/save.py puts it into a built x02 and points four of the
-   addresses that x01's map screen (FUN_06043BF0) calls at it.
+/* Quick save, for test discs only (tools/save.py): stands in x02's FUN_06071010 and FUN_060710B8, the makers' own "X- Save Test" menu,
+   which nothing opens in the finished game, at the same size, so nothing else moves. tools/save.py puts it into a built x02 and points
+   the addresses that x01's map screen (FUN_06043BF0) calls at it.
 
-   While the map of a dungeon is open a small window beside the place's name says which button saves. X shuts the map as Start does; then
-   the game's own save window opens, with its own choice of slot, question before writing over a save, and check. What is
-   written is what a church writes, down to the byte: the map, the place and the direction. Only the place where the party wakes
-   after losing a fight (+0x34) isn't set, so that stays the last church. The game's note of how the party came into this map,
-   which a save replaces by the place itself, is put back afterwards. */
+   While the map of a dungeon is open a small window beside the place's name says "X Save". X shuts the map as Start does; then the
+   game's own save window opens. What is written is the game as it stands, but in the place the game's own Return would go to (+0x36 the
+   map, +0x38 the entrance), so no map's scripts ever see a way of arriving they don't know. Where the game refuses Return, which is when
+   that map is -1 or flag 0x89 is set, the window says "No Save" and X does nothing (FUN_060C2EF4 has the same two questions). The map
+   and the entrance the party is in are put back afterwards, and the last church (+0x34) stays what it was. */
     .global FUN_06071010, qs_shut, qs_wait, qs_end
 
 FUN_06071010:                           /* for FUN_06044AF8, the name's window: r4 is its */
+    mov.l r8, @-r15
     sts.l pr, @-r15
     mov.l .L_name_open, r0
     jsr @r0
     nop
     mov #0x2, r1
     mov.l r1, @-r15
-    mov.l .L_window, r0                 /* 0x1F, 1: right of the name */
+    mov.l .L_window, r0                 /* 0x22, 1: right of the name */
     mov #0x3, r7
-    mov #0xB, r6
+    mov #0x8, r6
     mov #0x1, r5
     jsr @r0
     mov #0x2C, r4
@@ -29,12 +30,18 @@ FUN_06071010:                           /* for FUN_06044AF8, the name's window: 
     mov #0x0, r1
     mov.l r1, @-r15
     mov.l r1, @-r15
+    bsr qs_may
+    mov r0, r8
     mov.l .L_text, r7
+    tst r0, r0
+    bf .L_say
+    add #0x8, r7
+.L_say:
     mov #0x4, r6
     mov #0x5, r5
     mov.l .L_print, r1
     jsr @r1
-    mov r0, r4
+    mov r8, r4
     add #0xC, r15
     mov.l .L_show, r1
     mov.l .L_hint, r4
@@ -48,13 +55,36 @@ FUN_06071010:                           /* for FUN_06044AF8, the name's window: 
     mov #0x18, r6
 .L_top:
     mov #0x1, r7
-    mov #0x1F, r5
+    mov #0x22, r5
 .L_slide:
     mov.l .L_hint, r4
     mov.l @r4, r4
     mov.l .L_move, r1
-    jmp @r1
     lds.l @r15+, pr
+    jmp @r1
+    mov.l @r15+, r8
+
+qs_may:                                 /* 1 where the game lets the party leave by Return, else 0; r0 to r7 are lost */
+    sts.l pr, @-r15
+    mov.l .L_way_out, r1
+    mov.w @r1, r0
+    cmp/eq #-0x1, r0
+    bt/s .L_may
+    mov #0x0, r0
+    mov.l .L_x04_slot_138, r1
+    mov.l @r1, r0
+    mov.w .L_held_here, r4
+    jsr @r0
+    nop
+    extu.b r0, r0
+    tst r0, r0
+    movt r0
+.L_may:
+    lds.l @r15+, pr
+    rts
+    nop
+.L_held_here:
+    .2byte 0x0089
 
 qs_shut:                                /* for FUN_06044B2C, which slides the name's window out and waits for it */
     sts.l pr, @-r15
@@ -87,6 +117,11 @@ qs_wait:                                /* for the map's wait of r4 pictures: 1 
     mov.w @(0x2, r1), r0                /* pressed since the last picture */
     tst #0x40, r0
     bt .L_waited
+    bsr qs_may
+    nop
+    tst r0, r0
+    bt .L_waited
+    mov.l .L_held, r1
     mov.l .L_wanted, r2
     mov #0x1, r0
     mov.l r0, @r2
@@ -116,63 +151,32 @@ qs_end:                                 /* for the map's last call, which loads 
     mov.l @r1, r0
     jsr @r0
     mov #0x41, r4
-    mov.l .L_state, r8
+    mov.l .L_state, r8                  /* the map and the entrance: as Return sets them */
+    mov.l @(0x8, r8), r9
     mov r8, r1
-    add #0x1A, r1
-    mov #0x8, r2
-.L_keep:                                /* +0xA to +0x19: how the party came here */
-    add #-0x2, r1
+    add #0x36, r1
+    mov.w @r1+, r0
+    mov.w r0, @(0x8, r8)
     mov.w @r1, r0
-    dt r2
-    bf/s .L_keep
-    mov.w r0, @-r15
-    mov.l @(0x2C, r8), r3
-    mov.w @r3+, r1
-    shll16 r1
-    mov.l r1, @(0xC, r8)
-    mov.w @r3+, r1
-    shll16 r1
-    mov.l r1, @(0x10, r8)
-    mov.w @r3, r1
-    shll16 r1
-    mov.l r1, @(0x14, r8)
-    mov.l .L_party, r1
-    mov.l @r1, r1
-    mov.w .L_facing, r0
-    mov.w @(r0, r1), r0
-    mov r8, r1
-    add #0x18, r1
-    mov.w r0, @r1
-    mov #-0x1, r0
     mov.w r0, @(0xA, r8)
     mov.l .L_save, r0
     jsr @r0
     nop
     tst r0, r0
     bf .L_back
-    mov.l .L_play, r1                   /* the church's tune for a save */
-    jsr @r1
-    mov #0x45, r4
-    mov.l .L_played, r1
+    mov.l .L_play, r1                   /* the church's tune for a save, but the walk goes on under it */
+    mov.w .L_done, r4
     jsr @r1
     nop
 .L_back:
-    mov r8, r1
-    add #0xA, r1
-    mov #0x8, r2
-.L_put:
-    mov.w @r15+, r0
-    mov.w r0, @r1
-    dt r2
-    bf/s .L_put
-    add #0x2, r1
+    mov.l r9, @(0x8, r8)
     mov.l @r15+, r9
     mov.l @r15+, r8
     lds.l @r15+, pr
     rts
     nop
-.L_facing:
-    .2byte 0x00DC
+.L_done:
+    .2byte 0x0045
     .balign 4
 .L_name_open:
     .4byte x01_FUN_06044AF8
@@ -198,14 +202,14 @@ qs_end:                                 /* for the map's last call, which loads 
     .4byte main_FUN_06015658
 .L_play:
     .4byte main_FUN_06015A90
-.L_played:
-    .4byte main_FUN_06015954
 .L_held:
     .4byte main_DAT_0601F514
 .L_state:
     .4byte main_VAR_06021880
-.L_party:
-    .4byte main_VAR_06021710
+.L_way_out:
+    .4byte main_VAR_06021880 + 0x36
+.L_x04_slot_138:
+    .4byte x04_slot_138
 .L_x04_slot_140:
     .4byte x04_slot_140
 .L_hint:
@@ -219,4 +223,6 @@ hint:
 wanted:
     .4byte 0
 text:
-    .asciz "X Quick Save"
+    .asciz "X Save"
+    .balign 4
+    .asciz "No Save"

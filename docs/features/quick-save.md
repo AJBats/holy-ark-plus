@@ -1,8 +1,10 @@
 # quick-save
 
-**Goal:** Alan can save from the Start (map) screen, with the game's own save menu, as insurance while playing.
+**Goal:** Alan can save from the Start (map) screen of a dungeon, with the game's own save menu, as insurance against crashes while testing.
+For Alan's test discs only: it is not in the patcher, and no normal build has it. `tools/save.py` puts it on a finished disc.
 
-**Done when:** not settled. Alan has to choose from the risk study below first; nothing of this goes into a build Alan plays before that.
+**Done when:** X on the map screen saves as if Return had been cast, a church save beside it stays the same byte for byte, the quick save loads
+and a church can save over it: `tests/quick_save.py`. Alan has played with it and says it is good.
 
 ## Risk study, 2026-12-29
 
@@ -26,11 +28,25 @@ The ambush on the way back exists: grove 553. Using the key sets 23F, and 89, wh
 the exits turn the party back until spot 10 has played its scene and its fight (237, 234). A load clears 89 and nothing sets it again, so
 after A or B the party can leave by spell before the ambush. The ambush stays armed.
 
-Not checked: the 29 and the 9 are from reading the scripts by program, not each played; D has not been built.
+Not checked: the 29 and the 9 are from reading the scripts by program, not each played.
 
 ## Choices
 
-- The trial (`src/options/quick_save.s`, `tools/save.py`) does A: X on the map screen, in the makers' own unused test menu. It shows that the
-  save menu works from there; it is not what will be used.
+- Alan, 2026-12-29: build D, as a debug feature; "loading that file is like a free return", so it is not for the final game.
+- The map screen says "X Save", or "No Save" where the game refuses Return (maps 531-537, and flag 89), and X does nothing there.
+- It stands over the makers' own save test menu in x02, which only their debug menu opens, so nothing else moves: X01 and X02 alone change.
+- The church's tune plays, but the walk goes on under it; at a church the game waits about 8 seconds.
+- The last church (+34), where the party wakes after losing a fight, is not changed.
+- The save list opens on the newest save, as at a church, and asks before writing over it. "New" is one up.
+
+## Checked, in the emulator
+
+- `tests/quick_save.py` with maps 574 and 592: the loaded game against the game's own Return cast on the same spot has the same map,
+  place, direction, items, gold and story. The only differences are the MP the spell cost and two marks of casting it (23, 26).
+- The hint and the save window in the dungeon maps, by warp. Five (511, 524, 532, 536, 552) were playing their arrival scene, so the map
+  screen didn't open there; 512 can't be entered by warp at all.
+- A fight right after loading starts and plays.
+
+Not checked: the Saturn, a save on a cartridge, and a memory that is full.
 
 ## Concluded
