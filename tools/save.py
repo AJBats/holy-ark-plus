@@ -4,7 +4,7 @@ screen in X01.BIN call it.
 
 usage: save.py <folder of our disc: game.parts, game.cue, audio.bin, elf/> <out folder>
 
-Only X01 and X02 differ from the disc it is made from, and that is checked: x02 in those functions, x01 in seven addresses. Quick heal
+Only X01 and X02 differ from the disc it is made from, and that is checked: x02 in those functions and one address of its save window, x01 in seven addresses. Quick heal
 and easy pixie attack can be on the disc already, or be put on it afterwards."""
 import os
 import re
@@ -25,6 +25,7 @@ MAP = 'FUN_06043BF0'
 CALLS = {0x060440E8: ('FUN_06044AF8', 'FUN_06071010'), 0x06044354: ('FUN_06044AF8', 'FUN_06071010'),
          0x060440FC: ('FUN_06044B2C', 'qs_shut'), 0x06044208: ('FUN_06044B2C', 'qs_shut'), 0x06044328: ('FUN_06044B2C', 'qs_shut'),
          0x0604444C: ('main_FUN_06014E38', 'qs_wait'), 0x06044468: ('main_FUN_06015658', 'qs_end')}
+LIST, LIST_WAIT = 'FUN_0607291C', 0x06072B20 - 0x0607291C      # the save window, and its address of the wait
 NOP = b'\x00\x09'
 
 
@@ -60,6 +61,12 @@ def quick(x01, x02, one=None, two=None, main=None):
         new[0][i:i + 4] = struct.pack('>I', ours[now])
     start = at(NAME, two) - BASES['X02.BIN']
     new[1][start:start + room] = code + NOP * ((room - len(code)) // 2)
+    if at('VAR_0607B716', two) - at('VAR_0607B6C0', two) != 0x56:
+        raise SystemExit("quick_save: the save list's variables are not where qs_list expects them")
+    i = at(LIST, two) - BASES['X02.BIN'] + LIST_WAIT
+    if new[1][i:i + 4] != struct.pack('>I', at('main_FUN_06014E38', two)):
+        raise SystemExit(f'quick_save: {LIST} does not wait by {LIST_WAIT:X}')
+    new[1][i:i + 4] = struct.pack('>I', ours['qs_list'])
     print(f'quick save: {len(code)} of {room} bytes at {at(NAME, two):08X}')
     return bytes(new[0]), bytes(new[1])
 

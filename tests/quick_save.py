@@ -172,7 +172,7 @@ def saved(cue, number, church, whole):
     g, bad = Play(cue, f'save{number}', STATEFILE), []
     prepare(g, number)
     before = g.here()
-    g.quick('ucc')
+    g.quick('cc')                               # the list opens on New
     g.m.frames(300)
     after, now = g.memory(), g.here()
     if d := differs(before, now):

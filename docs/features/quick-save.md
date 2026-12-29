@@ -37,7 +37,7 @@ Not checked: the 29 and the 9 are from reading the scripts by program, not each 
 - It stands over the makers' own save test menu in x02, which only their debug menu opens, so nothing else moves: X01 and X02 alone change.
 - The church's tune plays, but the walk goes on under it; at a church the game waits about 8 seconds.
 - The last church (+34), where the party wakes after losing a fight, is not changed.
-- The save list opens on the newest save, as at a church, and asks before writing over it. "New" is one up.
+- Opened by X, the save list begins at "New", so that no press by habit writes over a church save. At a church it still begins at the newest save.
 
 ## Checked, in the emulator
 

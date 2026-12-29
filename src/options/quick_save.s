@@ -7,7 +7,7 @@
    map, +0x38 the entrance), so no map's scripts ever see a way of arriving they don't know. Where the game refuses Return, which is when
    that map is -1 or flag 0x89 is set, the window says "No Save" and X does nothing (FUN_060C2EF4 has the same two questions). The map
    and the entrance the party is in are put back afterwards, and the last church (+0x34) stays what it was. */
-    .global FUN_06071010, qs_shut, qs_wait, qs_end
+    .global FUN_06071010, qs_shut, qs_wait, qs_end, qs_list
 
 FUN_06071010:                           /* for FUN_06044AF8, the name's window: r4 is its */
     mov.l r8, @-r15
@@ -142,9 +142,7 @@ qs_end:                                 /* for the map's last call, which loads 
     mov.l .L_wanted, r1
     mov.l @r1, r0
     tst r0, r0
-    bt/s .L_waited
-    mov #0x0, r0
-    mov.l r0, @r1
+    bt .L_waited
     mov.l r8, @-r15
     mov.l r9, @-r15
     mov.l .L_x04_slot_140, r1           /* no map any more */
@@ -175,6 +173,24 @@ qs_end:                                 /* for the map's last call, which loads 
     lds.l @r15+, pr
     rts
     nop
+
+qs_list:                                /* for the save window's wait of r4 pictures before each look at its list: the first time, when X
+                                           opened it, puts the choice on "New", as Up does. A church's keeps the newest save */
+    mov.l .L_wanted, r1
+    mov.l @r1, r0
+    tst r0, r0
+    bt .L_listed
+    mov #0x0, r0
+    mov.l r0, @r1
+    mov.l .L_choice, r1
+    mov.w r0, @r1
+    add #0x56, r1                       /* VAR_0607B716: how low the bar is */
+    mov #0xE, r0
+    mov.w r0, @r1
+.L_listed:
+    mov.l .L_wait, r1
+    jmp @r1
+    nop
 .L_done:
     .2byte 0x0045
     .balign 4
@@ -198,6 +214,8 @@ qs_end:                                 /* for the map's last call, which loads 
     .4byte FUN_0607291C
 .L_wait:
     .4byte main_FUN_06014E38
+.L_choice:
+    .4byte VAR_0607B6C0
 .L_load:
     .4byte main_FUN_06015658
 .L_play:
