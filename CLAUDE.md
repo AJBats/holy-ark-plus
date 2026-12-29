@@ -5,7 +5,9 @@ is saved or how.
 
 - `make`, `make check`, `make moved`, `make usage`. Discs only through make. docs/programs.md: the programs and their memory.
 - All of `C:\Users\albat\Projects\shining` stays under 5 GB (Alan's rule): `make usage`. Worktrees go beside this folder:
-  `git worktree add ../sha_NAME`.
+  `tools/feature.py start NAME "GOAL"`.
+- **docs/lifecycle.md: how a feature starts, is concluded and cleaned up.** Test files are never a question for Alan: `tools/tidy.py done TAG`
+  when an investigation is over, the tools do the rest. Any other deletion needs the safe word.
 - `../TombRaiderSaturn` and `../daytona` are sister projects: read them, change nothing there.
 - Mednafen only through `tools/med.py` (it starts paused, with --automation). A save state holds the old code: start a
   new build from boot.

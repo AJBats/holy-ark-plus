@@ -8,10 +8,8 @@ import struct
 import sys
 
 from cdimage import Image, USER
-from hw_disc import ROOM, built, labels
+from hw_disc import BEHIND_X05 as FIRST, END_X05 as END, ROOM, built, labels
 from programs import programs
-
-FIRST, END = 0x060CF980, 0x060D0000     # X05's last variable is the word at 060CF95A
 
 # in the main program: the ways into hw_play.s, which isn't there before X05 is, and what every list ends with: the end,
 # until hw_play.s makes it a jump to its commands

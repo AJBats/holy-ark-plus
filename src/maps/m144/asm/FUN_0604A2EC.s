@@ -15,9 +15,10 @@ FUN_0604A2EC:
     jsr @r13
     mov r9, r4
     mov.l .L_x04_slot_1_0604A3D8, r8
-    mov.l @r8, r0
+/* The bell rings twice. */
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x14, r4
+    mov #60, r4
     jsr @r13
     mov r9, r4
     mov.l @r8, r0
@@ -126,6 +127,8 @@ FUN_0604A2EC:
     .4byte main_FUN_06015A90
 .L_x04_slot_1_0604A3D8:
     .4byte x04_slot_1
+.L_wait_fields:
+    .4byte wait_fields
 .L_FUN_0604A280_0604A3DC:
     .4byte FUN_0604A280
 .L_x04_slot_48_0604A3E0:

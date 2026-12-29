@@ -142,4 +142,7 @@ DAT_06054150:
 DAT_06054174:
     .incbin "extracted/EFC033.CPX", 0x2174, 0x5DC
 DAT_06054750:
-    .incbin "extracted/EFC033.CPX", 0x2750, 0x92B0
+    .space 0x38B0
+/* The battle program takes an effect's pictures from 06058000, whatever comes before them. */
+    .org 0x6000
+    .incbin "extracted/EFC033.CPX", 0x6000, 0x5A00

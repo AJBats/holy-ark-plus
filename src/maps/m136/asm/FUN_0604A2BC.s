@@ -102,34 +102,35 @@ FUN_0604A2BC:
     jsr @r10
     mov r8, r4
     mov.l .L_x04_slot_1_0604A4C0, r9
-    mov.l @r9, r0
+/* Seven of the same sound. */
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #23, r4
     jsr @r10
     mov r8, r4
-    mov.l @r9, r0
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #23, r4
     jsr @r10
     mov r8, r4
-    mov.l @r9, r0
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #23, r4
     jsr @r10
     mov r8, r4
-    mov.l @r9, r0
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #23, r4
     jsr @r10
     mov r8, r4
-    mov.l @r9, r0
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #23, r4
     jsr @r10
     mov r8, r4
-    mov.l @r9, r0
+    mov.l .L_wait_fields, r0
     jsr @r0
-    mov #0x8, r4
+    mov #23, r4
     jsr @r10
     mov r8, r4
     mov.l @r9, r0
@@ -273,6 +274,8 @@ FUN_0604A2BC:
     .4byte x04_slot_48
 .L_x04_slot_1_0604A4C0:
     .4byte x04_slot_1
+.L_wait_fields:
+    .4byte wait_fields
 .L_main_VAR_060262C0_0604A4C4:
     .4byte main_VAR_060262C0
 .L_main_FUN_06017464_0604A4C8:

@@ -51,7 +51,7 @@ class Mednafen:
         """sound: a .wav to write what is heard to; it plays at the Saturn's own speed then, and silently."""
         if not os.path.exists(EXE):
             raise SystemExit(f'no Mednafen at {EXE}: MED_EXE can name it')
-        tidy.daily()
+        tidy.sweep()
         if not disk_cap.room():
             raise SystemExit('no room left on the disk for this project: see above')
         self.dir, self.held = slot()    # name only says whose it is; what a run is to keep, it writes elsewhere
@@ -139,6 +139,8 @@ class Mednafen:
         self.send(f'save_state {os.path.abspath(path)}', 'save_state')
 
     def load(self, path):
+        if disk_cap.inside(path, os.path.join(ROOT, 'build')):
+            os.utime(path)          # in use: tidy.py takes the oldest first
         self.send(f'load_state {os.path.abspath(path)}', 'load_state')
 
     def quit(self):

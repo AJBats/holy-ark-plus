@@ -1,5 +1,6 @@
 """Keeps everything of this project under 5 GB on this PC: the folder that holds this repo, its worktrees, the disc
-and the toolchain, C:\\Users\\albat\\Projects\\shining (Alan's rule, 2026-12-26). It only counts; it never deletes.
+and the toolchain, C:\\Users\\albat\\Projects\\shining (Alan's rule, 2026-12-26). Over a limit, tools/tidy.py
+removes the oldest test files first; only what is new or marked KEEP can stop a run.
 
     disk_cap.py               what each folder really uses, and the largest folders under build/
     disk_cap.py --check       before something that writes a lot (make, and every emulator tools/med.py starts, run it):
@@ -11,6 +12,7 @@ aren't followed. A count is kept CACHE_S seconds in the main folder's build/disk
 worktree; nothing is refused on a kept count, it is counted again first.
 """
 import argparse
+import contextlib
 import ctypes
 import json
 import os
@@ -34,6 +36,7 @@ KINDS = {'whole discs': 1, 'emulator states': 100, 'pictures': 100, 'sound and v
 # Whole discs from before that rule: no more than these may be there. 0 when they are gone.
 LEFTOVERS = {'whole discs': 452}
 SLACK = 20
+SPARE = 0.7             # a limit that was reached is brought down to this share of itself
 ENDINGS = {'.mcs': 'emulator states', '.png': 'pictures', '.wav': 'sound and video', '.avi': 'sound and video',
            '.mkv': 'sound and video', '.mp4': 'sound and video'}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -155,7 +158,8 @@ def fresh(trees, cache):
             json.dump(state, f)
         os.replace(tmp, cache)
     except OSError:
-        pass
+        with contextlib.suppress(OSError):
+            os.remove(tmp)      # another process was reading the kept count: that one will do
     return state
 
 
@@ -175,6 +179,21 @@ def room():
     return not check(trees, os.path.join(trees[0], 'build', 'disk_cap.json'))
 
 
+def recycle(state, most, here):
+    """Over a limit: the oldest test files go, down to SPARE of that limit. Returns the bytes freed."""
+    import tidy         # it needs this module first
+    freed = 0
+    for kind, mb in most.items():
+        size = state['kinds'].get(kind, 0)
+        if size >= mb * 1e6 and kind != 'whole discs':
+            freed += tidy.make_room(kind, size - SPARE * mb * 1e6)
+    if state['total'] - freed >= STOP_GB * GB:
+        freed += tidy.make_room(None, state['total'] - freed - SPARE * STOP_GB * GB)
+    if own_use(state, here) >= WORKTREE_STOP_GB:
+        freed += tidy.make_room(None, (own_use(state, here) - SPARE * WORKTREE_STOP_GB) * GB, [os.path.join(here, 'build')])
+    return freed
+
+
 def check(trees, cache):
     """0, or 1 when there is no room left to write."""
     here = next((t for t in trees[1:] if norm(REPO) == norm(t) or inside(REPO, t)), None)
@@ -184,6 +203,8 @@ def check(trees, cache):
     state = kept(cache)
     if not state or full(state):
         state = fresh(trees, cache)
+    if full(state) and recycle(state, most, here):
+        state = fresh(trees, cache)
     used = state['total'] / GB
     for tree in trees[1:]:
         own = own_use(state, tree)
@@ -191,12 +212,14 @@ def check(trees, cache):
             print(f'disk_cap: the worktree {tree} uses {own:.2f} GB of its own, over its {WORKTREE_GB} GB.')
     if used >= STOP_GB:
         print(f'disk_cap: STOPPED. the project uses {used:.1f} GB and nothing more is written from {STOP_GB} GB '
-              f'(the limit is {LIMIT_GB}).\nThe largest folders under build/; deleting any is Alan\'s call:')
+              f'(the limit is {LIMIT_GB}).\nOld test files are gone already. What is left is new, marked KEEP, or no test file. Finish what is done '
+              f'(tools/feature.py, tidy.py done, tidy.py release); the largest folders under build/:')
         largest(state, 8)
         return 1
     for kind in over(state):
         print(f'disk_cap: STOPPED. {state["kinds"][kind] / 1e6:.0f} MB of {kind} under build/, and tests may leave '
-              f'{most[kind]}: write over the old ones, or ask Alan which can go.')
+              f'{most[kind]}. The old ones are gone already: these are new or marked KEEP. Write over fixed names, or end what is '
+              f'over: tidy.py done TAG.')
     if over(state):
         return 1
     if own_use(state, here) >= WORKTREE_STOP_GB:
