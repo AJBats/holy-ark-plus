@@ -3,10 +3,13 @@
 Both boot by themselves and keep no state. In the forest every level of Heal and Healing is cast from the menu on one of the party, and
 some other spells: afterwards the whole party's records have to be the same on both. On the quick disc a cast has to be in the list within
 a second; then the rest: many in a row, someone at full HP, someone fallen, too little MP, and back to the walk."""
+import os
 import struct
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+
+from PIL import Image
 
 sys.path.insert(0, 'tools')
 from med import Mednafen  # noqa: E402
@@ -57,6 +60,14 @@ class Game:
         for _ in range(whom or 0):
             self.m.tap('down', 14)
 
+    def portrait(self):
+        """The picture of whoever is chosen, beside the list"""
+        path = os.path.join(self.m.dir, 'portrait.png')
+        self.m.shot(path)
+        with Image.open(path) as picture:
+            w, h = picture.size
+            return picture.convert('RGB').crop((w * 15 // 352, h * 155 // 240, w * 75 // 352, h * 220 // 240)).tobytes()
+
     def leave(self):
         for _ in range(5):
             self.m.tap('b', 40)
@@ -105,6 +116,23 @@ def main():
         g.m.tap(button, 14, 4)
     g.m.frames(30)
     tell(g.now() == [(120, 91), (80, 99), (80, 99)], f'four casts in a row, a press every 18 frames: {g.now()}')
+    g.leave()
+
+    g.party(HEAL, 0, (40, 40, 0))
+    g.ask(0)
+    g.m.frames(30)
+    still, turns = g.portrait(), 0
+    for hurt in True, True, False:
+        if not hurt:
+            g.put(0, 0x80, 900)
+        g.m.send('input c', 'ok input')
+        for frame in range(30):
+            g.m.frames(1)
+            if frame == 6:
+                g.m.send('input_release c', 'ok input_release')
+            turns += g.portrait() != still
+    g.m.tap('down', 40)
+    tell(turns == 0 and g.portrait() != still, f'the portrait stands still when someone is healed or refused ({turns} of 90 pictures differ), and is another\'s further down')
     g.leave()
 
     g.party(HEAL, 1, (40, 900, 0), 5)

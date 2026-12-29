@@ -19,6 +19,7 @@ FUN_06070728:
     mov.l r13, @-r15
     mov.l r14, @-r15
     sts.l pr, @-r15
+    add #-0x4, r15                      /* the portrait beside the list */
     mov r5, r8                          /* the place in the list */
     mov r6, r14                         /* the question above it */
     mov.l .L_action, r9                 /* who, -, spell, -, on whom, -1 */
@@ -39,6 +40,7 @@ FUN_06070728:
     mov.l .L_choose, r0
     jsr @r0
     mov #0x0, r7
+    mov.l r2, @r15                      /* FUN_06074D40, the last that one calls, leaves it there and lets it turn away */
     exts.w r0, r8
     mov r8, r0
     cmp/eq #-0x1, r0
@@ -160,11 +162,14 @@ FUN_06070728:
     mov.l .L_play, r0
     jsr @r0
     nop
+    mov.l @r15, r0                      /* it stays: one that is there when the list is asked again doesn't turn */
+    mov.l .L_portrait, r1
     bra .L_ask
-    nop
+    mov.l r0, @r1
 
 .L_answer:
     mov r8, r0
+    add #0x4, r15
     lds.l @r15+, pr
     mov.l @r15+, r14
     mov.l @r15+, r13
@@ -195,6 +200,8 @@ FUN_06070728:
     .4byte FUN_060671A4
 .L_party:
     .4byte VAR_06079B60
+.L_portrait:
+    .4byte VAR_0607B7B0
 .L_name:
     .4byte FUN_0606DD88
 .L_say:

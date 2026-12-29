@@ -21,6 +21,9 @@ from programs import BASES, ROOT  # noqa: E402
 SOURCE = os.path.join(ROOT, 'src', 'options', 'quick_heal.s')
 NAME, END = 'FUN_06070728', 'DAT_0607099C'      # the test window, and what is behind it
 MENU, ASKED, ASKS_AT = 'FUN_06065688', 'FUN_060671A4', 0x0606579C - 0x06065688
+# What leaves the portrait in R2 when ASKED has answered: the whole of the function that lets it turn away, and the way out behind its call.
+R2 = (('FUN_06074D40', 0, '644f4408d10a341cd10a6110d30a611c21188f016242d30922288d11e1009005023690040215e100000b2412'),
+      (ASKED, 0x18C, '410be40061c331bc611fa1676013'))
 BASE = BASES['X02.BIN']
 NOP = b'\x00\x09'
 
@@ -47,6 +50,10 @@ def quick(program, here=None, main=None):
     asks = at(MENU) - BASE + ASKS_AT
     if program[asks:asks + 4] != struct.pack('>I', at(ASKED)):
         raise SystemExit(f'quick_heal: {MENU} does not ask {ASKED} at {asks + BASE:08X}')
+    for name, offset, code_there in R2:
+        spot = at(name) - BASE + offset
+        if program[spot:spot + len(code_there) // 2].hex() != code_there:
+            raise SystemExit(f'quick_heal: {name} is not the one that leaves the portrait in R2')
     print(f'quick heal: {len(code)} of {room} bytes at {at(NAME):08X}')
     new = bytearray(program)
     new[start:start + room] = code + NOP * ((room - len(code)) // 2)
