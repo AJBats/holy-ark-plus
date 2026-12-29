@@ -3,7 +3,7 @@
 One emulator saves at a church, goes into a dungeon and saves there with X on the map screen, as a new file. The church's file has to be the
 same afterwards, byte for byte. Then it spoils what is in memory, goes to the title, loads the quick save, walks, and saves at the church again over the quick save.
 For each MAP another one saves, loads and compares with a third that casts the game's own Return on the same spot: the same map, place,
-direction, party and story. In map 531, and with flag 0x89 set, X has to do nothing."""
+direction, party and story. In map 531, and with flag 0x89 set, X has to do nothing. HOLD: as in tests/heal.py."""
 import glob
 import os
 import struct
@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 sys.path[:0] = ['tests', 'tools']
-from heal import MAP, Game  # noqa: E402
+from heal import HOLD, MAP, Game  # noqa: E402
 from med import Mednafen  # noqa: E402
 
 STATE, FLAGS, HERO, RETURN, CHURCH = 0x06021880, 0x06021500, 0x06021710, 0x26, 103
@@ -58,7 +58,7 @@ class Play(Game):
 
     def keys(self, s, wait=60):
         for c in s:
-            self.m.tap(KEYS[c], wait)
+            self.m.tap(KEYS[c], wait, HOLD)
 
     def look(self):
         path = f'build/shots/qs_{self.tag}.png'

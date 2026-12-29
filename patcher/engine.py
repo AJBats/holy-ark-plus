@@ -12,7 +12,7 @@ that offset of its source.
     fast      the speedup: sectors (the track's length), files, sectors changed otherwise ([lba, [[offset, hex]...]]...)
       files   [{lba, size: the game's file; to: where ours goes; length; lists: [copy list...]; ops: copy list}]
               each of lists makes one unpacked picture list from pictures(the file); packed, they follow the file as the source of ops
-    options   {'easy' (easy pixie attack), 'heal' (quick heal): {'plain'|'fast': sectors changed as above}}, on the game's own disc and on
+    options   {'easy' (easy pixie attack), 'heal' (quick heal), 'save' (quick save): {'plain'|'fast': sectors changed as above}}, on the game's own disc and on
               the fast one; no two change the same sector
     sha1      {'fast+easy' and so on, in the order of CHOICES: the SHA-1 of the disc with these}
 """
@@ -29,7 +29,7 @@ from array import array
 from lzw16 import FAR, LONG, unpack
 
 MAGIC = b'SHAPATCH'
-CHOICES = 'fast', 'easy', 'heal'
+CHOICES = 'fast', 'easy', 'heal', 'save'
 SECTOR, USER, HDR = 2352, 2048, 16
 END_CODE = 0x7FFF
 LISTS, HEAD = (0x84, 0x88, 0x8C), 0x0022C000        # where a map's pictures are: tools/turn_textures.py

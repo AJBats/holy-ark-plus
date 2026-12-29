@@ -31,3 +31,9 @@ Quick Heal
 
 Heal and Healing work right away from the menu.
 The party list stays open so you can keep healing.
+
+
+Quick Save
+
+Press X on the map screen to save in a dungeon.
+When you load it, you start where Return would take you.

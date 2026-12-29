@@ -43,7 +43,7 @@ def main():
          '--exclude-module', 'numpy', '--exclude-module', 'PIL', '--distpath', os.path.join(OUT, 'dist'), '--workpath', os.path.join(OUT, 'work'),
          '--specpath', OUT, os.path.join(ROOT, 'patcher', 'patcher.py')])
     folder = os.path.join(OUT, 'dist', NAME)
-    run([os.path.join(folder, NAME + '.exe'), '--disc', cue, '--out', disc, '--easy-pixies', '--quick-heal'])
+    run([os.path.join(folder, NAME + '.exe'), '--disc', cue, '--out', disc, '--easy-pixies', '--quick-heal', '--quick-save'])
     print('the packed program makes the disc with every option')
     crlf = lambda text: re.sub(r'\r?\n', '\r\n', text)
     readme = open(os.path.join(ROOT, 'patcher', 'README.txt'), encoding='utf-8').read()

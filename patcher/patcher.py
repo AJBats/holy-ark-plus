@@ -1,7 +1,7 @@
 """The program players download: a window that takes their own rip of the game and the changes they want, and writes the patched disc
 (engine.py does the work). Given --disc, it does so without a window:
 
-    patcher.py --disc <.cue or .zip> --out <folder> [--no-speedup] [--easy-pixies] [--quick-heal]
+    patcher.py --disc <.cue or .zip> --out <folder> [--no-speedup] [--easy-pixies] [--quick-heal] [--quick-save]
 """
 import argparse
 import ctypes
@@ -21,9 +21,9 @@ if not getattr(sys, 'frozen', False):
     sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), 'tools')]
 import engine  # noqa: E402
 
-TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.5'
+TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.6'
 NAME = 'Shining the Holy Ark (patched)'
-LABELS = {'fast': 'FPS boost', 'easy': 'Easy Pixie Attack', 'heal': 'Quick Heal'}
+LABELS = {'fast': 'FPS boost', 'easy': 'Easy Pixie Attack', 'heal': 'Quick Heal', 'save': 'Quick Save'}
 
 
 def patch_file():
@@ -186,10 +186,11 @@ def main():
     ap.add_argument('--no-speedup', action='store_true', help='no FPS boost')
     ap.add_argument('--easy-pixies', action='store_true', help='Easy Pixie Attack')
     ap.add_argument('--quick-heal', action='store_true', help='Quick Heal')
+    ap.add_argument('--quick-save', action='store_true', help='Quick Save')
     args = ap.parse_args()
     if args.disc:
         try:
-            print(make(patch_file(), args.disc, args.out or default_out(), {name for name, on in zip(engine.CHOICES, (not args.no_speedup, args.easy_pixies, args.quick_heal)) if on}))
+            print(make(patch_file(), args.disc, args.out or default_out(), {name for name, on in zip(engine.CHOICES, (not args.no_speedup, args.easy_pixies, args.quick_heal, args.quick_save)) if on}))
         except engine.PatchError as e:
             sys.exit(str(e))
         return

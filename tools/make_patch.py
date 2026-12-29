@@ -21,6 +21,7 @@ sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'patcher')]
 import engine  # noqa: E402
 import heal  # noqa: E402
 import pixie  # noqa: E402
+import save  # noqa: E402
 import numpy as np  # noqa: E402
 from build_programs import TOOLS, labels  # noqa: E402
 from cdimage import Image  # noqa: E402
@@ -28,7 +29,9 @@ from engine import HDR, HEAD, LISTS, SECTOR, USER, pack, sections  # noqa: E402
 from lzw16 import unpack  # noqa: E402
 
 BLOCK = 8                   # copies shorter than this aren't looked for
-OPTIONS = {'easy': ('x03', pixie.easy), 'heal': ('x02', heal.quick)}       # {name: (the program it changes, what changes it)}
+# {name: (the programs it changes, what changes them)}
+OPTIONS = {'easy': (('x03',), lambda x03, *of: (pixie.easy(x03, *of),)), 'heal': (('x02',), lambda x02, *of: (heal.quick(x02, *of),)),
+           'save': (('x01', 'x02'), save.quick)}
 
 
 def windows(a):
@@ -193,11 +196,15 @@ def changes(old, new):
 
 def with_option(track, img, name, of=None):
     """The changes of an option: OPTIONS' name on this track. of: a program's name -> its labels, on a disc of ours"""
-    program, change = OPTIONS[name]
-    lba, size = next((lba, size) for path, lba, size, _ in img.records() if path.endswith(program.upper() + '.BIN'))
-    out, n = engine.Track(track), (size + USER - 1) // USER
-    data = out.read(lba, n * USER)
-    out.write(lba, change(data[:size], *((of(program), of('main')) if of else ())) + data[size:])
+    programs, change = OPTIONS[name]
+    out, places, data = engine.Track(track), [], []
+    for program in programs:
+        lba, size = next((lba, size) for path, lba, size, _ in img.records() if path.endswith(program.upper() + '.BIN'))
+        places.append((lba, size))
+        data.append(out.read(lba, (size + USER - 1) // USER * USER))
+    new = change(*(d[:size] for d, (_, size) in zip(data, places)), *([of(p) for p in (*programs, 'main')] if of else ()))
+    for (lba, size), d, x in zip(places, data, new):
+        out.write(lba, x + d[size:])
     return changes(track, bytes(out.finish()))
 
 
@@ -239,6 +246,10 @@ def main():
         rest = changes(bytes(t.raw), target)
         of = lambda n: labels(os.path.join(ours, 'elf', f'{n}.elf'), TOOLS)
         options = {name: {'plain': with_option(base, game, name), 'fast': with_option(target, fast, name, of)} for name in OPTIONS}
+        for on in 'plain', 'fast':
+            lbas = [lba for o in options.values() for lba, _ in o[on]]
+            if len(lbas) != len(set(lbas)):
+                sys.exit(f'two options change the same sector, {on}')
         discs = {}                      # {the choices: SHA-1 of the disc}
         for n in range(1, 1 << len(engine.CHOICES)):
             wanted = [c for i, c in enumerate(engine.CHOICES) if n >> i & 1]

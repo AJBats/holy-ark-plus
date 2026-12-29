@@ -1,7 +1,7 @@
 # quick-save
 
 **Goal:** Alan can save from the Start (map) screen of a dungeon, with the game's own save menu, as insurance against crashes while testing.
-For Alan's test discs only: it is not in the patcher, and no normal build has it. `tools/save.py` puts it on a finished disc.
+An option of the patcher, off unless chosen (Alan, 2026-12-29; at first it was for test discs only). `tools/save.py` puts it on a finished disc.
 
 **Done when:** X on the map screen saves as if Return had been cast, a church save beside it stays the same byte for byte, the quick save loads
 and a church can save over it: `tests/quick_save.py`. Alan has played with it and says it is good.
@@ -54,8 +54,8 @@ Not checked: the Saturn, a save on a cartridge, and a memory that is full.
 
 ## Concluded
 
-Alan, 2026-12-29, after playing with it in the emulator: "ok looks good." It stays a tool for Alan's test discs: `tools/save.py` puts it on a
-finished disc, nothing in `make`, `tools/mkdisc.py` or the patcher uses it.
+Alan, 2026-12-29, after playing with it in the emulator: "ok looks good." Later that day: "I changed my mind about the quick save
+not being in the patcher build, we should include it."
 
 The branch stands on `patcher` (it uses `tools/pixie.py` and `tests/heal.py`), which is not in main. It merges after that one, so that
 main doesn't get the patcher by way of this.

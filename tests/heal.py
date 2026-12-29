@@ -1,10 +1,10 @@
-"""heal.py QUICK.cue PLAIN.cue [HOLD]: quick heal against the same casts on the disc it was put on top of.
+"""heal.py QUICK.cue PLAIN.cue: quick heal against the same casts on the disc it was put on top of.
 
 Both boot by themselves and keep no state. In the forest every level of Heal and Healing is cast from the menu on one of the party, and
 some other spells: afterwards the whole party's records have to be the same on both. On the quick disc a cast has to be in the list within
 a second; then the rest: many in a row, someone at full HP, someone fallen, too little MP, and back to the walk.
 
-HOLD: for how many frames each button is down, 6. The game without the FPS boost draws a frame so seldom that it can miss so short a
+HOLD, in the environment: for how many frames each button is down, 6. The game without the FPS boost draws a frame so seldom that it can miss so short a
 press: 12 there."""
 import os
 import struct
@@ -20,7 +20,7 @@ from med import Mednafen  # noqa: E402
 MAP, PARTY, SIZE = 0x06021888, 0x06020730, 0xCC
 SEATS = 0, 1, 5                                                 # Arthur, Melody, Folte: the three who are there
 HEAL, HEALING, AURA, ANTIDOTE = 0x1D, 0x22, 0x1E, 0x21
-HOLD = int(sys.argv[3]) if len(sys.argv) > 3 else 6
+HOLD = int(os.environ.get('HOLD', 6))
 COST = {HEAL: (2, 4, 6, 8), HEALING: (2, 4, 6, 8)}
 CASTS = [(s, level, whom) for s in (HEAL, HEALING) for level, whom in enumerate((1, 0, 2, 1))] + [(AURA, 1, None), (ANTIDOTE, 0, 1)]
 
