@@ -1,6 +1,8 @@
 # Holy Ark Plus
 
-FPS patch for Shining the Holy Ark on the Saturn. The towns run at about 12 fps in the original, this gets them up to 30.
+FPS patch for Shining the Holy Ark on the Saturn. The towns drop to about 12 fps in the original, this gets them up to 30.
+
+![Walking through Enrich, original on the left, Holy Ark Plus on the right](docs/enrich-side-by-side.gif)
 
 It also has a few extras. They're all optional and off by default:
 
