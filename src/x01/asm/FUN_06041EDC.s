@@ -1,0 +1,25 @@
+/* FUN_06041EDC: the disc's 06041EDC-06041F03 */
+    .global FUN_06041EDC
+FUN_06041EDC:
+    mov.l .L_VAR_06046D20_06041EFC, r2
+    mov.l @r2, r3
+    mov r3, r1
+    add #0x4, r1
+    mov.l r1, @r2
+    mov.l @r3, r3
+    mov.l .L_VAR_06046DD8_06041F00, r1
+    mov.l @r1, r2
+    mov.w .L_wpool_06041EFA, r0
+    mov.l r3, @(r0, r2)
+    add #0x64, r2
+    mov.w @r2, r1
+    add #0x2, r1
+    rts
+    mov.w r1, @r2
+.L_wpool_06041EFA:
+    .2byte 0x00A0
+    .balign 4
+.L_VAR_06046D20_06041EFC:
+    .4byte VAR_06046D20
+.L_VAR_06046DD8_06041F00:
+    .4byte VAR_06046DD8

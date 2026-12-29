@@ -1,0 +1,26 @@
+/* The m561 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m561/ram.s"
+    .text
+    .include "src/maps/m561/asm/DAT_0604A000.s"
+    .include "src/maps/m561/asm/FUN_0604A018.s"
+    .include "src/maps/m561/asm/FUN_0604A068.s"
+    .include "src/maps/m561/asm/FUN_0604A1A8.s"
+    .include "src/maps/m561/asm/FUN_0604A228.s"
+    .include "src/maps/m561/asm/FUN_0604A248.s"
+    .include "src/maps/m561/asm/FUN_0604A270.s"
+    .include "src/maps/m561/asm/FUN_0604A2CC.s"
+    .include "src/maps/m561/asm/FUN_0604A384.s"
+    .include "src/maps/m561/asm/FUN_0604A398.s"
+    .include "src/maps/m561/asm/FUN_0604A484.s"
+    .include "src/maps/m561/asm/FUN_0604A658.s"
+    .include "src/maps/m561/asm/FUN_0604A738.s"
+    .include "src/maps/m561/asm/FUN_0604A7E0.s"
+    .include "src/maps/m561/asm/FUN_0604A8AC.s"
+    .include "src/maps/m561/asm/FUN_0604A978.s"
+    .include "src/maps/m561/asm/FUN_0604AB14.s"
+    .include "src/maps/m561/asm/FUN_0604ABAC.s"
+    .include "src/maps/m561/asm/DAT_0604ADFC.s"
+    .include "src/maps/m561/asm/DAT_0604AE04.s"
+    .global program_end
+program_end:

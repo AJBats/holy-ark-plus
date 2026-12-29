@@ -1,0 +1,138 @@
+/* DAT_0602C000: the disc's 0602C000-0602C1EB, data */
+    .global DAT_0602C000
+    .balign 4
+DAT_0602C000:
+    .4byte FUN_0602C1EC
+DAT_0602C004:
+    .4byte FUN_0602E89C
+    .4byte FUN_0602E874
+    .4byte FUN_0602C1F0
+    .4byte FUN_0602C270
+    .4byte FUN_0602C2AC
+    .4byte FUN_0602C8FC
+    .4byte FUN_0602C3A8
+    .4byte FUN_0602C720
+    .4byte FUN_0602C6B8
+    .4byte FUN_0603B04C
+    .4byte FUN_0602CEF4
+DAT_0602C030:
+    .4byte FUN_0602CF44
+DAT_0602C034:
+    .4byte FUN_0602CF70
+    .4byte FUN_0602C330
+    .4byte FUN_0602C360
+    .4byte FUN_0603B050
+    .4byte FUN_0603B160
+    .4byte FUN_0603B0B8
+DAT_0602C04C:
+    .4byte FUN_0602CA1C
+    .4byte FUN_0602CA78
+    .4byte FUN_0602CA9C
+    .4byte FUN_0602CB44
+    .4byte FUN_0602CB84
+    .4byte FUN_0602CBE8
+    .4byte FUN_0602CC6C
+    .4byte FUN_0602CCCC
+DAT_0602C06C:
+    .4byte FUN_0602CCE8
+    .4byte FUN_0602C684
+    .4byte FUN_0602CA60
+DAT_0602C078:
+    .4byte FUN_0602D578
+    .4byte FUN_0602CB5C
+DAT_0602C080:
+    .4byte FUN_0602CBA4
+DAT_0602C084:
+    .4byte FUN_0602CC40
+    .4byte FUN_0602CC88
+    .4byte FUN_06034994
+    .4byte FUN_06031EF0
+    .4byte FUN_06032D9C
+    .4byte FUN_06034A40
+    .4byte FUN_06035310
+    .4byte FUN_06035014
+    .4byte FUN_06035050
+    .4byte FUN_06035220
+    .4byte FUN_06035234
+    .4byte FUN_0603528C
+    .4byte FUN_06034DF8
+    .4byte FUN_060349A0
+    .4byte FUN_0603700C
+    .4byte FUN_06038658
+    .4byte FUN_06038588
+    .4byte FUN_06035400
+    .4byte FUN_060374EC
+    .4byte FUN_0603671C
+    .4byte FUN_060349CC
+    .4byte FUN_0602D2EC
+    .4byte FUN_0602D2F0
+    .4byte FUN_0602D2F4
+    .4byte FUN_06039790
+    .4byte FUN_060397D4
+    .4byte FUN_06039848
+    .4byte FUN_060398BC
+    .4byte FUN_0602CE18
+    .4byte FUN_060356FC
+    .4byte FUN_06036798
+    .4byte FUN_0602D348
+    .4byte FUN_0602CFD0
+    .4byte FUN_0602D270
+    .4byte FUN_06036E30
+    .4byte FUN_060352C0
+    .4byte FUN_060352E8
+    .4byte FUN_06036E70
+    .4byte FUN_06034BE0
+    .4byte FUN_0602CD74
+DAT_0602C124:
+    .4byte FUN_06034C50
+    .4byte FUN_06034D08
+    .4byte FUN_0602CF10
+    .4byte FUN_060308B8
+    .4byte FUN_0603093C
+    .4byte FUN_060309C0
+    .4byte FUN_06030A3C
+    .4byte FUN_06030AE0
+    .4byte FUN_06030B20
+    .4byte FUN_06034918
+    .4byte FUN_06035F04
+    .4byte FUN_06030B60
+    .4byte FUN_0602D5F4
+    .4byte FUN_06034924
+    .4byte FUN_0603A800
+    .4byte FUN_06039A78
+    .4byte FUN_06039A8C
+    .4byte FUN_06039AD0
+    .4byte FUN_06039C00
+    .4byte FUN_06039BC8
+DAT_0602C174:
+    .4byte FUN_0603A87C
+    .4byte FUN_0603A888
+    .4byte FUN_0603A8D0
+    .4byte FUN_060372DC
+DAT_0602C184:
+    .4byte FUN_0603AE78
+    .4byte FUN_0603AC28
+    .4byte FUN_0603ADEC
+    .4byte FUN_0603A920
+    .4byte FUN_0603AE84
+    .4byte FUN_06035F14
+    .4byte FUN_06035DA8
+    .4byte FUN_06035EE8
+    .4byte FUN_06034930
+    .4byte FUN_06030568
+    .4byte FUN_0603AED0
+    .4byte FUN_0603AFD8
+    .4byte FUN_06034958
+    .4byte FUN_06035F94
+    .4byte FUN_060378B4
+    .4byte FUN_06036988
+    .4byte FUN_06034988
+    .4byte FUN_06030C84
+    .4byte FUN_0603A908
+    .4byte FUN_06039C8C
+    .4byte FUN_0603A360
+    .4byte FUN_060300C4
+    .4byte FUN_0603B228
+    .4byte FUN_0603586C
+    .4byte FUN_0603B004
+    .4byte FUN_06030C78

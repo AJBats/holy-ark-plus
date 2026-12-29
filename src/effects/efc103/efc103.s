@@ -1,0 +1,25 @@
+/* The efc103 program, its files in order. */
+    .include "src/slots.s"
+    .text
+    .include "src/effects/efc103/asm/DAT_06052000.s"
+    .include "src/effects/efc103/asm/FUN_06052010.s"
+    .include "src/effects/efc103/asm/FUN_0605208C.s"
+    .include "src/effects/efc103/asm/FUN_060520D8.s"
+    .include "src/effects/efc103/asm/FUN_0605214C.s"
+    .include "src/effects/efc103/asm/FUN_06052194.s"
+    .include "src/effects/efc103/asm/FUN_06052288.s"
+    .include "src/effects/efc103/asm/FUN_060522C0.s"
+    .include "src/effects/efc103/asm/FUN_06052358.s"
+    .include "src/effects/efc103/asm/FUN_060523F0.s"
+    .include "src/effects/efc103/asm/FUN_060524E8.s"
+    .include "src/effects/efc103/asm/FUN_060525D4.s"
+    .include "src/effects/efc103/asm/FUN_06052650.s"
+    .include "src/effects/efc103/asm/FUN_06052688.s"
+    .include "src/effects/efc103/asm/FUN_06052718.s"
+    .include "src/effects/efc103/asm/FUN_060527A8.s"
+    .include "src/effects/efc103/asm/FUN_060527BC.s"
+    .include "src/effects/efc103/asm/FUN_060527C0.s"
+    .include "src/effects/efc103/asm/DAT_060527D4.s"
+    .include "src/effects/efc103/asm/DAT_060527D8.s"
+    .global program_end
+program_end:

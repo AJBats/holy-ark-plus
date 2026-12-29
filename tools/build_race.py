@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Build the race program, build/race/race.bin (DAYTONA/RACE.BIN), from src/race.
+
+usage: build_race.py [--tools PREFIX] [--master FILE] [--out FILE] [--expect SHA1]
+
+Assembles src/race/race.s, which includes the rest, and links it with src/race/race.ld,
+with the SH-2 binutils (PREFIX: their path and prefix; tools/sh-gcc's by default). It
+needs no file from CCE's disc, only the builds of the main program and of CMVDATA.BIN's
+tables, for where things are in them (tools/main_syms.py, tools/tuning_syms.py). The .elf beside the .bin holds every label, where
+tools/race_syms.py looks addresses up.
+"""
+import argparse
+import hashlib
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import main_syms  # noqa: E402
+import tuning_syms  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOLS = os.path.join(ROOT, 'tools', 'sh-gcc', 'bin', 'sh2eb-elf-')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--tools', default=TOOLS)
+    ap.add_argument('--master', default=os.path.join(ROOT, 'src', 'race', 'race.s'))
+    ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'race', 'race.bin'))
+    ap.add_argument('--expect', help='fail unless the result has this SHA-1')
+    a = ap.parse_args()
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    stem = os.path.splitext(a.out)[0]
+    for cmd in ([a.tools + 'as', '-big', '-L', '-I', ROOT, a.master, '-o', stem + '.o'],
+                [a.tools + 'ld', '-T', os.path.join(ROOT, 'src', 'race', 'race.ld'), stem + '.o',
+                 main_syms.linker_names(stem + '_main.ld'), tuning_syms.linker_names(stem + '_tuning.ld'),
+                 '-o', stem + '.elf'],
+                [a.tools + 'objcopy', '-O', 'binary', stem + '.elf', a.out]):
+        r = subprocess.run(cmd)
+        if r.returncode:
+            sys.exit(r.returncode)
+    data = open(a.out, 'rb').read()
+    sha = hashlib.sha1(data).hexdigest()
+    print(f'{a.out}: {len(data)} bytes, sha1 {sha}')
+    if a.expect and sha != a.expect:
+        sys.exit(f'expected {a.expect}')
+    if a.expect:
+        print('byte-identical')
+
+
+if __name__ == '__main__':
+    main()

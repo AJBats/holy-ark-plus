@@ -1,0 +1,28 @@
+/* The m144 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m144/ram.s"
+    .text
+    .include "src/maps/m144/asm/DAT_0604A000.s"
+    .include "src/maps/m144/asm/FUN_0604A018.s"
+    .include "src/maps/m144/asm/FUN_0604A068.s"
+    .include "src/maps/m144/asm/FUN_0604A1A8.s"
+    .include "src/maps/m144/asm/FUN_0604A228.s"
+    .include "src/maps/m144/asm/FUN_0604A280.s"
+    .include "src/maps/m144/asm/FUN_0604A2EC.s"
+    .include "src/maps/m144/asm/FUN_0604A5FC.s"
+    .include "src/maps/m144/asm/FUN_0604A728.s"
+    .include "src/maps/m144/asm/FUN_0604A78C.s"
+    .include "src/maps/m144/asm/FUN_0604A7D8.s"
+    .include "src/maps/m144/asm/FUN_0604A84C.s"
+    .include "src/maps/m144/asm/FUN_0604A850.s"
+    .include "src/maps/m144/asm/FUN_0604A854.s"
+    .include "src/maps/m144/asm/FUN_0604A858.s"
+    .include "src/maps/m144/asm/FUN_0604A8B0.s"
+    .include "src/maps/m144/asm/FUN_0604A908.s"
+    .include "src/maps/m144/asm/FUN_0604A95C.s"
+    .include "src/maps/m144/asm/FUN_0604AA04.s"
+    .include "src/maps/m144/asm/FUN_0604AAD0.s"
+    .include "src/shared/wait_fields.s"
+    .include "src/maps/m144/asm/DAT_0604ABAC.s"
+    .global program_end
+program_end:

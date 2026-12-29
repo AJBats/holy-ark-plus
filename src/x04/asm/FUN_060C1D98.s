@@ -1,0 +1,42 @@
+/* FUN_060C1D98: the disc's 060C1D98-060C1DE3 */
+    .global FUN_060C1D98
+FUN_060C1D98:
+    mov.l r8, @-r15
+    mov.l r9, @-r15
+    mov.l r10, @-r15
+    sts.l pr, @-r15
+    mov r4, r8
+    mov r5, r10
+    exts.w r8, r8
+    exts.w r10, r10
+    mov.l .L_VAR_060CBE6A_060C1DD8, r1
+    mov.l .L_FUN_060C3780_060C1DDC, r0
+    mov.w @r1, r4
+    jsr @r0
+    mov #0x1E, r5
+    mov.l .L_FUN_060C3708_060C1DE0, r9
+    mov r8, r6
+    mov r10, r5
+    jsr @r9
+    mov #0x3E, r4
+    mov #0x5B, r6
+    mov r10, r5
+    jsr @r9
+    mov #0x44, r4
+    mov #0x1, r6
+    mov r10, r5
+    jsr @r9
+    mov #0x1C, r4
+    lds.l @r15+, pr
+    mov.l @r15+, r10
+    mov.l @r15+, r9
+    rts
+    mov.l @r15+, r8
+    .2byte 0x0000
+    .balign 4
+.L_VAR_060CBE6A_060C1DD8:
+    .4byte VAR_060CBE6A
+.L_FUN_060C3780_060C1DDC:
+    .4byte FUN_060C3780
+.L_FUN_060C3708_060C1DE0:
+    .4byte FUN_060C3708

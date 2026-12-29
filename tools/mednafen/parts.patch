@@ -1,0 +1,124 @@
+--- a/src/cdrom/CDAccess_Image.cpp
++++ b/src/cdrom/CDAccess_Image.cpp
+@@ -43,6 +43,10 @@
+ 
+ #include "CDAFReader.h"
+ 
++#include "lec.h"
++
++#include <zlib.h>
++
+ #include <map>
+ 
+ namespace Mednafen
+@@ -50,6 +54,79 @@
+ 
+ using namespace CDUtility;
+ 
++//
++// A track kept as its differences from another file: "SHAPARTS", then little-endian uint32s: version(1), CRC-32 of the whole track,
++// its sectors, the sectors of data it brings, the packed sizes of the table and of that data, the length of the other file's name;
++// the name (from this file's folder), the table and the data, both zlib's. The table has a uint32 a sector: all ones for the other
++// file's sector as it is; with the top bit set, the user data the rest of it numbers; else the user data of that sector of the other file.
++// The whole track is put together in memory. Any other file is handed back as it is.
++//
++static Stream* OpenTrackFile(VirtualFS* vfs, const std::string& path, bool image_memcache)
++{
++ std::unique_ptr<Stream> f(vfs->open(path, VirtualFS::MODE_READ));
++ uint8 magic[8];
++
++ if(f->read(magic, 8, false) != 8 || memcmp(magic, "SHAPARTS", 8))
++ {
++  f->rewind();
++  if(image_memcache)
++   return new MemoryStream(f.release());
++  f->require_fast_seekable();
++  return f.release();
++ }
++
++ uint32 h[7];
++ for(unsigned i = 0; i < 7; i++)
++  h[i] = f->get_LE<uint32>();
++ const uint32 sectors = h[2], own = h[3];
++ if(h[0] != 1 || sectors > 450000 || own > sectors || h[4] > (1U << 24) || h[5] > (1U << 30) || h[6] > 4096)
++  throw MDFN_Error(0, _("\"%s\" is not a parts file this version reads."), vfs->get_human_path(path).c_str());
++
++ std::string name(h[6], 0);
++ f->read(&name[0], name.size());
++ std::vector<uint8> packed(h[4]), table((size_t)sectors * 4), data((size_t)own * 2048);
++ uLongf n = table.size();
++ f->read(packed.data(), packed.size());
++ bool ok = uncompress(table.data(), &n, packed.data(), packed.size()) == Z_OK && n == table.size();
++ packed.resize(h[5]);
++ f->read(packed.data(), packed.size());
++ n = data.size();
++ ok = ok && (!own || (uncompress(data.data(), &n, packed.data(), packed.size()) == Z_OK && n == data.size()));
++ if(!ok)
++  throw MDFN_Error(0, _("\"%s\" is damaged."), vfs->get_human_path(path).c_str());
++
++ std::string dir;
++ vfs->get_file_path_components(path, &dir);
++ const std::string base_path = vfs->eval_fip(dir, name, true);
++ MemoryStream base(vfs->open(base_path, VirtualFS::MODE_READ));
++ const uint32 base_sectors = base.size() / 2352;
++ std::unique_ptr<MemoryStream> out(new MemoryStream((uint64)sectors * 2352, -1));
++ uint8* o = out->map();
++ const uint8* b = base.map();
++
++ for(uint32 i = 0; i < sectors; i++, o += 2352)
++ {
++  const uint32 t = MDFN_de32lsb(&table[i * 4]);
++  const uint32 from = (t == 0xFFFFFFFF) ? i : (t & 0x7FFFFFFF);
++
++  if(from >= ((t != 0xFFFFFFFF && (t >> 31)) ? own : base_sectors))
++   throw MDFN_Error(0, _("\"%s\" is damaged."), vfs->get_human_path(path).c_str());
++  if(t == 0xFFFFFFFF)
++   memcpy(o, b + (size_t)i * 2352, 2352);
++  else
++  {
++   memset(o, 0, 2352);
++   memcpy(o + 16, (t >> 31) ? &data[(size_t)from * 2048] : b + (size_t)from * 2352 + 16, 2048);
++   lec_encode_mode1_sector(i + 150, o);
++  }
++ }
++
++ if(crc32(crc32(0, NULL, 0), out->map(), (uInt)((uint64)sectors * 2352)) != h[1])
++  throw MDFN_Error(0, _("\"%s\" does not fit \"%s\"."), vfs->get_human_path(path).c_str(), vfs->get_human_path(base_path).c_str());
++
++ return out.release();
++}
++
+ enum
+ {
+  CDRF_SUBM_NONE = 0,
+@@ -211,13 +288,7 @@
+ 
+   efn = vfs->eval_fip(base_dir, filename);
+ 
+-  if(image_memcache)
+-   track->fp = new MemoryStream(vfs->open(efn, VirtualFS::MODE_READ));
+-  else
+-  {
+-   track->fp = vfs->open(efn, VirtualFS::MODE_READ);
+-   track->fp->require_fast_seekable();
+-  }
++  track->fp = OpenTrackFile(vfs, efn, image_memcache);
+ 
+   toc_streamcache[filename] = track->fp;
+  }
+@@ -646,14 +717,9 @@
+      }
+ 
+      std::string efn = vfs->eval_fip(base_dir, args[0]);
+-     TmpTrack.fp = vfs->open(efn, VirtualFS::MODE_READ);
++     TmpTrack.fp = OpenTrackFile(vfs, efn, image_memcache);
+      TmpTrack.FirstFileInstance = 1;
+ 
+-     if(image_memcache)
+-      TmpTrack.fp = new MemoryStream(TmpTrack.fp);
+-     else
+-      TmpTrack.fp->require_fast_seekable();
+-
+      if(!MDFN_strazicmp(args[1].c_str(), "BINARY"))
+      {
+       //TmpTrack.Format = TRACK_FORMAT_DATA;

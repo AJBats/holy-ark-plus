@@ -1,0 +1,10 @@
+/* DAT_060149B8: the disc's 060149B8-060149C7, data */
+    .global DAT_060149B8
+DAT_060149B8:
+    .2byte 0x0FA0
+DAT_060149BA:
+    .2byte 0x03E8
+DAT_060149BC:
+    .byte 0x00, 0x00, 0x2F, 0x28
+DAT_060149C0:
+    .byte 0x00, 0x01, 0x1A, 0xF0, 0x00, 0x00, 0x80, 0x00

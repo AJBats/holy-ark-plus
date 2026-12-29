@@ -1,0 +1,26 @@
+/* The m533 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m533/ram.s"
+    .text
+    .include "src/maps/m533/asm/DAT_0604A000.s"
+    .include "src/maps/m533/asm/FUN_0604A018.s"
+    .include "src/maps/m533/asm/FUN_0604A068.s"
+    .include "src/maps/m533/asm/FUN_0604A1A8.s"
+    .include "src/maps/m533/asm/FUN_0604A228.s"
+    .include "src/maps/m533/asm/FUN_0604A248.s"
+    .include "src/maps/m533/asm/FUN_0604A2A4.s"
+    .include "src/maps/m533/asm/FUN_0604A36C.s"
+    .include "src/maps/m533/asm/FUN_0604A388.s"
+    .include "src/maps/m533/asm/FUN_0604A430.s"
+    .include "src/maps/m533/asm/FUN_0604A604.s"
+    .include "src/maps/m533/asm/FUN_0604A6E4.s"
+    .include "src/maps/m533/asm/FUN_0604A7C0.s"
+    .include "src/maps/m533/asm/FUN_0604A868.s"
+    .include "src/maps/m533/asm/FUN_0604A934.s"
+    .include "src/maps/m533/asm/FUN_0604AA00.s"
+    .include "src/maps/m533/asm/FUN_0604AB9C.s"
+    .include "src/maps/m533/asm/FUN_0604AC34.s"
+    .include "src/maps/m533/asm/DAT_0604AE84.s"
+    .include "src/maps/m533/asm/DAT_0604AE94.s"
+    .global program_end
+program_end:

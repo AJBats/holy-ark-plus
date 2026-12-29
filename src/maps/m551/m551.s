@@ -1,0 +1,26 @@
+/* The m551 program, its files in order. */
+    .include "src/slots.s"
+    .include "src/maps/m551/ram.s"
+    .text
+    .include "src/maps/m551/asm/DAT_0604A000.s"
+    .include "src/maps/m551/asm/FUN_0604A018.s"
+    .include "src/maps/m551/asm/FUN_0604A068.s"
+    .include "src/maps/m551/asm/FUN_0604A1A8.s"
+    .include "src/maps/m551/asm/FUN_0604A22A.s"
+    .include "src/maps/m551/asm/FUN_0604A234.s"
+    .include "src/maps/m551/asm/FUN_0604A288.s"
+    .include "src/maps/m551/asm/FUN_0604A2EC.s"
+    .include "src/maps/m551/asm/FUN_0604A368.s"
+    .include "src/maps/m551/asm/FUN_0604A404.s"
+    .include "src/maps/m551/asm/FUN_0604A458.s"
+    .include "src/maps/m551/asm/FUN_0604A4D4.s"
+    .include "src/maps/m551/asm/FUN_0604A658.s"
+    .include "src/maps/m551/asm/FUN_0604A6F0.s"
+    .include "src/maps/m551/asm/FUN_0604A980.s"
+    .include "src/maps/m551/asm/FUN_0604AA20.s"
+    .include "src/maps/m551/asm/FUN_0604AA50.s"
+    .include "src/maps/m551/asm/FUN_0604AAF8.s"
+    .include "src/maps/m551/asm/FUN_0604ABC4.s"
+    .include "src/maps/m551/asm/DAT_0604AD50.s"
+    .global program_end
+program_end:

@@ -1,0 +1,16 @@
+/* DAT_06056930: the disc's 06056930-0606505F, data */
+    .global DAT_06056930
+DAT_06056930:
+    .incbin "extracted/EFC093.CPX", 0x4930, 0x700
+DAT_06057030:
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+DAT_06057038:
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+DAT_06057040:
+    .2byte 0x0000
+DAT_06057042:
+    .2byte 0x0000
+DAT_06057044:
+    .2byte 0x0000
+DAT_06057046:
+    .incbin "extracted/EFC093.CPX", 0x5046, 0xE01A

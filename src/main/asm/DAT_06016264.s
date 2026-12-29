@@ -1,0 +1,5 @@
+/* DAT_06016264: the disc's 06016264-0601627F, data */
+    .global DAT_06016264
+DAT_06016264:
+    .asciz "SLOT UNDEFINED INSTRUCTION"
+    .byte 0x00

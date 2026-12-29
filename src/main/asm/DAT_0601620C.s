@@ -1,0 +1,5 @@
+/* DAT_0601620C: the disc's 0601620C-0601622B, data */
+    .global DAT_0601620C
+DAT_0601620C:
+    .asciz "GENERAL UNDEFINED INSTRUCTION"
+    .byte 0x00, 0x00

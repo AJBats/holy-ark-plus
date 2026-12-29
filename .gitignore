@@ -1,0 +1,92 @@
+# The game's own files and what is built from them stay out of git
+/extracted/
+/build/
+/external_resources/
+/toolchain/
+
+# Disc images, and what comes off a disc
+*.bin
+*.cue
+*.iso
+*.img
+*.ccd
+*.sub
+*.mds
+*.mdf
+*.chd
+*.parts
+*.BIN
+*.MDX
+*.CPX
+*.CPK
+*.SMP
+*.TON
+*.SND
+# ours: tools/seen.py makes these
+!/data/seen/*.bin
+
+# Saturn BIOS
+*.rom
+*bios*
+mpr-*
+sega_101*
+firmware/
+
+# Saves and emulator states
+*.mcs
+*.mc[0-9]
+*.bkr
+*.bcr
+*.bup
+*.sav
+*.srm
+*.state
+mednafen.cfg
+
+# Recordings, traces and logs
+*.wav
+*.mp3
+*.flac
+*.avi
+*.mkv
+*.mp4
+*.log
+
+# Built programs and packages
+*.o
+*.a
+*.elf
+*.map
+*.exe
+*.dll
+*.obj
+*.pdb
+*.zip
+*.7z
+*.rar
+dist/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.spec
+.pytest_cache/
+
+# Editors, systems and private settings
+.vscode/
+.idea/
+.vs/
+.claude/
+*.swp
+*~
+*.bak
+*.orig
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+.env*
+*.pem
+*.key
