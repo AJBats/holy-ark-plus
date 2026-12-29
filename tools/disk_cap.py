@@ -195,7 +195,9 @@ def recycle(state, most, here):
 
 
 def check(trees, cache):
-    """0, or 1 when there is no room left to write."""
+    """0, or 1 when there is no room left to write. A clone in some other folder has no limits."""
+    if os.path.basename(os.path.dirname(trees[0])).lower() != 'shining':
+        return 0
     here = next((t for t in trees[1:] if norm(REPO) == norm(t) or inside(REPO, t)), None)
     most = {k: max(mb, LEFTOVERS.get(k, 0) + SLACK) if LEFTOVERS.get(k, 0) > mb else mb for k, mb in KINDS.items()}
     over = lambda s: [k for k, mb in most.items() if s.get('kinds', {}).get(k, 0) >= mb * 1e6]

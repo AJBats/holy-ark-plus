@@ -7,7 +7,7 @@ from; -: the game's own. The script takes the place of three functions of main t
 
 --trace: it walks for half a minute, notes when each CPU and VDP1 finish every picture (hw_trace.s), and then plays the
 notes on the screen for hw_trace.py.
---spots: the same, but it stands for five seconds at each of the three heavy spots that Alan found in Enrich, and then
+--spots: the same, but it stands for five seconds at each of the three heavy spots in Enrich, and then
 walks from the last. hw_trace.py --spots takes them apart.
 --at: the same at places in another map, after pressing C over and over for so many fields, for whoever talks there first. A place may have a Y, for the
 floor there: X,Z,WAY,Y.

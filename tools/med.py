@@ -15,10 +15,13 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import disk_cap  # noqa: E402
 import logcap  # noqa: E402
 import medguard  # noqa: E402
-import tidy  # noqa: E402
+try:                    # the disk limits of the PC this is made on; it runs without them too
+    import disk_cap  # noqa: E402
+    import tidy  # noqa: E402
+except ImportError:
+    disk_cap = tidy = None
 
 EXE = os.environ.get('MED_EXE', os.path.join(os.path.dirname(ROOT), 'toolchain', 'mednafen_shining.exe'))
 CALIBRATED = ['-ss.vdp1.cost.texel', '20', '-ss.vdp1.cost.tex_pixel', '0', '-ss.vdp1.cost.gouraud', '14',
@@ -51,8 +54,9 @@ class Mednafen:
         """sound: a .wav to write what is heard to; it plays at the Saturn's own speed then, and silently."""
         if not os.path.exists(EXE):
             raise SystemExit(f'no Mednafen at {EXE}: MED_EXE can name it')
-        tidy.sweep()
-        if not disk_cap.room():
+        if tidy:
+            tidy.sweep()
+        if disk_cap and not disk_cap.room():
             raise SystemExit('no room left on the disk for this project: see above')
         self.dir, self.held = slot()    # name only says whose it is; what a run is to keep, it writes elsewhere
         home = os.path.join(self.dir, 'home')
@@ -150,7 +154,7 @@ class Mednafen:
         self.send(f'save_state {os.path.abspath(path)}', 'save_state')
 
     def load(self, path):
-        if disk_cap.inside(path, os.path.join(ROOT, 'build')):
+        if disk_cap and disk_cap.inside(path, os.path.join(ROOT, 'build')):
             os.utime(path)          # in use: tidy.py takes the oldest first
         self.send(f'load_state {os.path.abspath(path)}', 'load_state')
 
