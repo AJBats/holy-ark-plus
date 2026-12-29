@@ -47,6 +47,15 @@ Not checked: the 29 and the 9 are from reading the scripts by program, not each 
   screen didn't open there; 512 can't be entered by warp at all.
 - A fight right after loading starts and plays.
 
+- The save is in memory before the tune starts: x02 `FUN_06075358` has the Saturn's own library write the file and then verify it, and only
+  when both succeed does `qs_end` put the place back and play the tune. About a second from the last press to there. A church uses the same routine.
+
 Not checked: the Saturn, a save on a cartridge, and a memory that is full.
 
 ## Concluded
+
+Alan, 2026-12-29, after playing with it in the emulator: "ok looks good." It stays a tool for Alan's test discs: `tools/save.py` puts it on a
+finished disc, nothing in `make`, `tools/mkdisc.py` or the patcher uses it.
+
+The branch stands on `patcher` (it uses `tools/pixie.py` and `tests/heal.py`), which is not in main. It merges after that one, so that
+main doesn't get the patcher by way of this.
