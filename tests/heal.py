@@ -1,8 +1,11 @@
-"""heal.py QUICK.cue PLAIN.cue: quick heal against the same casts on the disc it was put on top of.
+"""heal.py QUICK.cue PLAIN.cue [HOLD]: quick heal against the same casts on the disc it was put on top of.
 
 Both boot by themselves and keep no state. In the forest every level of Heal and Healing is cast from the menu on one of the party, and
 some other spells: afterwards the whole party's records have to be the same on both. On the quick disc a cast has to be in the list within
-a second; then the rest: many in a row, someone at full HP, someone fallen, too little MP, and back to the walk."""
+a second; then the rest: many in a row, someone at full HP, someone fallen, too little MP, and back to the walk.
+
+HOLD: for how many frames each button is down, 6. The game without the FPS boost draws a frame so seldom that it can miss so short a
+press: 12 there."""
 import os
 import struct
 import sys
@@ -17,6 +20,7 @@ from med import Mednafen  # noqa: E402
 MAP, PARTY, SIZE = 0x06021888, 0x06020730, 0xCC
 SEATS = 0, 1, 5                                                 # Arthur, Melody, Folte: the three who are there
 HEAL, HEALING, AURA, ANTIDOTE = 0x1D, 0x22, 0x1E, 0x21
+HOLD = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 COST = {HEAL: (2, 4, 6, 8), HEALING: (2, 4, 6, 8)}
 CASTS = [(s, level, whom) for s in (HEAL, HEALING) for level, whom in enumerate((1, 0, 2, 1))] + [(AURA, 1, None), (ANTIDOTE, 0, 1)]
 
@@ -53,12 +57,12 @@ class Game:
 
     def ask(self, whom):
         """From the walk to the question whom the spell is for, at the one with that place in the list"""
-        self.m.tap('c', 40)
-        self.m.tap('left', 20)
+        self.m.tap('c', 40, HOLD)
+        self.m.tap('left', 20, HOLD)
         for _ in range(3 if whom is None else 4):
-            self.m.tap('c', 50)
+            self.m.tap('c', 50, HOLD)
         for _ in range(whom or 0):
-            self.m.tap('down', 14)
+            self.m.tap('down', 14, HOLD)
 
     def portrait(self):
         """The picture of whoever is chosen, beside the list"""
@@ -70,7 +74,7 @@ class Game:
 
     def leave(self):
         for _ in range(5):
-            self.m.tap('b', 40)
+            self.m.tap('b', 40, HOLD)
 
 
 def casts(cue):
@@ -84,7 +88,7 @@ def casts(cue):
         while (g.now() == was if took < 1200 else False):
             g.m.frames(4)
             took += 4
-            if took == 8:
+            if took >= HOLD:
                 g.m.send('input_release c', 'ok input_release')
         g.m.send('input_release c', 'ok input_release')
         g.m.frames(60 if took <= 60 else 500)
@@ -113,9 +117,9 @@ def main():
     g.party(HEAL, 0)
     g.ask(0)
     for button in 'c', 'c', 'down', 'c', 'down', 'c':
-        g.m.tap(button, 14, 4)
+        g.m.tap(button, 14, max(4, HOLD - 2))
     g.m.frames(30)
-    tell(g.now() == [(120, 91), (80, 99), (80, 99)], f'four casts in a row, a press every 18 frames: {g.now()}')
+    tell(g.now() == [(120, 91), (80, 99), (80, 99)], f'four casts in a row, a press every {12 + max(6, HOLD)} frames: {g.now()}')
     g.leave()
 
     g.party(HEAL, 0, (40, 40, 0))
@@ -128,29 +132,29 @@ def main():
         g.m.send('input c', 'ok input')
         for frame in range(30):
             g.m.frames(1)
-            if frame == 6:
+            if frame == HOLD:
                 g.m.send('input_release c', 'ok input_release')
             turns += g.portrait() != still
-    g.m.tap('down', 40)
+    g.m.tap('down', 40, HOLD)
     tell(turns == 0 and g.portrait() != still, f'the portrait stands still when someone is healed or refused ({turns} of 90 pictures differ), and is another\'s further down')
     g.leave()
 
     g.party(HEAL, 1, (40, 900, 0), 5)
     g.ask(1)
-    g.m.tap('c', 40)
-    g.m.tap('down', 14)
-    g.m.tap('c', 40)
+    g.m.tap('c', 40, HOLD)
+    g.m.tap('down', 14, HOLD)
+    g.m.tap('c', 40, HOLD)
     tell(g.now() == [(40, 5), (900, 5), (0, 5)], f'full HP and fallen, nothing cast: {g.now()}')
-    g.m.tap('up', 14)
-    g.m.tap('up', 14)
-    g.m.tap('c', 40)
-    g.m.tap('c', 40)
+    g.m.tap('up', 14, HOLD)
+    g.m.tap('up', 14, HOLD)
+    g.m.tap('c', 40, HOLD)
+    g.m.tap('c', 40, HOLD)
     tell(g.now() == [(120, 1), (900, 5), (0, 5)], f'MP for one cast, C twice: {g.now()}')
     g.leave()
 
     g.party(HEAL, 1, (850, 40, 40))
     g.ask(0)
-    g.m.tap('c', 40)
+    g.m.tap('c', 40, HOLD)
     tell(g.now()[0] == (900, 95), f'no more than the most HP: {g.now()}')
     g.leave()
     eye = g.m.read(0x060219C0, 0x60)
