@@ -76,7 +76,7 @@ FUN_0602DEF0:
     bra .L_0602E00A
     mov.w r1, @r3
 .L_0602DF7C:
-    mov.l .L_VAR_0603D3A4_0602DFE0, r1
+    mov.l .L_VAR_0603D3A4_0602E130, r1
     mov #0x1, r10
     mov.w r10, @r1
     mov.l .L_VAR_0603D3A0_0602DFE4, r8
@@ -135,8 +135,6 @@ FUN_0602DEF0:
     .4byte main_VAR_06021930
 .L_FUN_0602C270_0602DFDC:
     .4byte FUN_0602C270
-.L_VAR_0603D3A4_0602DFE0:
-    .4byte VAR_0603D3A4
 .L_VAR_0603D3A0_0602DFE4:
     .4byte VAR_0603D3A0
 .L_DAT_0603B988_0602DFE8:
@@ -406,7 +404,7 @@ FUN_0602DEF0:
     bra .L_0602E300
     mov.l @r12, r3
 .L_0602E1B6:
-    mov.l .L_main_VAR_06026304_0602E240, r10
+    mov.l .L_main_VAR_06026304_0602E354, r10
     mov.l @r10, r7
     cmp/pl r7
     bf .L_0602E248
@@ -438,7 +436,7 @@ FUN_0602DEF0:
 .L_0602E1EC:
     mov.w .L_wpool_0602E23C, r10
     sub r9, r4
-    mov.l .L_main_FUN_06006074_0602E244, r8
+    mov.l .L_main_FUN_06006074_0602E350, r8
     jsr @r8
     mov.l @(r0, r10), r5
     mov r0, r1
@@ -460,7 +458,7 @@ FUN_0602DEF0:
     mov.l r1, @r3
     mov r2, r7
 .L_0602E21A:
-    mov.l .L_main_VAR_06026304_0602E240, r10
+    mov.l .L_main_VAR_06026304_0602E354, r10
     mov.l @r10, r1
     cmp/gt r1, r7
     bt .L_0602E2FE
@@ -491,10 +489,6 @@ FUN_0602DEF0:
     .2byte 0x00C4
     .2byte 0x0000
     .balign 4
-.L_main_VAR_06026304_0602E240:
-    .4byte main_VAR_06026304
-.L_main_FUN_06006074_0602E244:
-    .4byte main_FUN_06006074
 .L_0602E248:
     mov.w .L_wpool_0602E344, r0
     mov.l @(r0, r3), r9
@@ -766,7 +760,7 @@ FUN_0602DEF0:
     mov.w @r1, r1
     mov.l .L_main_VAR_0602607C_0602E494, r2
     mov.w r1, @r2
-    mov.l .L_main_VAR_060218E0_0602E498, r1
+    mov.l .L_main_VAR_060218E0_0602E6BC, r1
     mov.l @r1, r3
     mov.w .L_wpool_0602E47C, r7
     mov.l .L_main_VAR_06021710_0602E49C, r1
@@ -837,8 +831,6 @@ FUN_0602DEF0:
     .4byte main_VAR_06021874
 .L_main_VAR_0602607C_0602E494:
     .4byte main_VAR_0602607C
-.L_main_VAR_060218E0_0602E498:
-    .4byte main_VAR_060218E0
 .L_main_VAR_06021710_0602E49C:
     .4byte main_VAR_06021710
 .L_main_FUN_060060CC_0602E4A0:
@@ -851,7 +843,7 @@ FUN_0602DEF0:
     mov.l @r1, r1
     mov.w .L_wpool_0602E4FC, r0
     mov.w r13, @(r0, r1)
-    mov.l .L_main_VAR_060218E0_0602E504, r1
+    mov.l .L_main_VAR_060218E0_0602E6BC, r1
     mov.l @r1, r1
     mov.w r13, @(r0, r1)
     mov.l .L_main_DAT_0601F540_0602E508, r1
@@ -897,8 +889,6 @@ FUN_0602DEF0:
     .balign 4
 .L_main_VAR_06021710_0602E500:
     .4byte main_VAR_06021710
-.L_main_VAR_060218E0_0602E504:
-    .4byte main_VAR_060218E0
 .L_main_DAT_0601F540_0602E508:
     .4byte main_DAT_0601F540
 .L_main_DAT_0601F53E_0602E50C:

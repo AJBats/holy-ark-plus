@@ -14,7 +14,7 @@ FUN_0602D670:
     mov.l r1, @r15
     mov.l r1, @(4, r15)
     mov.l r1, @(8, r15)
-    mov.l .L_x04_slot_138_0602D80C, r1
+    mov.l .L_x04_slot_138_0602D960, r1
     mov.l @r1, r0
     jsr @r0
     mov #0x3D, r4
@@ -97,7 +97,7 @@ FUN_0602D670:
     bra .L_0602DC60
     nop
 .L_0602D726:
-    mov.l .L_x04_slot_138_0602D80C, r1
+    mov.l .L_x04_slot_138_0602D960, r1
     mov.l @r1, r0
     jsr @r0
     mov #0x3C, r4
@@ -188,7 +188,7 @@ DAT_0602D7B0:
     .2byte .L_0602D7E6 - .L_base_0602D7B0
     .2byte .L_0602D7DA - .L_base_0602D7B0
 .L_0602D7CC:
-    mov.l .L_x04_slot_138_0602D80C, r1
+    mov.l .L_x04_slot_138_0602D960, r1
     mov.l @r1, r0
     jsr @r0
     mov #0x7B, r4
@@ -234,8 +234,6 @@ DAT_0602D7B0:
 .L_wpool_0602D80A:
     .2byte 0x00F2
     .balign 4
-.L_x04_slot_138_0602D80C:
-    .4byte x04_slot_138
 .L_main_VAR_060218E0_0602D810:
     .4byte main_VAR_060218E0
 .L_main_VAR_06021710_0602D814:
@@ -414,7 +412,7 @@ DAT_0602D7B0:
 .L_0602D970:
     shll16 r1
     neg r1, r4
-    mov.l .L_pool_0602DADC, r1
+    mov.l .L_pool_0602DCB4, r1
     add r4, r1
     mov.l r1, @(20, r9)
     mov.l r1, @(32, r9)
@@ -444,14 +442,14 @@ DAT_0602D7B0:
     bra .L_0602DB4C
     nop
 .L_0602D9AE:
-    mov.l .L_main_FUN_06004190_0602DAE0, r0
+    mov.l .L_main_FUN_06004190_0602DCA0, r0
     jsr @r0
     nop
-    mov.l .L_FUN_0602DDA8_0602DAE4, r0
+    mov.l .L_FUN_0602DDA8_0602DCA4, r0
     jsr @r0
     mov r9, r4
     mov.l .L_pool_0602DAE8, r5
-    mov.l .L_main_FUN_060085AC_0602DAEC, r0
+    mov.l .L_main_FUN_060085AC_0602DCB8, r0
     jsr @r0
     mov r15, r4
     cmp/pl r0
@@ -466,7 +464,7 @@ DAT_0602D7B0:
     bsr pose_later
     mov r9, r4
 .L_0602DA02:
-    mov.l .L_main_FUN_060041C4_0602DAFC, r0
+    mov.l .L_main_FUN_060041C4_0602DCC8, r0
     jsr @r0
     nop
     bra .L_0602DB4C
@@ -562,18 +560,8 @@ DAT_0602D7B0:
     .2byte 0x0086
     .2byte 0x0000
     .balign 4
-.L_pool_0602DADC:
-    .4byte 0xFFFF0000
-.L_main_FUN_06004190_0602DAE0:
-    .4byte main_FUN_06004190
-.L_FUN_0602DDA8_0602DAE4:
-    .4byte FUN_0602DDA8
 .L_pool_0602DAE8:
     .4byte 0x00800000
-.L_main_FUN_060085AC_0602DAEC:
-    .4byte main_FUN_060085AC
-.L_main_FUN_060041C4_0602DAFC:
-    .4byte main_FUN_060041C4
 .L_0602DB34:
     mov.w .L_pose_mode, r3
     add r9, r3
@@ -617,7 +605,7 @@ DAT_0602D7B0:
     mov r2, r0
     tst #0x40, r0
     bt .L_0602DB8A
-    mov.l .L_x04_slot_138_0602DC9C, r1
+    mov.l .L_x04_slot_138_0602DDA0, r1
     mov.l @r1, r0
     jsr @r0
     mov #0x3E, r4
@@ -750,7 +738,7 @@ DAT_0602D7B0:
     mov.l .L_main_FUN_060041C4_0602DCC8, r0
     jsr @r0
     nop
-    mov.l .L_x04_slot_138_0602DC9C, r12
+    mov.l .L_x04_slot_138_0602DDA0, r12
     mov.l @r12, r0
     jsr @r0
     mov #0x38, r4
@@ -778,8 +766,6 @@ DAT_0602D7B0:
 .L_wpool_0602DC9A:
     .2byte 0x011C
     .balign 4
-.L_x04_slot_138_0602DC9C:
-    .4byte x04_slot_138
 .L_main_FUN_06004190_0602DCA0:
     .4byte main_FUN_06004190
 .L_FUN_0602DDA8_0602DCA4:
@@ -915,9 +901,10 @@ DAT_0602D7B0:
 .L_FUN_0603B4A4_0602DDA4:
     .4byte FUN_0603B4A4
 
-/* Unpacking a person's picture takes 7.5 ms. In towns and houses it waits until everything that is drawn has been handed to the
-   other CPU: pose_draw runs as the last of the frame's tasks, and takes one person a frame, who has waited longest. Somebody without a
-   picture so far gets theirs at once, and so does everybody where there are fights: enemies change theirs too often to take turns.
+/* Unpacking a person's picture takes 7.5 ms, and it goes where VDP1 reads the one they had. So in towns and houses that waits until the
+   frame is closed: main's wait for the swap calls pose_wait, which takes who has waited longest and sends the picture when VDP1 isn't
+   drawing. Somebody without a picture so far gets theirs at once, and so does everybody where there are fights: enemies change
+   theirs too often to take turns.
    r4: the person, r5: the picture's number. */
 pose_later:
     mov.w .L_pose_number, r0
@@ -939,19 +926,18 @@ pose_later:
     tst r3, r3
     bt .L_pose_free
     cmp/eq r3, r4
-    bt .L_pose_task
+    bt .L_pose_nobody
     dt r2
     bf .L_pose_look
     bt pose_show
 .L_pose_free:
     mov.l r4, @-r1
-.L_pose_task:
-    mov.l .L_pose_draw, r4
-    mov.l .L_pose_add_task, r0
-    jmp @r0
-    mov #0x1, r5
+    mov.l .L_pose_wait, r0
+    rts
+    mov.l r0, @(948, gbr)
 
-pose_draw:
+/* Main calls this over and over while it waits. */
+pose_wait:
     mova pose_people, r0
     mov.l @r0, r4
     tst r4, r4
@@ -963,15 +949,20 @@ pose_draw:
     dt r1
     bf/s .L_pose_move_up
     add #0x4, r0
-    bra pose_show
     mov.l r1, @r0
+    bra .L_pose_show
+    mov #0x1, r3
 .L_pose_nobody:
     rts
     nop
 
 /* r4: a person. Shows the picture they are to have, if they are still there and of the kind with packed pictures. */
 pose_show:
+    mov #0x0, r3
+/* r3: whether to wait for VDP1 */
+.L_pose_show:
     mov.l r8, @-r15
+    mov.l r3, @-r15
     sts.l pr, @-r15
     mov r4, r8
     mov.w .L_pose_there, r0
@@ -996,6 +987,30 @@ pose_show:
     mov.l .L_pose_buffer, r5
     jsr @r1
     mov.l @(r0, r2), r4
+    mov.l @(4, r15), r0
+    tst r0, r0
+    bt .L_pose_send_it
+/* Until VDP1 is done, or has just begun on the next list, which starts with the wipe and the walls. Not in the blank: the list goes
+   to VDP1's memory as that ends, and this must not hold it up. */
+    mov.l .L_pose_vdp1, r2
+    mov.l .L_pose_vdp2, r3
+.L_pose_busy:
+    mov.b @(19, gbr), r0
+    cmp/pz r0
+    bf .L_pose_list
+    mov.w @r3, r0
+    tst #0x8, r0
+    bf .L_pose_busy
+    mov.w @r2, r0
+    tst #0x2, r0
+    bt .L_pose_busy
+    bra .L_pose_send_it
+    nop
+.L_pose_list:
+    mov.b @(188, gbr), r0
+    tst #0x4, r0
+    bt .L_pose_list
+.L_pose_send_it:
     mov.w .L_pose_height, r0
     mov.w @(r0, r8), r6
     add #-0x2, r0
@@ -1012,6 +1027,7 @@ pose_show:
     add #0x8, r15
 .L_pose_done:
     lds.l @r15+, pr
+    add #0x4, r15
     rts
     mov.l @r15+, r8
 .L_pose_there:
@@ -1033,10 +1049,12 @@ pose_people:
     .4byte 0, 0, 0, 0
 .L_pose_map:
     .4byte main_VAR_06021888
-.L_pose_draw:
-    .4byte pose_draw
-.L_pose_add_task:
-    .4byte main_FUN_06014A14
+.L_pose_wait:
+    .4byte pose_wait
+.L_pose_vdp1:
+    .4byte 0x25D00010
+.L_pose_vdp2:
+    .4byte 0x25F80004
 .L_pose_unpack:
     .4byte main_FUN_06014588
 .L_pose_buffer:

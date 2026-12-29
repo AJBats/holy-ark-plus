@@ -55,6 +55,7 @@ def main():
                         ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
                         ('sound', cue, elf, hall, inn),
                         ('pace', cue, f'{folder}/elf', *PACE),
+                        ('poses', cue, f'{folder}/elf'),
                         ('figures', cue, mansion),
                         ('doors', cue, hall, broken),
                         ('ground', cue, forest)):
