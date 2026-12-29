@@ -1,4 +1,4 @@
-/* Quick save, for test discs only (tools/save.py): stands in x02's FUN_06071010 and FUN_060710B8, the makers' own "X- Save Test" menu,
+/* Quick save, an option (tools/save.py): stands in x02's FUN_06071010 and FUN_060710B8, the makers' own "X- Save Test" menu,
    which nothing opens in the finished game, at the same size, so nothing else moves. tools/save.py puts it into a built x02 and points
    the addresses that x01's map screen (FUN_06043BF0) calls at it.
 

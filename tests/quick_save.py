@@ -102,8 +102,13 @@ class Play(Game):
     def church(self, slot):
         """From the door of map CHURCH: the priest, Record, and slot in the list by keys"""
         self.keys('uu')
-        self.keys('cccccc', 90)
-        self.keys('c', 120)
+        self.m.send(f'poke {COUNT:08X} FF FF', 'ok poke')
+        for _ in range(20):                         # the original game takes longer over the priest's words
+            self.keys('c', 120)
+            if self.m.word(COUNT, '>H') < 20:       # the list is open
+                break
+        else:
+            raise SystemExit('FAIL the church never showed its list')
         self.look()
         self.keys(slot, 90)
         self.look()
