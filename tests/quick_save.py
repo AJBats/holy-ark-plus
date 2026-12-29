@@ -61,6 +61,7 @@ class Play(Game):
             self.m.tap(KEYS[c], wait, HOLD)
 
     def look(self):
+        os.makedirs('build/shots', exist_ok=True)
         path = f'build/shots/qs_{self.tag}.png'
         self.m.shot(path)
         with Image.open(path) as p:
