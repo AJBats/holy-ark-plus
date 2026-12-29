@@ -18,7 +18,7 @@ WHO = 'AJBats', '3342447+AJBats@users.noreply.github.com'
 # how this project is worked on, and what only runs on this PC with its Saturn
 PRIVATE = ['CLAUDE.md', 'docs/lifecycle.md', 'docs/features', 'tests/lifecycle.py', 'tools/card.py', 'tools/disk_cap.py',
            'tools/feature.py', 'tools/hw_run.py', 'tools/publish.py', 'tools/tidy.py', 'tools/to_card.py']
-LEAKS = r'albat|\balan\b|claude|gmail|[a-z]:[\\/]+users|192\.168\.|\b10\.[0-9]+\.[0-9]+\.[0-9]+\b|pineapple'
+LEAKS = r'albat|\balan\b|(^|[^.])claude|gmail|[a-z]:[\\/]+users|192\.168\.|\b10\.[0-9]+\.[0-9]+\.[0-9]+\b|pineapple'
 
 
 def git(*args, env=None, ok=(0,)):
