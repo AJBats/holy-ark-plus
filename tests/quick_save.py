@@ -18,6 +18,7 @@ from heal import MAP, Game  # noqa: E402
 from med import Mednafen  # noqa: E402
 
 STATE, FLAGS, HERO, RETURN, CHURCH = 0x06021880, 0x06021500, 0x06021710, 0x26, 103
+COUNT = 0x0607B6F0                      # x02's: how many saves the list has
 STATEFILE = 'build/states/qs_church.mcs'
 KEYS = {'u': 'up', 'd': 'down', 'l': 'left', 'r': 'right', 'c': 'c', 'b': 'b', 's': 'start', 'x': 'x'}
 
@@ -44,6 +45,8 @@ def files(raw):
 
 
 class Play(Game):
+    own = None
+
     def __init__(self, cue, tag, state=None):
         """A new game at the church's door, or a state of this very disc"""
         if state:
@@ -83,13 +86,18 @@ class Play(Game):
                 'last church': s[0x34:0x36], 'way out': s[0x36:0x3A], 'gold': s[:4], 'party': self.m.read(0x06020730, 0x660),
                 'story': self.m.read(FLAGS, 0x200), 'items': self.m.read(0x060260B0, 0x200)}
 
+    def saves(self):
+        """The files Mednafen keeps this emulator's backup memories in, one for every disc it has run: {name: contents}"""
+        out = {}
+        for path in glob.glob(os.path.join(self.m.dir, 'home', 'sav', '*.bkr')):
+            with open(path, 'rb') as f:
+                out[os.path.basename(path)] = f.read()
+        return out
+
     def memory(self):
-        """The Saturn's own backup memory, once Mednafen has written it to its file"""
+        """This disc's backup memory (Play.own is its file, which first() finds), once Mednafen has written it"""
         self.m.frames(500)
-        path = max(glob.glob(os.path.join(self.m.dir, 'home', 'sav', '*.bkr')), key=os.path.getmtime)
-        self.path = path
-        with open(path, 'rb') as f:
-            return files(f.read())
+        return files(self.saves().get(Play.own, b''))
 
     def church(self, slot):
         """From the door of map CHURCH: the priest, Record, and slot in the list by keys"""
@@ -150,13 +158,19 @@ def prepare(g, number):
 def first(cue):
     """A church save as a new file, loaded again; returns all files"""
     g = Play(cue, 'church')
-    old = g.memory()
-    if len(old) > 3:                            # full of earlier runs of this test on this disc: put aside
-        g.m.quit()
-        os.replace(g.path, g.path + '.before')
-        return first(cue)
-    g.church('ucc' if old else 'cc')
-    got = g.memory()
+    was = g.saves()
+    g.church('')
+    count = g.m.word(COUNT, '>H')
+    if count > 5:
+        raise SystemExit(f'FAIL {count} saves of earlier runs fill {g.m.dir}')
+    g.keys('ucc' if count else 'cc', 90)
+    g.m.frames(1200)
+    now = g.saves()
+    mine = [n for n in now if now[n] != was.get(n)]
+    if len(mine) != 1:
+        raise SystemExit(f'FAIL the church wrote to {len(mine)} files')
+    Play.own = mine[0]
+    old, got = files(was.get(Play.own, b'')), files(now[Play.own])
     if len(got) != len(old) + 1 or any(got[k] != v for k, v in old.items()):
         raise SystemExit('FAIL the church did not make one new file')
     g.reload(True)
@@ -254,6 +268,9 @@ def main():
             print(f'map {n}: loaded in {loaded["map"]}, Return leads to {real["map"]}')
         for n, r in no.items():
             bad += [f'map {n}, where Return is refused: {w}' for w in r.result()]
+    if not bad:                                 # the next run of this disc begins with an empty memory
+        for path in glob.glob(f'build/med/slot*/home/sav/{Play.own}'):
+            os.replace(path, path + '.before')
     for b in bad:
         print('FAIL', b)
     print(f'{"FAIL" if bad else "ok"}: quick save in {time.time() - began:.0f} s')
