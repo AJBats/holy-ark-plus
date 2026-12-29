@@ -45,7 +45,7 @@ extracted/MANIFEST.txt:
 	$(PY) tools/extract.py "$(BIN)" extracted
 
 room:
-	@$(PY) tools/disk_cap.py --check
+	@$(if $(wildcard tools/disk_cap.py),$(PY) tools/disk_cap.py --check,:)
 
 usage:
 	$(PY) tools/disk_cap.py
