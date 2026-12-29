@@ -13,3 +13,4 @@ is saved or how.
   new build from boot.
 - Speed: times in ms, on the calibrated Mednafen first; the Saturn has the last word.
 - Nothing from the disc goes into git: extracted/ and build/ are ignored.
+- GitHub (AJBats/holy-ark-plus, public) gets main only through `tools/publish.py`, as commits without this history, and only on Alan's word.
