@@ -62,6 +62,3 @@ Not checked: the Saturn, and a save on a cartridge.
 
 Alan, 2026-12-29, after playing with it in the emulator: "ok looks good." It becomes an
 option in the patcher, unchecked by default. `make` and `tools/mkdisc.py` don't use it.
-
-The branch stands on `patcher` (it uses `tools/pixie.py` and `tests/heal.py`), which is not in main. It merges after that one, so that
-main doesn't get the patcher by way of this.
