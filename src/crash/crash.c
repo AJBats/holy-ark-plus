@@ -155,6 +155,7 @@ static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r,
     static const u16 backs[] = {RGB(16, 0, 0), RGB(14, 0, 14), RGB(0, 0, 18)};
     u32 i, n, back = backs[kind] * 0x10001;
 
+    L(0x25FE00A0) = 0xBFFF;                 /* no interrupts: the game's handler would put its picture back */
     for (i = 0; i < 3; i++)
         L(0x25FE0010 + i * 0x20) = 0;       /* no DMA any more */
     W(0x25B00400) = 0x0200;                 /* no sound */
@@ -224,6 +225,11 @@ static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r,
             sum = sum * 3 + W(turns[i] + n);
         hex(sum, 4);
     }
+    next();
+    str("AT  ");                             /* the code around PC, as the first CPU sees it: is it still the game's? */
+    n = (word(at) - 4) & ~3;
+    for (i = 0; i < 4; i++, n += 4)
+        hex(readable(n) ? L(n) : 0xFFFFFFFF, 8);
     line += 3 * PITCH;
     /* The code addresses on the stack, the nearest first: the return addresses among them are the calls that led here */
     for (n = 0, at += 8, i = 0; i < 0x200 && n < 12 && readable(at); i++, at += 4) {
@@ -257,7 +263,7 @@ void crash_tick(const u32 *s)
     ticks++;
     if (L((u32)&crash_second_vector | THRU))
         report(1, L((u32)&crash_second_vector | THRU), (const u32 *)((u32)crash_second | THRU), L((u32)&crash_second[17] | THRU));
-    if (jobs != last_jobs || blanks < last_blanks) {
+    if (jobs != last_jobs || (u8)(blanks - last_blanks) > 2) {     /* counting on isn't life, going back to 0 is */
         still = 0;
     } else if (++still > crash_most_still) {
         crash_most_still = still;
