@@ -14,6 +14,8 @@ that offset of its source.
               each of lists makes one unpacked picture list from pictures(the file); packed, they follow the file as the source of ops
     options   {'easy' (easy pixie attack), 'heal' (quick heal), 'save' (quick save): {'plain'|'fast': sectors changed as above}}, on the game's own disc and on
               the fast one; no two change the same sector
+    crash     the crash screen, on every disc: {'plain'|'fast': {changes: sectors as above, no option's; chosen: [lba, offset] of the byte
+              that tells it which of CHOICES the disc has, a bit each}}
     sha1      {'fast+easy' and so on, in the order of CHOICES: the SHA-1 of the disc with these}
 """
 import hashlib
@@ -128,6 +130,10 @@ class Track:
                 to = lba * SECTOR + HDR + at
                 self.raw[to:to + len(data)] = data
             self.dirty.add(lba)
+
+    def crash_screen(self, spec, wanted):
+        lba, at = spec['chosen']
+        self.change(spec['changes'] + [[lba, [[at, f'{sum(1 << i for i, c in enumerate(CHOICES) if c in wanted):02x}']]]])
 
     def resize(self, sectors):
         old = len(self.raw) // SECTOR
@@ -311,6 +317,7 @@ class Patch:
         for name, on in self.header['options'].items():
             if name in wanted:
                 out.change(on['fast' if 'fast' in wanted else 'plain'])
+        out.crash_screen(self.header['crash']['fast' if 'fast' in wanted else 'plain'], wanted)
         new = out.finish()
         if hashlib.sha1(new).hexdigest() != self.header['sha1']['+'.join(c for c in CHOICES if c in wanted)]:
             raise PatchError('Patch failed.')
