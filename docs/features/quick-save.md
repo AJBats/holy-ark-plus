@@ -1,7 +1,8 @@
 # quick-save
 
 **Goal:** Alan can save from the Start (map) screen of a dungeon, with the game's own save menu, as insurance against crashes while testing.
-An option of the patcher, off unless chosen (Alan, 2026-12-29; at first it was for test discs only). `tools/save.py` puts it on a finished disc.
+An option in the patcher, off by default (Alan, 2026-12-29: "I changed my mind about the quick save not being in the patcher build, we should
+include it"). `tools/save.py` also puts it on a finished disc of ours.
 
 **Done when:** X on the map screen saves as if Return had been cast, a church save beside it stays the same byte for byte, the quick save loads
 and a church can save over it: `tests/quick_save.py`. Alan has played with it and says it is good.
@@ -32,7 +33,7 @@ Not checked: the 29 and the 9 are from reading the scripts by program, not each 
 
 ## Choices
 
-- Alan, 2026-12-29: build D, as a debug feature; "loading that file is like a free return", so it is not for the final game.
+- Alan, 2026-12-29: build D, as a debug feature; "loading that file is like a free return", so it is not for the final game. Later that day: into the patcher after all.
 - The map screen says "X Save", or "No Save" where the game refuses Return (maps 531-537, and flag 89), and X does nothing there.
 - It stands over the makers' own save test menu in x02, which only their debug menu opens, so nothing else moves: X01 and X02 alone change.
 - The church's tune plays, but the walk goes on under it; at a church the game waits about 8 seconds.
@@ -50,12 +51,17 @@ Not checked: the 29 and the 9 are from reading the scripts by program, not each 
 - The save is in memory before the tune starts: x02 `FUN_06075358` has the Saturn's own library write the file and then verify it, and only
   when both succeed does `qs_end` put the place back and play the tune. About a second from the last press to there. A church uses the same routine.
 
-Not checked: the Saturn, a save on a cartridge, and a memory that is full.
+- It goes on the game's own disc as well as on ours, with quick heal and easy pixie attack in any order, to the same bytes; no two of the three
+  change the same sector. `save.quick(x01, x02)` for the game's own; with the labels of x01, x02 and main for a build of ours.
+  `tests/quick_save.py` passes on the game's own disc with quick save alone too.
+- With the memory full (seven saves) the game says "There is not enough space to save a new game.", B leads back to the walk, and nothing is lost.
+
+Not checked: the Saturn, and a save on a cartridge.
 
 ## Concluded
 
-Alan, 2026-12-29, after playing with it in the emulator: "ok looks good." Later that day: "I changed my mind about the quick save
-not being in the patcher build, we should include it."
+Alan, 2026-12-29, after playing with it in the emulator: "ok looks good." It becomes an
+option in the patcher, unchecked by default. `make` and `tools/mkdisc.py` don't use it.
 
 The branch stands on `patcher` (it uses `tools/pixie.py` and `tests/heal.py`), which is not in main. It merges after that one, so that
 main doesn't get the patcher by way of this.
