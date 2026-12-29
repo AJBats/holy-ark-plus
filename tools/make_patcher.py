@@ -4,7 +4,7 @@
 usage: <a Python with PyInstaller> make_patcher.py <the game's .cue> <a folder for the disc it makes, written over>
 
 PyInstaller packs the program into a folder (one file would unpack itself at every start, which antivirus programs like less). That
-program then patches the real disc with both options, before it is zipped; it checks the disc's SHA-1 itself.
+program then patches the real disc with every option, before it is zipped; it checks the disc's SHA-1 itself.
 """
 import glob
 import os
@@ -43,8 +43,8 @@ def main():
          '--exclude-module', 'numpy', '--exclude-module', 'PIL', '--distpath', os.path.join(OUT, 'dist'), '--workpath', os.path.join(OUT, 'work'),
          '--specpath', OUT, os.path.join(ROOT, 'patcher', 'patcher.py')])
     folder = os.path.join(OUT, 'dist', NAME)
-    run([os.path.join(folder, NAME + '.exe'), '--disc', cue, '--out', disc, '--easy-pixies'])
-    print('the packed program makes the disc with both options')
+    run([os.path.join(folder, NAME + '.exe'), '--disc', cue, '--out', disc, '--easy-pixies', '--quick-heal'])
+    print('the packed program makes the disc with every option')
     crlf = lambda text: re.sub(r'\r?\n', '\r\n', text)
     readme = open(os.path.join(ROOT, 'patcher', 'README.txt'), encoding='utf-8').read()
     path = os.path.join(OUT, 'ShiningTheHolyArk-Patcher.zip')

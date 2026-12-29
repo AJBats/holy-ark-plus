@@ -5,7 +5,7 @@ usage: make_patch.py <the game's track 1> <folder of our disc: game.parts, elf/x
 
 Our disc is compared with the game's file by file. A file that differs becomes a list of copies from the game's own and the bytes
 that are only ours. Maps' picture lists are compared unpacked, with every picture also turned: the patch has to hold no pictures of the
-game's. What it does hold is counted at the end, and each of the three discs it can make is made and compared.
+game's. What it does hold is counted at the end, and each of the discs it can make is made and compared.
 """
 import hashlib
 import json
@@ -19,15 +19,16 @@ from multiprocessing import Pool
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'patcher')]
 import engine  # noqa: E402
+import heal  # noqa: E402
+import pixie  # noqa: E402
 import numpy as np  # noqa: E402
 from build_programs import TOOLS, labels  # noqa: E402
 from cdimage import Image  # noqa: E402
 from engine import HDR, HEAD, LISTS, SECTOR, USER, pack, sections  # noqa: E402
 from lzw16 import unpack  # noqa: E402
-from pixie import easy  # noqa: E402
 
 BLOCK = 8                   # copies shorter than this aren't looked for
-PRIME = 0x100000001B3
+OPTIONS = {'easy': ('x03', pixie.easy), 'heal': ('x02', heal.quick)}       # {name: (the program it changes, what changes it)}
 
 
 def windows(a):
@@ -190,12 +191,14 @@ def changes(old, new):
     return [[int(i), runs(a[i].tobytes(), b[i].tobytes())] for i in np.flatnonzero((a != b).any(1))]
 
 
-def with_easy(track, img, *of):
-    """The whole track with easy pixie attack"""
-    lba, size = next((lba, size) for path, lba, size, _ in img.records() if path.endswith('X03.BIN'))
-    out = engine.Track(track)
-    out.write(lba, easy(out.read(lba, size), *of).ljust((size + USER - 1) // USER * USER, b'\0'))
-    return bytes(out.finish())
+def with_option(track, img, name, of=None):
+    """The changes of an option: OPTIONS' name on this track. of: a program's name -> its labels, on a disc of ours"""
+    program, change = OPTIONS[name]
+    lba, size = next((lba, size) for path, lba, size, _ in img.records() if path.endswith(program.upper() + '.BIN'))
+    out, n = engine.Track(track), (size + USER - 1) // USER
+    data = out.read(lba, n * USER)
+    out.write(lba, change(data[:size], *((of(program), of('main')) if of else ())) + data[size:])
+    return changes(track, bytes(out.finish()))
 
 
 def main():
@@ -234,15 +237,24 @@ def main():
         for (path, _, new), f in zip(jobs, files):
             t.write(f['to'], new)
         rest = changes(bytes(t.raw), target)
-        plain_easy = with_easy(base, game)
-        fast_easy = with_easy(target, fast, *(labels(os.path.join(ours, 'elf', f'{n}.elf'), TOOLS) for n in ('x03', 'main')))
+        of = lambda n: labels(os.path.join(ours, 'elf', f'{n}.elf'), TOOLS)
+        options = {name: {'plain': with_option(base, game, name), 'fast': with_option(target, fast, name, of)} for name in OPTIONS}
+        discs = {}                      # {the choices: SHA-1 of the disc}
+        for n in range(1, 1 << len(engine.CHOICES)):
+            wanted = [c for i, c in enumerate(engine.CHOICES) if n >> i & 1]
+            t = engine.Track(target if 'fast' in wanted else base)
+            for name in wanted:
+                if name != 'fast':
+                    t.change(options[name]['fast' if 'fast' in wanted else 'plain'])
+            discs['+'.join(wanted)] = hashlib.sha1(t.finish()).hexdigest()
         sha = lambda x: hashlib.sha1(x).hexdigest()
         header = {
             'format': 1,
             'disc': {'name': 'Shining the Holy Ark (USA)', 'product': base[HDR + 0x20:HDR + 0x2A].decode().strip(), 'size': len(base), 'sha1': sha(base)},
-            'fast': {'sectors': sectors, 'files': files, 'changes': rest, 'sha1': sha(target)},
-            'easy': {'plain': {'changes': changes(base, plain_easy), 'sha1': sha(plain_easy)},
-                     'fast': {'changes': changes(target, fast_easy), 'sha1': sha(fast_easy)}}}
+            'fast': {'sectors': sectors, 'files': files, 'changes': rest},
+            'options': options, 'sha1': discs}
+        if discs['fast'] != sha(target):
+            sys.exit('our disc has a sector with wrong error correction')
         head = zlib.compress(json.dumps(header, separators=(',', ':')).encode(), 9)
         data = engine.MAGIC + struct.pack('<I', len(head)) + head + bytes(streams)
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -250,13 +262,12 @@ def main():
             f.write(data)
         for kind, (n, pics, own) in sorted(count.items()):
             print(f'{kind}: {n} files, own bytes: {len(pics)} in pictures ({len(zlib.compress(pics, 9))} packed), {len(own)} elsewhere ({len(zlib.compress(own, 9))} packed)')
-        print(f'{len(rest)} other sectors changed; easy pixie attack changes {len(header["easy"]["plain"]["changes"])} on the game\'s disc, {len(header["easy"]["fast"]["changes"])} on ours')
+        print(f'{len(rest)} other sectors changed;', ', '.join(f'{name}: {len(on["plain"])} on the game\'s disc, {len(on["fast"])} on ours' for name, on in options.items()))
         patch = engine.Patch(data)
         patch.check(base)
-        for f, e, want in ((True, False, target), (False, True, plain_easy), (True, True, fast_easy)):
-            if patch.build(base, f, e, run=lambda fn, js: pool.imap(fn, js, chunksize=1)) != want:
-                sys.exit(f'speedup {f}, easy pixies {e}: the disc it makes differs')
-            print(f'speedup {f}, easy pixies {e}: the same disc to the byte')
+        for name in discs:              # each checks its SHA-1
+            patch.build(base, set(name.split('+')), run=lambda fn, js: pool.imap(fn, js, chunksize=1))
+            print(f'{name}: the same disc to the byte')
     print(f'{out}: {len(data) / 1e6:.2f} MB')
 
 

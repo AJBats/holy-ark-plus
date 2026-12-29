@@ -9,10 +9,12 @@ File: b'SHAPATCH', a little-endian u32 length, a zlib stream with the header (JS
 that offset of its source.
 
     disc      the game's data track: {size, sha1}, its name and product number
-    fast      the speedup: sectors (the track's length), files, sectors changed otherwise ([lba, [[offset, hex]...]]...), sha1
+    fast      the speedup: sectors (the track's length), files, sectors changed otherwise ([lba, [[offset, hex]...]]...)
       files   [{lba, size: the game's file; to: where ours goes; length; lists: [copy list...]; ops: copy list}]
               each of lists makes one unpacked picture list from pictures(the file); packed, they follow the file as the source of ops
-    easy      easy pixie attack, {'plain'|'fast': {changes: sectors as above, sha1}} on the game's own disc and on the fast one
+    options   {'easy' (easy pixie attack), 'heal' (quick heal): {'plain'|'fast': sectors changed as above}}, on the game's own disc and on
+              the fast one; no two change the same sector
+    sha1      {'fast+easy' and so on, in the order of CHOICES: the SHA-1 of the disc with these}
 """
 import hashlib
 import json
@@ -27,6 +29,7 @@ from array import array
 from lzw16 import FAR, LONG, unpack
 
 MAGIC = b'SHAPATCH'
+CHOICES = 'fast', 'easy', 'heal'
 SECTOR, USER, HDR = 2352, 2048, 16
 END_CODE = 0x7FFF
 LISTS, HEAD = (0x84, 0x88, 0x8C), 0x0022C000        # where a map's pictures are: tools/turn_textures.py
@@ -290,13 +293,12 @@ class Patch:
             raise PatchError('Bad rip, or already patched.')
         raise PatchError('Not a Saturn disc.')
 
-    def build(self, track, fast, easy, progress=lambda part, whole: None, run=map):
-        """The data track with the options that are on. track: the player's, checked. run: map, or a pool's imap"""
-        if not (fast or easy):
+    def build(self, track, wanted, progress=lambda part, whole: None, run=map):
+        """The data track with what is wanted, some of CHOICES. track: the player's, checked. run: map, or a pool's imap"""
+        if not wanted:
             raise PatchError('Nothing checked.')
         out = Track(track)
-        want = self.header['fast']['sha1'] if fast else None
-        if fast:
+        if 'fast' in wanted:
             spec = self.header['fast']
             jobs = [(out.read(f['lba'], f['size']), [self.stream(x) for x in f['lists']], self.stream(f['ops'])) for f in spec['files']]
             out.resize(spec['sectors'])
@@ -306,12 +308,11 @@ class Patch:
                 out.write(f['to'], new)
                 progress(i + 1, len(jobs) + 1)
             out.change(spec['changes'])
-        if easy:
-            spec = self.header['easy']['fast' if fast else 'plain']
-            want = spec['sha1']
-            out.change(spec['changes'])
+        for name, on in self.header['options'].items():
+            if name in wanted:
+                out.change(on['fast' if 'fast' in wanted else 'plain'])
         new = out.finish()
-        if hashlib.sha1(new).hexdigest() != want:
+        if hashlib.sha1(new).hexdigest() != self.header['sha1']['+'.join(c for c in CHOICES if c in wanted)]:
             raise PatchError('Patch failed.')
         progress(1, 1)
         return new

@@ -25,3 +25,9 @@ A      Pixie
 
 If you're already holding a direction, let go and press it again.
 L and R don't pick pixies anymore.
+
+
+Quick Heal
+
+Heal and Healing work right away from the menu.
+The party list stays open so you can keep healing.

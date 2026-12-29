@@ -19,7 +19,7 @@ patch = patcher.patch_file()
 text, read = engine.rip(CUE)
 (one, *_), (two, *_) = engine.tracks(text)
 data, audio = read(one), read(two)
-want = patch.header['easy']['plain']['sha1']
+want = patch.header['sha1']['easy']
 sha = lambda x: hashlib.sha1(x).hexdigest()
 fails = []
 
@@ -39,7 +39,7 @@ def put(name, what):
 def good(name, path, sheet):
     new = os.path.join(OUT, 'new')
     try:
-        cue = patcher.make(patch, path, new, False, True)
+        cue = patcher.make(patch, path, new, {'easy'})
     except engine.PatchError as e:
         return says(name, False, f': {e}')
     text, read = engine.rip(cue)
@@ -49,7 +49,7 @@ def good(name, path, sheet):
 
 def refused(name, path, words, out='new'):
     try:
-        patcher.make(patch, path, os.path.join(OUT, out), False, True)
+        patcher.make(patch, path, os.path.join(OUT, out), {'easy'})
         says(name, False, ': it was taken')
     except engine.PatchError as e:
         says(name, words in str(e), f': {e}')

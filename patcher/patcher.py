@@ -1,7 +1,7 @@
 """The program players download: a window that takes their own rip of the game and the changes they want, and writes the patched disc
 (engine.py does the work). Given --disc, it does so without a window:
 
-    patcher.py --disc <.cue or .zip> --out <folder> [--no-speedup] [--easy-pixies]
+    patcher.py --disc <.cue or .zip> --out <folder> [--no-speedup] [--easy-pixies] [--quick-heal]
 """
 import argparse
 import ctypes
@@ -21,8 +21,9 @@ if not getattr(sys, 'frozen', False):
     sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), 'tools')]
 import engine  # noqa: E402
 
-TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.4'
+TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.5'
 NAME = 'Shining the Holy Ark (patched)'
+LABELS = {'fast': 'FPS boost', 'easy': 'Easy Pixie Attack', 'heal': 'Quick Heal'}
 
 
 def patch_file():
@@ -45,17 +46,17 @@ def load(patch, path):
     return disc
 
 
-def make(patch, path, out, fast, easy, progress=lambda part, whole: None):
+def make(patch, path, out, wanted, progress=lambda part, whole: None):
     """Patches the rip at path into the folder out -> the new .cue"""
     data, audio, index, pregap = load(patch, path)
     source = [path]
     if path.lower().endswith('.cue'):
         source += [os.path.join(os.path.dirname(os.path.abspath(path)), t[0]) for t in engine.tracks(engine.rip(path)[0])]
-    if fast:
+    if 'fast' in wanted:
         with multiprocessing.Pool(max(1, min(8, (os.cpu_count() or 2) - 1))) as pool:
-            new = patch.build(data, fast, easy, progress, lambda f, jobs: pool.imap(f, jobs))
+            new = patch.build(data, wanted, progress, lambda f, jobs: pool.imap(f, jobs))
     else:
-        new = patch.build(data, fast, easy, progress)
+        new = patch.build(data, wanted, progress)
     return engine.write_disc(out, NAME, new, audio, index, pregap, source)
 
 
@@ -93,7 +94,8 @@ class Window:
         self.root = root = tk.Tk()
         root.title(f'{TITLE} {VERSION}')
         root.resizable(False, False)
-        self.path, self.fast, self.easy = tk.StringVar(root), tk.BooleanVar(root, True), tk.BooleanVar(root, False)
+        self.path = tk.StringVar(root)
+        self.wanted = {name: tk.BooleanVar(root, name == 'fast') for name in engine.CHOICES}
         self.state = tk.StringVar(root, 'Ready')
 
         self.menu = menu = tk.Menu(root, tearoff=False)
@@ -115,16 +117,15 @@ class Window:
         browse.pack(side='left')
         options = ttk.LabelFrame(box, text='Options', padding=8)
         options.pack(fill='x', pady=10)
-        fast = ttk.Checkbutton(options, text='FPS boost', variable=self.fast)
-        fast.pack(anchor='w')
-        easy = ttk.Checkbutton(options, text='Easy Pixie Attack', variable=self.easy)
-        easy.pack(anchor='w')
+        ticks = [ttk.Checkbutton(options, text=text, variable=self.wanted[name]) for name, text in LABELS.items()]
+        for tick in ticks:
+            tick.pack(anchor='w')
         self.go = ttk.Button(box, text='Patch', command=self.start)
         self.go.pack(side='right')
         self.bar = ttk.Progressbar(box, maximum=1.0)
         self.bar.pack(side='left', fill='x', expand=True, padx=(0, 5))
         ttk.Label(root, textvariable=self.state, relief='sunken', padding=(4, 1)).pack(fill='x')
-        self.buttons = browse, fast, easy, self.go
+        self.buttons = browse, *ticks, self.go
         if sys.platform == 'win32':
             root.update_idletasks()
             take_drops(root, lambda path: self.events.put((self.dropped, path)))
@@ -145,12 +146,12 @@ class Window:
         self.file.entryconfigure(0, state='disabled')
         self.state.set('Patching...')
         self.bar.configure(value=0)
-        path, fast, easy = self.path.get().strip().strip('"'), self.fast.get(), self.easy.get()
-        threading.Thread(target=self.run, args=(path, fast, easy), daemon=True).start()
+        path, wanted = self.path.get().strip().strip('"'), {name for name, on in self.wanted.items() if on.get()}
+        threading.Thread(target=self.run, args=(path, wanted), daemon=True).start()
 
-    def run(self, path, fast, easy):
+    def run(self, path, wanted):
         try:
-            make(self.patch, path, self.out, fast, easy, lambda part, whole: self.events.put((self.bar.configure, {'value': part / whole})))
+            make(self.patch, path, self.out, wanted, lambda part, whole: self.events.put((self.bar.configure, {'value': part / whole})))
             self.events.put((self.finished, None))
         except engine.PatchError as e:
             self.events.put((self.finished, str(e)))
@@ -184,10 +185,11 @@ def main():
     ap.add_argument('--out', help='output folder')
     ap.add_argument('--no-speedup', action='store_true', help='no FPS boost')
     ap.add_argument('--easy-pixies', action='store_true', help='Easy Pixie Attack')
+    ap.add_argument('--quick-heal', action='store_true', help='Quick Heal')
     args = ap.parse_args()
     if args.disc:
         try:
-            print(make(patch_file(), args.disc, args.out or default_out(), not args.no_speedup, args.easy_pixies))
+            print(make(patch_file(), args.disc, args.out or default_out(), {name for name, on in zip(engine.CHOICES, (not args.no_speedup, args.easy_pixies, args.quick_heal)) if on}))
         except engine.PatchError as e:
             sys.exit(str(e))
         return
