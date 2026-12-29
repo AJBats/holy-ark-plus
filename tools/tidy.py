@@ -17,7 +17,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from disk_cap import GB, REPARSE, on_disk  # noqa: E402
 
-DAYS = 3
+DAYS = 1
 SMALL = 64 << 10
 SAVES = '.bkr', '.bcr', '.bup', '.sav', '.srm'      # a console's or a cartridge's memory, whoever played
 BUILD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build')
