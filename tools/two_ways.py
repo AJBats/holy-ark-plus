@@ -25,7 +25,7 @@ from seen import ANGLE, BACK, heights, net, own_section, reaches
 from turn_textures import HEAD, LINE, LONGEST, MIRROR_X, MIRROR_Y, REPLACED, TEXEL, animated, drawn, textures
 
 NUMBERS = 128               # other programs' textures begin here
-BUFFER = 0x34000            # where a list is unpacked there is room for so much
+BUFFER = 0x0609D000 - 0x0607C000    # a list is unpacked in front of the item pictures (X07.BIN), which stay in memory: the menus crash without them
 POOL_DUNGEON = 317440       # bytes of textures a dungeon may have: the fullest that is played has more
 # Bytes of textures that are loaded while one is in a town, people and all, read from the running game; those that aren't here
 # get no copies. POOL_TOWN is the fullest one's.
