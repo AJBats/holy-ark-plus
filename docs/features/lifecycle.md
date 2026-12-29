@@ -9,6 +9,8 @@
 
 - Why it kept asking: limits stopped a run and named Alan as the one to delete; the cleanup saw only the main checkout, and only files
   directly in a few folders; nothing ended a feature, so merged worktrees stayed.
-- Off until Alan agrees: `build/lifecycle.on` in the main checkout.
+- The switch is `build/lifecycle.on` in the main checkout; it holds Alan's words.
 
 ## Concluded
+
+2026-12-29: agreed by Alan, merged and switched on. The first cleanup removed 40 MB of old test output.
