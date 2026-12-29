@@ -3,7 +3,8 @@
  *
  *   red      the first CPU took an exception
  *   magenta  the second CPU took one
- *   blue     the game stood still: no new picture for FROZEN vertical blanks
+ *   blue     the game stood still: no new picture for FROZEN vertical blanks, and the first CPU's registers the same few ones over and
+ *            over. A film draws no pictures of the game's either, but its registers are always new
  *
  * It uses nothing of the game's to draw, and only reads the game's memory at fixed addresses. It stays until the reset. Shifts are by
  * constants only: others are library calls on the SH-2. */
@@ -14,6 +15,8 @@ typedef unsigned char u8;
 
 #define THRU 0x20000000         /* past the cache: what the other CPU wrote */
 #define FROZEN (60 * 30)
+#define KINDS 64                /* the registers are put into so many kinds: a loop that hangs has up to 5, */
+#define ALIVE 24                /* and in films so many were seen after 73 vertical blanks at most */
 #define L(a) (*(volatile u32 *)(a))
 #define W(a) (*(volatile u16 *)(a))
 #define B(a) (*(volatile u8 *)(a))
@@ -33,11 +36,12 @@ void crash_m4(void), crash_m6(void), crash_m9(void), crash_m10(void);
 void crash_s4(void), crash_s6(void), crash_s9(void), crash_s10(void);
 void crash_blank(void);
 
-/* entry.s: pr, gbr, r0-r15 */
-u32 crash_first[18], crash_second[18], crash_second_vector;
+/* entry.s: pr, gbr, r0-r15. Below the piece, where there is room as well: crash.ld */
+#define BELOW __attribute__((section(".below")))
+u32 crash_first[18] BELOW, crash_second[18] BELOW, crash_second_vector BELOW;
 u32 crash_most_still;
 static u32 still, ticks, last_jobs;
-static u8 last_blanks;
+static u8 last_blanks, known, round, seen[KINDS];
 
 /* from: the piece as IP.BIN brought it, or its own header when the game starts itself anew. place: the address in crash_stub that led here. */
 void crash_init(u32 *from, u32 *place)
@@ -264,12 +268,25 @@ void crash_tick(const u32 *s)
     if (L((u32)&crash_second_vector | THRU))
         report(1, L((u32)&crash_second_vector | THRU), (const u32 *)((u32)crash_second | THRU), L((u32)&crash_second[17] | THRU));
     if (jobs != last_jobs || (u8)(blanks - last_blanks) > 2) {     /* counting on isn't life, going back to 0 is */
-        still = 0;
-    } else if (++still > crash_most_still) {
-        crash_most_still = still;
+        still = known = 0;
+        round++;
+    } else {
+        u32 i, sum = 0;
+
+        for (i = 2; i < 11; i++)            /* r0-r7, and a mask that doesn't change */
+            sum += s[i];
+        sum = sum * 0x9E3779B1 >> 26;
+        if (seen[sum] != round) {
+            seen[sum] = round;
+            if (++known == ALIVE) {
+                still = known = 0;
+                round++;
+            }
+        }
+        if (++still > crash_most_still)
+            crash_most_still = still;
         if (still >= FROZEN) {
             static const u8 from[] = {1, 0, 10, 9, 8, 7, 5, 4, 3, 2};
-            int i;
             for (i = 0; i < 10; i++)
                 crash_first[i] = s[from[i]];
             report(2, 0, crash_first, (u32)(s + 11));

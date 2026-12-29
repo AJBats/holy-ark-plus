@@ -3,7 +3,7 @@
     crash.py <.cue> [MAP] [NAME]       a disc with the crash screen on it: tools/crash.py put, or the patcher's
 
 It boots the disc into MAP (552: Enrich) and crashes it from there, several at once. A crash screen passes when it has its colour, and
-when buttons and five more seconds change nothing on it. What it says, a person reads: build/shots/cs_NAME_KIND.png
+when buttons and five more seconds change nothing on it. It also lets the opening's film play, which has to come nowhere near a freeze. What it says, a person reads: build/shots/cs_NAME_KIND.png
 """
 import concurrent.futures
 import os
@@ -14,7 +14,8 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from med import Mednafen  # noqa: E402
 
 MAP = 0x06021888
-WAIT = None                             # where the first CPU waits for the vertical blank: found by looking, the game's own is elsewhere
+WAIT = None                             # where the first CPU waits for the vertical blank: one of WAITS
+WAITS = 0x06015184, 0x06005418          # with the FPS boost, and in the game's own code. Neither is the slot behind a jump
 IDLE = 0x0600E942                       # in the one where the second waits for a job
 RED, MAGENTA, BLUE = (16, 0, 0), (14, 0, 14), (0, 0, 18)
 # what is written where; the colour, and the vertical blanks until it must be there
@@ -48,6 +49,14 @@ def state(cue, number, path):
     m.quit()
 
 
+def film(cue):
+    m = Mednafen(cue, 'crash-film', 300)
+    m.frames(4500)
+    still = m.word(m.word(0x06001008))
+    m.quit()
+    return 'film', [] if still < 300 else [f'the game seemed to stand still for {still} vertical blanks']
+
+
 def case(cue, path, kind, tag):
     from PIL import Image
     at, code, colour, blanks = KINDS[kind]
@@ -57,7 +66,7 @@ def case(cue, path, kind, tag):
     for _ in range(20):
         m.frames(1)
         seen.append(int(m.send('dump_regs', 'PC=').split(' PC=')[1][:8], 16))
-    at = at or max(seen, key=seen.count) & ~3
+    at = at or max(WAITS, key=lambda w: sum(abs(pc - w) < 0x10 for pc in seen))
     if kind == 'wrecked':
         for a in range(0x06020000, 0x060FF000, 0x800):
             m.send(f'poke {a:08X} ' + ' '.join(['A5 5B F1 0D'] * 32), 'ok poke')
@@ -92,8 +101,8 @@ def main():
     state(cue, number, path)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         bad = 0
-        for kind, wrong in pool.map(lambda k: case(cue, path, k, tag), KINDS):
-            print(f'{kind}: {"; ".join(wrong) or "comes up and stays"}', flush=True)
+        for kind, wrong in pool.map(lambda k: film(cue) if k == 'film' else case(cue, path, k, tag), ['film', *KINDS]):
+            print(f'{kind}: {"; ".join(wrong) or "right"}', flush=True)
             bad += bool(wrong)
     sys.exit(f'{bad} crash screens are wrong' if bad else 0)
 
