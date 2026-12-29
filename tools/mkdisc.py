@@ -2,8 +2,8 @@
 """Make a disc with our programs: the game's own data track with the programs that differ put in.
 
 usage: mkdisc.py <the game's .cue> <folder of programs .bin> <out folder> [--own-models]
---own-models leaves the map models as the game has them; without it tools/turn_textures.py, tools/two_ways.py and tools/fast_shrink.py
-go over them (the turned maps are kept in build/turned, by what they were made from).
+--own-models leaves the map models as the game has them; without it tools/face_depths.py, tools/turn_textures.py, tools/two_ways.py and
+tools/fast_shrink.py go over them (the turned maps are kept in build/turned, by what they were made from).
 
 A program that is the disc's own byte for byte leaves its file alone. A changed one goes where the old one was if it
 fits the sectors there. A file that outgrows its sectors moves behind the last file: the track grows, keeping its 150
@@ -24,13 +24,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from battle_files import labels, moved as with_our_main  # noqa: E402
 from build_programs import TOOLS  # noqa: E402
 from cdimage import SECTOR, USER, Image  # noqa: E402
+from face_depths import by_the_middle  # noqa: E402
 from fast_shrink import fast_shrink  # noqa: E402
 from hidden_faces import FACES, LEFT_ALONE, LIMIT, table  # noqa: E402
 from hidden_faces import MODELS as MODELS_AT  # noqa: E402
 from programs import MAP, ROOT, SECTION, mdx_sections, programs  # noqa: E402
-from turn_textures import REPLACED, turn_map  # noqa: E402
+from turn_textures import REPLACED, textures, turn_map  # noqa: E402
 from trim_textures import trim  # noqa: E402
-from two_ways import better_seen, two_ways  # noqa: E402
+from two_ways import BUFFER, better_seen, two_ways  # noqa: E402
 
 TEXTURES, MODELS = 1, 4     # the sections of an MDX file with the map's textures, and its pieces and models
 TURNED = os.path.join(ROOT, 'build', 'turned')
@@ -59,6 +60,7 @@ def with_section(whole, n, new):
 def turned_map(name, one, four):
     """What tools/turn_textures.py and then tools/two_ways.py make of a map's two sections: (the sections, how many faces and how many
     textures turned, where the pairs of models begin, how many there are). From build/turned if it is there."""
+    four = by_the_middle(four, name[:4])
     key = [name.encode(), one, four]
     for f in ('turn_textures.py', 'lzw16.py', 'two_ways.py', 'trim_textures.py', 'hidden_faces.py', 'seen.py'):
         with open(os.path.join(ROOT, 'tools', f), 'rb') as file:
@@ -141,6 +143,8 @@ def main():
         if not mdx_sections(whole):
             continue
         if path in turned:
+            if max(len(raw) for _, _, raw, *_ in textures(turned[path][0])) > BUFFER:
+                raise SystemExit(f'{path}: its textures would be unpacked over the item pictures')
             for i, section in zip((TEXTURES, MODELS), turned[path]):
                 whole = with_section(whole, i, section)
         start, length = mdx_sections(whole)[MODELS]
