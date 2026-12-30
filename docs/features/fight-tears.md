@@ -2,7 +2,8 @@
 
 **Goal:** An enemy's new picture is never sent while the old one may still be drawn, and none stands in an old pose
 
-**Done when:** nobody in a fight looks torn or lags behind its pose: `tests/torn.py` and `tests/stale.py` of the branch bug-hunt-2
+**Done when:** nobody in a fight looks torn or lags behind its pose: `tests/poses.py` and `tests/figures.py`; the bug hunt's `torn.py` and
+`stale.py` (branch bug-hunt-2) in 12 fights
 
 ## What it was
 
@@ -17,15 +18,19 @@ half of each was seen for a picture. In 11 of 12 fights measured, up to a third 
 - Tried and left: waiting for VDP1 at every picture (16% fewer pictures a second), and the towns' queue as it is (old poses).
 - erase_ask may have asked for the swap before the queue holds it. It comes anyway, and main's count goes back to 0.
 
-## Checked, 2026-12-30, on Prime, on a build of the bug hunt's with the same two files
+- `tests/figures.py` looked every other refresh, also while main still waited with the next pictures. It looks as the buffers change now, and
+  finds the towns' queue as it is wrong in three of nine fights, this and "fast 7" in none.
+
+## Checked, 2026-12-30, on Prime
 
 | 12 fights, the same buttons | "fast 7" | this | original |
 |---|---|---|---|
 | pictures sent while the old one may be drawn | 557 | 0 | 137 |
-| pictures drawn | 5707 | 5418 | 4997 |
+| pictures drawn | 5707 | 5442 | 4997 |
 
-- 5% fewer pictures than "fast 7", 8% more than the original. Most in fights 135 (15%) and 28 (14%).
-- 5 of 5689 new poses come one picture late, 4 of them in fight 117.
-- All 137 fights with random buttons: no crash, no standstill.
+- 5% fewer pictures drawn than "fast 7", 9% more than the original. Most in fights 135 (15%) and 28 (14%); 135 ends 7% below the original.
+- 4 of 6629 new poses come one picture late, all in fight 117.
+- All 137 fights and 92 maps with random buttons: no crash, no standstill.
+- `tests/poses.py`, which has a fight now: "fast 7" fails (344 of 955 pictures too early), as does the original (135 of 773); this passes.
 
 ## Concluded
