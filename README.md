@@ -12,6 +12,6 @@ It also has a few extras. They're all optional and off by default:
 
 You need your own copy of the game (USA version). Old saves still work.
 
-The patcher isn't up yet, it's coming.
+Download the patcher [here](https://github.com/AJBats/holy-ark-plus/releases/tag/v0.7.2). It's an early version.
 
 If you want to build it yourself, see [docs/building.md](docs/building.md).

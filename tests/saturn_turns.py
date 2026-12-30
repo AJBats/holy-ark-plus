@@ -50,9 +50,13 @@ def deploy(folder, out):
         shutil.copyfile(folder + '/autoboot.cue', HERE + '/card/autoboot.cue')
         raise RuntimeError('broken on purpose')
     shutil.copyfile(folder + '/autoboot.cue', HERE + '/card/autoboot.cue')
+    boot(out)
+    note('deployed')
+def boot(out):
     open(HERE + '/on', 'w').close()
     _sleep(1)
-    note('deployed')
+    if os.environ.get('BREAK') == 'boot': raise RuntimeError('broken on purpose')
+    if os.environ.get('BREAK') == 'die': os._exit(1)
 def shot(out):
     from PIL import Image
     im = Image.new('RGB', (4, 4)); im.putpixel((0, 0), (255, 0, 0)); im.save(out)
@@ -105,6 +109,11 @@ def main():
             open(path, 'w').close()
             return lines
 
+        def left():
+            """Days until the hold ends by itself."""
+            with open(os.path.join(tmp, 'tomb_hw_saturn.json')) as f:
+                return (json.load(f)['until'] - time.time()) / 86400
+
         def holder():
             try:
                 with open(os.path.join(tmp, 'tomb_hw_saturn.json')) as f:
@@ -131,6 +140,7 @@ def main():
         code, out = run('hw_alan.py', disc, 'v9')
         alan = re.search(r'--done "(.+)"', out)
         check("Alan's game stays on, held under Alan's name", not code and alan and holder() == alan[1] and os.path.exists(on) or print(out))
+        check('with no end', left() > 36000)
         log()
         for tool, *args in (('hw_run.py', disc, 'x', '1', '1'), ('to_card.py', disc, 'x'), ('hw_alan.py', disc, 'v9')):
             code, out = run(tool, *args, '--wait', '0')
@@ -143,8 +153,20 @@ def main():
         lines = log()
         check('and goes ahead once Alan has finished', not code and not waiting.returncode and lines[0][1:] == ['off', alan[1]] and lines[1][1] == 'deploy')
 
-        code, out = run('hw_alan.py', disc, 'v9', BREAK='deploy')
-        check("a start for Alan that breaks isn't left on or held", code and holder() is None and not os.path.exists(on))
+        for where in 'deploy', 'boot':
+            code, out = run('hw_alan.py', disc, 'v9', BREAK=where)
+            check(f"a start for Alan that breaks in {where} isn't left on or held", code and holder() is None and not os.path.exists(on))
+        log()
+
+        started = start('hw_alan.py', disc, 'v9', BREAK='die')
+        started.communicate(timeout=120)
+        alan = holder()
+        check("Alan's hold outlives the program that made it", alan == f'Alan plays Holy Ark v9, pid {started.pid}' and left() > 36000 and os.path.exists(on))
+        log()
+        code, out = run('hw_run.py', disc, 'x', '1', '1', '--wait', '0')
+        check('and no run gets past it', code and not log() and holder() == alan and os.path.exists(on))
+        code, out = run('hw_alan.py', '--done', alan)
+        check('until Alan has finished', not code and holder() is None and not os.path.exists(on))
         log()
 
         open(on, 'w').close()

@@ -12,7 +12,7 @@ from med import Mednafen  # noqa: E402
 
 ORIGINAL = '../external_resources/Shining the Holy Ark (USA)/Shining the Holy Ark (USA) (Track 1).bin'
 MAP = 0x06021888
-MANSION, HALL, UPSTAIRS, INN, FOREST = 552, 556, 555, 117, 542     # the hall is where the music test's tunes play
+MANSION, HALL, UPSTAIRS, INN, FOREST, TOWN = 552, 556, 555, 117, 542, 131     # the hall is where the music test's tunes play
 BROKEN = '06021547:70:8'                # the story's bits that say the mansion's doors are broken
 # tests/pace.py has more: turning and spells, which fail until the game's overall pace is settled
 PACE = 'bats-wave', 'second-inn-bell', 'bell-144', 'map-136', 'enrich-scene'
@@ -20,7 +20,7 @@ PACE = 'bats-wave', 'second-inn-bell', 'bell-144', 'map-136', 'enrich-scene'
 
 def state(cue, number, talk=0, story=''):
     """A new game that begins in map number, after talk presses of C, with story poked first; returns the state's path."""
-    path = f"build/states/l{"b" if story else ""}{number}{"b" if talk else ""}.mcs"
+    path = f"build/states/l{'b' if story else ''}{number}{'b' if talk else ''}.mcs"
     m = Mednafen(cue, 'test-state', 400)
     m.frames(1100)
     for _ in range(200):
@@ -50,7 +50,7 @@ def main():
     cue, elf = f'{folder}/game.cue', f'{folder}/elf/main.elf'
     began, failed = time.time(), []
     mansion, hall, inn, broken = state(cue, MANSION), state(cue, HALL), state(cue, INN, 16), state(cue, UPSTAIRS, story=BROKEN)
-    forest = state(cue, FOREST)
+    forest, town = state(cue, FOREST), state(cue, TOWN)
     for name, *args in (('effects',),
                         ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
                         ('sound', cue, elf, hall, inn),
@@ -59,6 +59,7 @@ def main():
                         ('figures', cue, mansion),
                         ('doors', cue, hall, broken),
                         ('ground', cue, forest),
+                        ('haze', cue, town),
                         ('tombs', cue, f'{folder}/elf'),
                         ('maps', cue, f'{folder}/elf')):
         print(f'== {name}', flush=True)
