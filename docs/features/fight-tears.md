@@ -32,5 +32,6 @@ half of each was seen for a picture. In 11 of 12 fights measured, up to a third 
 - 4 of 6629 new poses come one picture late, all in fight 117.
 - All 137 fights and 92 maps with random buttons: no crash, no standstill.
 - `tests/poses.py`, which has a fight now: "fast 7" fails (344 of 955 pictures too early), as does the original (135 of 773); this passes.
+- `tests/run.py`: every test passes on a disc of main 3b92f6c with the fix (the rows above are from main dc4364b with it). Not on a Saturn yet.
 
 ## Concluded
