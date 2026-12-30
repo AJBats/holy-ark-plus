@@ -41,6 +41,7 @@ def main():
         hw.lock_needed(turn)
         hw.record(a.seconds, a.recording or f'{out}.mkv')
         hw.shot(f'{out}_end.png')
+    print(f'OBS writes some 3 MB a second, and over 50 MB of video stops every build here. Once it is looked at: tools/tidy.py done {a.tag}')
 
 
 if __name__ == '__main__':
