@@ -36,3 +36,6 @@ the blank moved over that loop, v0.7 crashed in 8 of 160 loads of map 111 and v0
 
 v0.7.2 has no check for freezes at all. In the running game, only the eight exception vectors, `crash_stub` and its call differ from
 "fast 7"; the interrupts' vectors, handlers and code are the same bytes. The second CPU draws the screen itself when it crashes.
+
+v0.7.2 on Prime, 2026-12-30: `tests/crash.py` passes all 8 checks in all 6 runs: "fast 7" with the screen, the patcher's disc with everything on, and
+its disc with only Quick Heal, each in maps 541 and 552. `tests/interrupts.py`, the bug hunt's, passes too. Not on a real Saturn yet.
