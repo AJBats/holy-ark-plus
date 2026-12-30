@@ -21,7 +21,7 @@ if not getattr(sys, 'frozen', False):
     sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), 'tools')]
 import engine  # noqa: E402
 
-TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.7'
+TITLE, VERSION = 'Shining the Holy Ark Patcher', 'v0.7.1'
 NAME = 'Shining the Holy Ark (patched)'
 LABELS = {'fast': 'FPS boost', 'easy': 'Easy Pixie Attack', 'heal': 'Quick Heal', 'save': 'Quick Save'}
 

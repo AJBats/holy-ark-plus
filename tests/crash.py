@@ -3,7 +3,8 @@
     crash.py <.cue> [MAP] [NAME]       a disc with the crash screen on it: tools/crash.py put, or the patcher's
 
 It boots the disc into MAP (552: Enrich) and crashes it from there, several at once. A crash screen passes when it has its colour, and
-when buttons and five more seconds change nothing on it. It also lets the opening's film play, which has to come nowhere near a freeze. What it says, a person reads: build/shots/cs_NAME_KIND.png
+when buttons and five more seconds change nothing on it. It also lets the opening's film play, which has to come nowhere near a freeze,
+and looks whether the check at every vertical blank leaves the CPU's multiplier alone: v0.7's didn't, and crashed the game as Enrich loaded. What it says, a person reads: build/shots/cs_NAME_KIND.png
 """
 import concurrent.futures
 import os
@@ -16,6 +17,7 @@ from med import Mednafen  # noqa: E402
 MAP = 0x06021888
 WAIT = None                             # where the first CPU waits for the vertical blank: one of WAITS
 WAITS = 0x06015184, 0x06005418          # with the FPS boost, and in the game's own code. Neither is the slot behind a jump
+LOOPS = 0x06015184, 0x06005410          # where those two loops begin: their call comes back 6 behind that
 IDLE = 0x0600E942                       # in the one where the second waits for a job
 RED, MAGENTA, BLUE = (16, 0, 0), (14, 0, 14), (0, 0, 18)
 # what is written where; the colour, and the vertical blanks until it must be there
@@ -89,6 +91,23 @@ def case(cue, path, kind, tag):
     return kind, wrong
 
 
+def unspoiled(cue, path):
+    """The game waits in a loop that keeps a value in the multiplier's two registers, and runs into an illegal instruction when either changes."""
+    m = Mednafen(cue, 'crash-multiplier', 200)
+    m.load(path)
+    m.frames(20)
+    at = LOOPS[m.word(LOOPS[1], '>I') == 0xC6ED400B]        # the game's own: mov.l @(948, gbr), r0; jsr @r0
+    code = '0009 0009 0009 411A 410A 001A 3100 8B02 000A 3100 89F9 FFFF AFFE 0009'.replace(' ', '')
+    m.send(f'poke {at:08X} ' + ' '.join(code[i:i + 2] for i in range(0, len(code), 2)), 'ok poke')
+    m.frames(400)
+    pcs = []
+    for _ in range(5):
+        m.frames(1)
+        pcs.append(int(m.send('dump_regs', 'PC=').split(' PC=')[1][:8], 16))
+    m.quit()
+    return 'multiplier', [] if all(at + 6 <= pc < at + 24 for pc in pcs) else [f'something changed it: the CPU is at {pcs[-1]:08X}']
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -101,7 +120,7 @@ def main():
     state(cue, number, path)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         bad = 0
-        for kind, wrong in pool.map(lambda k: film(cue) if k == 'film' else case(cue, path, k, tag), ['film', *KINDS]):
+        for kind, wrong in pool.map(lambda k: film(cue) if k == 'film' else unspoiled(cue, path) if k == 'multiplier' else case(cue, path, k, tag), ['film', 'multiplier', *KINDS]):
             print(f'{kind}: {"; ".join(wrong) or "right"}', flush=True)
             bad += bool(wrong)
     sys.exit(f'{bad} crash screens are wrong' if bad else 0)
