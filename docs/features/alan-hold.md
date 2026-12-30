@@ -16,3 +16,6 @@
 2026-12-30, on a made-up Saturn only, while Alan played on the real one: `tests/saturn_turns.py`, all 22 checks.
 
 ## Concluded
+
+2026-12-30, merged into main with Alan's yes. The endless hold itself held through Alan's play on the real Saturn that day; the new order of
+the start, the hold before the power, has run on the made-up Saturn only.
