@@ -20,7 +20,7 @@ PACE = 'bats-wave', 'second-inn-bell', 'bell-144', 'map-136', 'enrich-scene'
 
 def state(cue, number, talk=0, story=''):
     """A new game that begins in map number, after talk presses of C, with story poked first; returns the state's path."""
-    path = f"build/states/l{"b" if story else ""}{number}{"b" if talk else ""}.mcs"
+    path = f"build/states/l{'b' if story else ''}{number}{'b' if talk else ''}.mcs"
     m = Mednafen(cue, 'test-state', 400)
     m.frames(1100)
     for _ in range(200):
