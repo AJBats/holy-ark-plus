@@ -36,12 +36,8 @@
 crash_header:
     .4byte 0x48435253
     .4byte crash_init                       /* the game starts itself anew without loading: crash_stub comes here then */
-    .4byte crash_most_still                 /* for tests */
-    .global crash_next
-crash_next:                                 /* these four are tools/crash.py's: the game's own handler of the vertical blank, */
-    .4byte 0
     .global crash_place
-crash_place:                                /* the place where FUN_0600FC68 has its address, */
+crash_place:                                /* these three are tools/crash.py's: where FUN_0600FC68 has the vertical blank's handler, */
     .4byte 0
     .global crash_options
 crash_options:                              /* what the player chose, */
@@ -51,23 +47,25 @@ crash_version:                              /* and which build it is */
     .space 24
 
     .text
-/* The CPU's four exceptions, on each CPU. Nothing goes on the stack before the registers are safe: the stack pointer itself may be what
-   is wrong. r0 waits in MACL and the vector in MACH meanwhile; those two are lost. */
-    .macro way name, vector, to
+/* The CPU's four exceptions, on each CPU: nothing else of this runs once the game has started. Nothing goes on the stack before the
+   registers are safe: the stack pointer itself may be what is wrong. r0 waits in MACL and the vector in MACH meanwhile; those two are lost.
+   The second CPU's vectors have SECOND added. */
+    .equ SECOND, 0x20
+    .macro way name, vector
     .global \name
 \name:
     lds r0, macl
-    bra \to
+    bra caught
     mov #\vector, r0
     .endm
-    way crash_m4, 4, first
-    way crash_m6, 6, first
-    way crash_m9, 9, first
-    way crash_m10, 10, first
-    way crash_s4, 4, second
-    way crash_s6, 6, second
-    way crash_s9, 9, second
-    way crash_s10, 10, second
+    way crash_m4, 4
+    way crash_m6, 6
+    way crash_m9, 9
+    way crash_m10, 10
+    way crash_s4, 4 + SECOND
+    way crash_s6, 6 + SECOND
+    way crash_s9, 9 + SECOND
+    way crash_s10, 10 + SECOND
 
     .macro keep                             /* from r0 down: r15-r1, r0, gbr, pr */
     mov.l r15, @-r0
@@ -94,72 +92,32 @@ crash_version:                              /* and which build it is */
     sts mach, r5
     .endm
 
-first:
+/* The CPU that comes first draws the screen. The other one stops, should it come here too. */
+caught:
     lds r0, mach
     mov #-0x10, r0
     ldc r0, sr
-    mov.l .L_first_end, r0
+    mov.l .L_taken, r0
+    tas.b @r0
+    bf crash_stop
+    mov.l .L_registers_end, r0
     keep
     mov.l .L_stack, r15
+    mov.l .L_report, r1
+    jmp @r1
     mov r0, r4
-    mov.l .L_trap, r0
-    jmp @r0
-    mov #0x0, r6
 
-/* The second CPU stops here, and the first draws the screen at its next vertical blank. */
-second:
-    lds r0, mach
-    mov #-0x10, r0
-    ldc r0, sr
-    mov.l .L_second_end, r0
-    keep
-    mov.l .L_second_vector, r1
-    mov.l r5, @r1
-.L_stopped:
-    bra .L_stopped
-    nop
-
-/* The vertical blank begins. The console's dispatcher has kept r0-r7, pr and gbr on the stack; the others
-   go where crash_tick finds them, should this be a freeze. It doesn't keep the multiplier's two, as the game's handler knows: crash_tick
-   multiplies, and the game may be about to fetch a product. */
-    .global crash_blank
-crash_blank:
-    mov.l .L_first_end, r0
-    add #-0x4, r0
-    mov.l r14, @-r0
-    mov.l r13, @-r0
-    mov.l r12, @-r0
-    mov.l r11, @-r0
-    mov.l r10, @-r0
-    mov.l r9, @-r0
-    mov.l r8, @-r0
-    sts.l pr, @-r15
-    sts.l mach, @-r15
-    sts.l macl, @-r15
-    mov.l .L_tick, r0
-    mov r15, r4
-    jsr @r0
-    add #0xC, r4
-    lds.l @r15+, macl
-    lds.l @r15+, mach
-    lds.l @r15+, pr
-    mov.l .L_next, r0
-    mov.l @r0, r0
-    jmp @r0
+    .global crash_stop
+crash_stop:
+    bra crash_stop
     nop
 
     .balign 4
-.L_first_end:
-    .4byte crash_first + 72
-.L_second_end:
-    .4byte crash_second + 72 + 0x20000000
-.L_second_vector:
-    .4byte crash_second_vector + 0x20000000
+.L_taken:
+    .4byte crash_taken + 0x20000000
+.L_registers_end:
+    .4byte crash_registers + 72
 .L_stack:
     .4byte crash_stack
-.L_trap:
-    .4byte crash_trap
-.L_tick:
-    .4byte crash_tick
-.L_next:
-    .4byte crash_next
+.L_report:
+    .4byte crash_report

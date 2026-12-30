@@ -74,18 +74,18 @@ def screen(ip, main, version, options=(), main_labels=None):
     if struct.unpack_from('>I', ip, IP_SIZE)[0] != 0x1000 or any(ip[0x1000:0x2000]):
         raise SystemExit('crash screen: IP.BIN has something behind its code already')
     head = names['crash_header'] - 0x06001000 + len(data) - (names['crash_end'] - 0x06001000)
-    struct.pack_into('>3I', data, head + 12, where(BLANK), where(MODE) + MODE_BLANK, bits(options))
+    struct.pack_into('>2I', data, head + 8, where(MODE) + MODE_BLANK, bits(options))
     text = version.upper().encode('ascii')
     if len(text) > 23:
         raise SystemExit(f'crash screen: {version} is longer than 23 letters')
-    data[head + 24:head + 48] = text.ljust(24, b'\0')
+    data[head + 16:head + 40] = text.ljust(24, b'\0')
     struct.pack_into('>I', ip, IP_SIZE, 0x2000)
     ip[0x1000:0x1000 + len(data)] = data
     code, at, room = stub(where), where(STUB) - BASES['1ST.BIN'], where(STUB_END) - where(STUB)
     if len(code) > room or room != 0x54 or where(STUB) - where('FUN_0601622C') != 0x38:
         raise SystemExit(f'crash screen: crash_stub has {len(code)} bytes for {room}')
     main[at:at + room] = code.ljust(room, b'\0')
-    for place, was, now in ((where(START) + START_CALL, where(STUB_END), where(STUB)), (where(MODE) + MODE_BLANK, where(BLANK), where(BLANK))):
+    for place, was, now in ((where(START) + START_CALL, where(STUB_END), where(STUB)), (where(MODE) + MODE_BLANK, where(BLANK), where(BLANK))):     # the second only looks
         i = place - BASES['1ST.BIN']
         if main[i:i + 4] != struct.pack('>I', was):
             raise SystemExit(f'crash screen: {place:08X} is not the address of {was:08X}')
