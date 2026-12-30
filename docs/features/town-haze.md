@@ -18,7 +18,7 @@ The bug hunt's `twin.py` (branch bug-hunt-2) found it by playing ours and the or
 ## Checked, 2026-12-30, on Prime
 
 - `tests/haze.py`: "fast 7" fails, this passes.
-- Against the original, 20 pictures in each of the six towns: all the same.
-- `tests/run.py`, on a disc of main dc4364b with the fix. Not on a Saturn yet.
+- Against the original on this build, 20 pictures in each of the six towns and in the forest 542: all the same.
+- `tests/run.py`: every test passes on a disc of main dc4364b with the fix. Not on a Saturn yet.
 
 ## Concluded
