@@ -26,8 +26,8 @@
 The same night on the real one: a run of `hw_run.py` came while a Tomb Raider run had the Saturn and another waited, took its turn after both,
 played its disc, put back what the card starts by itself, switched off and let go. 5 minutes 54 seconds, of which 2 went to the copy.
 
-Open: a program started from PowerShell or from Alan's own terminal sees another lock than one started from Claude's Bash, because Windows
-gives the Claude app a copy of `%LOCALAPPDATA%` of its own. `hw.py` has to keep the lock elsewhere; until then, Bash only.
+2026-12-30: Tomb Raider's 23da4ae keeps the lock in the user's folder, where Bash and PowerShell see the same one. All 17 checks pass with it,
+from both; both read the same live hold, and a run from PowerShell waited behind one from Bash (on a made-up lock).
 
 `tests/pre_push.py`, 27 checks. Over all 12,356 objects of every branch the new rule finds one thing, a share in the unmerged bug-hunt.
 
