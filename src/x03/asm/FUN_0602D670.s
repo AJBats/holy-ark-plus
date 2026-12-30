@@ -117,12 +117,10 @@ FUN_0602D670:
     mov.w .L_wpool_0602D804, r1
     add r1, r3
     mov.b @r3, r2
-    extu.b r2, r1
-    tst r1, r1
-    bt/s .L_0602D758
-    mov r2, r1
-    add #-0x1, r1
-    mov.b r1, @r3
+    tst r2, r2
+    bt .L_0602D758
+    add #-0x1, r2
+    mov.b r2, @r3
 .L_0602D758:
     mov.w .L_wpool_0602D806, r0
     mov.w @(r0, r9), r1
@@ -140,18 +138,15 @@ FUN_0602D670:
     add r1, r6
     mov r7, r2
     add #0x1, r2
-    mov.w r2, @r3
     add r7, r7
     mov.l @r6, r1
     mov r7, r0
     mov.w @(r0, r1), r12
-    mov r2, r1
-    add #0x1, r1
-    mov.w r1, @r3
-    exts.w r2, r2
-    add r2, r2
-    mov.l @r6, r1
     mov r2, r0
+    add #0x1, r0
+    mov.w r0, @r3
+    exts.w r2, r0
+    add r0, r0
     mov.w @(r0, r1), r10
     mov.w .L_wpool_0602D80A, r1
     mov #0xD, r2
@@ -494,13 +489,10 @@ DAT_0602D7B0:
     shar r1
     mov r1, r4
     shll16 r4
-    mov r8, r1
-    add #0xA, r1
-    mov.w @r1, r7
-    mov r9, r0
-    mov r8, r1
-    add #0xC, r1
-    mov.w @r1, r3
+    mov.w @(10, r8), r0
+    mov r0, r7
+    mov.w @(12, r8), r0
+    mov r0, r3
     shll16 r7
     shll16 r3
     mov r9, r1
@@ -521,16 +513,16 @@ DAT_0602D7B0:
     sub r7, r2
     mov.l r2, @(16, r1)
     mov.l r2, @(28, r1)
-    mov r8, r1
-    add #0x2, r1
-    mov.w @r1, r1
+    mov.w @(2, r8), r0
+    mov r0, r1
+    mov r9, r0
     mov.w .L_wpool_0602DAD8, r2
     mov.w r1, @(r0, r2)
     mov.w @r5, r1
-    mov.w .L_wpool_0602DAD4, r2
+    add #0x50, r2
     mov.w r1, @(r0, r2)
     mov.w @r6, r1
-    mov.w .L_wpool_0602DAD2, r2
+    add #0x2, r2
     mov.w r1, @(r0, r2)
     mov.w @(4, r8), r0
     mov #0x20, r2
@@ -552,10 +544,6 @@ DAT_0602D7B0:
     .2byte 0x0113
 .L_wpool_0602DAD0:
     .2byte 0x00FF
-.L_wpool_0602DAD2:
-    .2byte 0x00D8
-.L_wpool_0602DAD4:
-    .2byte 0x00D6
 .L_wpool_0602DAD8:
     .2byte 0x0086
     .2byte 0x0000
@@ -566,15 +554,13 @@ DAT_0602D7B0:
     mov.w .L_pose_mode, r3
     add r9, r3
     mov.w @r3, r0
-    mov.w .L_pose_mask, r1
+    mov #-0x39, r1
     and r1, r0
     or r2, r0
     bra .L_0602DB46
     mov.w r0, @r3
 .L_pose_mode:
     .2byte 0x0084
-.L_pose_mask:
-    .2byte 0xFFC7
 .L_0602DB46:
     mov.w @r8, r1
     mov.w .L_wpool_0602DC88, r0
@@ -901,10 +887,10 @@ DAT_0602D7B0:
 .L_FUN_0603B4A4_0602DDA4:
     .4byte FUN_0603B4A4
 
-/* Unpacking a person's picture takes 7.5 ms, and it goes where VDP1 reads the one they had. So in towns and houses that waits until the
+/* Unpacking a person's picture takes 7.5 ms, and it goes where VDP1 reads the one they had. So that waits until the
    frame is closed: main's wait for the swap calls pose_wait, which takes who has waited longest and sends the picture when VDP1 isn't
-   drawing. Somebody without a picture so far gets theirs at once, and so does everybody where there are fights: enemies change
-   theirs too often to take turns.
+   drawing. Somebody without a picture so far gets theirs at once. With all four places taken it is unpacked at once, and sent as soon
+   as VDP1 is done. Where there are fights the swap waits until everybody has theirs, so that nobody is drawn as they stood before.
    r4: the person, r5: the picture's number. */
 pose_later:
     mov.w .L_pose_number, r0
@@ -913,11 +899,6 @@ pose_later:
     add #0x1, r3
     tst r3, r3
     bt pose_show
-    mov.l .L_pose_map, r1
-    mov.w @r1, r1
-    mov.w .L_pose_fights, r2
-    cmp/ge r2, r1
-    bt/s pose_show
     mov #0x4, r2
     mova pose_people, r0
     mov r0, r1
@@ -929,12 +910,14 @@ pose_later:
     bt .L_pose_nobody
     dt r2
     bf .L_pose_look
-    bt pose_show
+    bra .L_pose_show
+    mov #0x1, r3
 .L_pose_free:
     mov.l r4, @-r1
-    mov.l .L_pose_wait, r0
+    mova pose_wait, r0
     rts
     mov.l r0, @(948, gbr)
+    .balign 4
 
 /* Main calls this over and over while it waits. */
 pose_wait:
@@ -942,6 +925,28 @@ pose_wait:
     mov.l @r0, r4
     tst r4, r4
     bt .L_pose_nobody
+    mov.l .L_pose_map, r1
+    mov.w @r1, r1
+    mov.w .L_pose_fights, r2
+    cmp/ge r2, r1
+    bf .L_pose_take
+    mov.b @(19, gbr), r0                    /* blanks until the swap may come, below 0 once it has */
+    tst r0, r0
+    bf .L_pose_take
+    mov #0x13, r0
+    or.b #0x2, @(r0, gbr)                   /* no swap for two blanks. At one stroke: it may come right now */
+    sts.l pr, @-r15
+    bsr .L_pose_take
+    nop
+    lds.l @r15+, pr
+    mov.b @(19, gbr), r0
+    cmp/pl r0
+    bf .L_pose_nobody                       /* it has come: main counts on from there */
+    mov #0x0, r0
+    rts
+    mov.b r0, @(19, gbr)
+.L_pose_take:
+    mova pose_people, r0
     mov #0x3, r1
 .L_pose_move_up:
     mov.l @(4, r0), r2
@@ -958,7 +963,6 @@ pose_wait:
 
 /* r4: a person. Shows the picture they are to have, if they are still there and of the kind with packed pictures. */
 pose_show:
-    mov #0x0, r3
 /* r3: whether to wait for VDP1 */
 .L_pose_show:
     mov.l r8, @-r15
@@ -969,11 +973,11 @@ pose_show:
     mov.l @(r0, r8), r1
     tst r1, r1
     bt .L_pose_done
-    mov.w .L_pose_packed, r0
+    add #0x52, r0                           /* 10E: whether they are packed */
     mov.b @(r0, r8), r1
     tst r1, r1
     bt .L_pose_done
-    mov.w .L_pose_pictures, r0
+    add #-0x26, r0                          /* E8: the pictures */
     mov.l @(r0, r8), r2
     tst r2, r2
     bt .L_pose_done
@@ -1015,7 +1019,7 @@ pose_show:
     mov.w @(r0, r8), r6
     add #-0x2, r0
     mov.w @(r0, r8), r5
-    mov.w .L_pose_texture, r0
+    add #-0x54, r0                          /* 82: the texture */
     mov.w @(r0, r8), r4
     mov #0x10, r1
     mov.l r1, @-r15
@@ -1032,25 +1036,17 @@ pose_show:
     mov.l @r15+, r8
 .L_pose_there:
     .2byte 0x00BC
-.L_pose_packed:
-    .2byte 0x010E
-.L_pose_pictures:
-    .2byte 0x00E8
 .L_pose_number:
     .2byte 0x0113
 .L_pose_height:
     .2byte 0x00D8
 .L_pose_fights:                         /* the first map with fights */
     .2byte 500
-.L_pose_texture:
-    .2byte 0x0082
     .balign 4
 pose_people:
     .4byte 0, 0, 0, 0
 .L_pose_map:
     .4byte main_VAR_06021888
-.L_pose_wait:
-    .4byte pose_wait
 .L_pose_vdp1:
     .4byte 0x25D00010
 .L_pose_vdp2:
