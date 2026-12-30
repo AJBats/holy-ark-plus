@@ -39,4 +39,7 @@ v0.7.2 has no check for freezes at all. In the running game, only the eight exce
 
 v0.7.2 on Prime, 2026-12-30: `tests/crash.py` passes all 8 checks in all 6 runs: "fast 7" with the screen, the patcher's disc with everything on, and
 its disc with only Quick Heal, each in maps 541 and 552. `tests/interrupts.py`, the bug hunt's, passes too. On the Saturn, the same
-night: the walk between maps 114 and 111 by itself ran 15 minutes and about 220 loads without a crash. Alan hasn't played it yet.
+night: the walk between maps 114 and 111 by itself ran 15 minutes and about 220 loads without a crash. The disc players
+get, which waits for a button, hasn't run on a Saturn yet; the walk had no fights, menus or saving in it.
+
+2026-12-30: Alan, before playing it: "please merge 0.7.2 into main".
