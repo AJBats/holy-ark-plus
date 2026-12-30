@@ -12,9 +12,13 @@
 - A run waits up to an hour (`--wait MIN`), then says who has the Saturn and stops.
 - Alan's play: `hw_alan.py FOLDER "WHAT"` starts the build and leaves it on for 4 hours, `hw_alan.py --done NAME` ends it.
 - A Saturn that is on with nobody holding it is left alone, because it may be Alan playing.
+- The push check (`tools/pre_push.py`) also refuses places on the home network: local addresses, `.local` names, shares. It reads every
+  commit that would go up. The hook runs the main checkout's copy, so this counts from the merge on.
 
 ## Tested
 
 2026-12-29, on a made-up Saturn with the real lock: `tests/saturn_turns.py`, all 13 checks. Not on the real one yet.
+
+`tests/pre_push.py`, 27 checks. Over all 12,356 objects of every branch the new rule finds one thing, a share in the unmerged bug-hunt.
 
 ## Concluded
