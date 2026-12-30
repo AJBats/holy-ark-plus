@@ -1,7 +1,7 @@
 """Our scripts for the Saturn take turns, let go however they end, and never get past Alan's hold: with Tomb Raider's real lock on a made-up
 Saturn in a temporary folder.
 
-usage: python saturn_turns.py       (the PC's own Python; no Saturn, no disc; about half a minute)
+usage: python saturn_turns.py       (the PC's own Python; no Saturn, no disc; about a minute)
 """
 import json
 import os
@@ -130,8 +130,27 @@ def main():
         log()
 
         open(on, 'w').close()
-        code, out = run('hw_run.py', disc, 'x', '1', '1')
-        check('a Saturn that is on with nobody holding it is left alone', code and not log() and os.path.exists(on) and holder() is None)
+        for tool, *args in (('hw_run.py', disc, 'x', '1', '1', '--wait', '0'), ('hw_alan.py', disc, 'v9')):
+            code, out = run(tool, *args)
+            check(f'{tool} leaves alone a Saturn that is on with nobody holding it', code and not log() and os.path.exists(on) and holder() is None)
+        waiting = start('hw_run.py', disc, 'x', '1', '1')
+        time.sleep(3)
+        still = waiting.poll() is None and not log()
+        os.remove(on)
+        waiting.communicate(timeout=120)
+        check('a run waits until it is off, and then goes ahead', still and not waiting.returncode and log() and not os.path.exists(on))
+
+        first = start('hw_run.py', disc, 'first', '1', '1')
+        time.sleep(2)
+        second = start('hw_run.py', disc, 'second', '1', '1')
+        time.sleep(1)
+        code, out = run('hw_alan.py', disc, 'v9')
+        alan = re.search(r'--done "(.+)"', out)
+        run('hw_alan.py', '--done', alan[1])
+        ends = [p.communicate(timeout=120)[0] for p in (first, second)]
+        order = [who for _, what, who in log() if what == 'deploy']
+        check("Alan goes ahead of the line, and doesn't cut off a run", [next(w for w in ('first', 'Alan', 'second') if w in who) for who in order] ==
+              ['first', 'Alan', 'second'] and not first.returncode and not second.returncode or print(order, *ends))
     print('all as it should be' if not bad else f'{bad} FAILED')
     return bool(bad)
 

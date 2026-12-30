@@ -1,6 +1,6 @@
 """hw_run.py FOLDER TAG [seconds before recording, seconds recorded [recording]] [--wait MIN]: one of hw_disc.py's discs on the Saturn, by
-Tomb Raider's hw.py, which every project shares. Waits for a turn on the Saturn, an hour unless said otherwise, and holds it for this run
-only (saturn.py); it is switched off and let go however this ends. Several runs are several calls, so that others get their turn between
+Tomb Raider's hw.py, which every project shares. Waits in line for a turn on the Saturn, 12 hours at most unless said
+otherwise, and holds it for this run only (saturn.py); it is switched off and let go however this ends. Several runs are several calls, so that others get their turn between
 them. Leaves the recording, build/hw/TAG.mkv unless said otherwise, and pictures. Refuses to write over anything on the card that is not
 one of our own test files."""
 import argparse

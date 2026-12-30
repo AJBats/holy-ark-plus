@@ -6,12 +6,13 @@
 
 ## Choices
 
-- `tools/saturn.py` has the turn; `hw_run.py`, `to_card.py` and the new `hw_alan.py` use it. The line itself is Tomb Raider's `hw.py`.
+- `tools/saturn.py` has the turn; `hw_run.py`, `to_card.py` and the new `hw_alan.py` use it. The line itself is Tomb Raider's `hw.py`, and needs
+  its version with the line (`lock_hand_over`).
 - A hold is named after the worktree, the run and its process, so no two are alike. The old shared name is gone.
 - The disc is put together before the turn: about 30 s, half of what a run used to spend on it. The copy to the card needs the Saturn off.
-- A run waits up to an hour (`--wait MIN`), then says who has the Saturn and stops.
+- A run waits in line up to 12 hours (`--wait MIN`), then says who has the Saturn and stops. A start for Alan goes ahead of the line.
 - Alan's play: `hw_alan.py FOLDER "WHAT"` starts the build and leaves it on for 4 hours, `hw_alan.py --done NAME` ends it.
-- A Saturn that is on with nobody holding it is left alone, because it may be Alan playing.
+- A Saturn that is on with nobody holding it is left alone: runs wait until it is off, because it may be Alan playing.
 - The push check (`tools/pre_push.py`) also refuses places on the home network: local addresses, `.local` names, shares. It reads every
   commit that would go up. The hook runs the main checkout's copy, so this counts from the merge on.
 - What only this home needs is in `~/.saturn-rig.json`, outside every repository. `tools/homerig.py` reads it: one file, the same in every
@@ -19,7 +20,7 @@
 
 ## Tested
 
-2026-12-29, on a made-up Saturn with the real lock: `tests/saturn_turns.py`, all 13 checks. Not on the real one yet.
+2026-12-29, on a made-up Saturn with the real lock: `tests/saturn_turns.py`, all checks. Not on the real one yet.
 
 `tests/pre_push.py`, 27 checks. Over all 12,356 objects of every branch the new rule finds one thing, a share in the unmerged bug-hunt.
 

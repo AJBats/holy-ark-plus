@@ -1,6 +1,6 @@
 """to_card.py FOLDER "NAME" [--look] [--wait MIN]: puts the build in FOLDER on the Saturn's card as a game called NAME, in a folder of its
-own, and compares it with the build to the byte. It never writes over a game that is there already. Waits for a turn on the Saturn, an hour
-unless said otherwise, and gives it back (saturn.py). --look only shows what is on the card."""
+own, and compares it with the build to the byte. It never writes over a game that is there already. Waits for a turn on the Saturn, in line, 12 hours
+at most unless said otherwise, and gives it back (saturn.py). --look only shows what is on the card."""
 import argparse
 import os
 import shutil

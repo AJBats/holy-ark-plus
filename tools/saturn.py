@@ -33,26 +33,23 @@ def ready(folder):
     hw.backup_needed()
 
 
-def is_on():
-    return hw.status()['apower'] >= hw.OFF_WATTS
-
-
 @contextlib.contextmanager
-def turn(tag, why, minutes=hw.LOCK_MINUTES, wait=hw.TURN_MINUTES):
+def turn(tag, why, minutes=hw.LOCK_MINUTES, wait=hw.TURN_MINUTES, for_alan=False):
     """The Saturn, held for a run and found switched off; switched off and let go at the end. minutes: the longest the run goes without
-    calling lock_needed. A Saturn that is on although nobody held it may be somebody's game: it is left alone."""
+    calling lock_needed. for_alan: goes ahead of the line. A Saturn that is on although nobody held it may be somebody's game: a run waits
+    until it is off, and a start for Alan stops there, so that Alan can be asked."""
     name = hw.run_name('Holy Ark', f'{CHECKOUT} {tag}')
-    minutes = max(minutes, hw.LOCK_MINUTES)
-    if not hw.lock_take(name, why, minutes, wait):
-        hw.fail(f'no turn on the Saturn in {wait:.0f} min')
-    left_alone = True
-    try:
-        if is_on():
+    if for_alan:
+        if not hw.lock_take(name, why, hw.LOCK_MINUTES, wait, person=True):
+            hw.fail(f'no turn on the Saturn in {wait:.0f} min')
+        on = True
+        try:
+            on = hw.status()['apower'] >= hw.OFF_WATTS
+        finally:
+            if on:
+                hw.lock_release(name)
+        if on:
             hw.fail('the Saturn is on although nobody held it: somebody may be playing, so nothing was touched')
-        left_alone = False
-    finally:
-        if left_alone:
-            hw.lock_release(name)
-    with hw.held(name, why, 0):
-        hw.lock_take(name, why, minutes, 0)     # held() asks for its own, shorter time
+    with hw.held(name, why, wait):
+        hw.lock_take(name, why, max(minutes, hw.LOCK_MINUTES), 0)       # held() asks for its own, shorter time
         yield name
