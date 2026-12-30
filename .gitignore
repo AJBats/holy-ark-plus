@@ -88,5 +88,6 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .env*
+.saturn-rig.json
 *.pem
 *.key
