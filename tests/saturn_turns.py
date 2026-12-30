@@ -24,8 +24,9 @@ source = open(REAL + '/hw.py', encoding='utf-8').read()
 exec(compile(source, REAL + '/hw.py', 'exec'), dict_ := globals())
 _sleep = time.sleep
 time.sleep = lambda s: _sleep(s / 20)
-HERE = os.environ['LOCALAPPDATA']
-assert os.path.dirname(LOCK_FILE) == HERE, LOCK_FILE
+HERE = os.environ['TURNS_TEST']
+LOCK_FILE = HERE + '/tomb_hw_saturn.json'     # never the real one, wherever hw.py keeps it
+LOCK_GATE = LOCK_FILE + '.gate'
 def shut(*a, **k): raise SystemExit('the test reached for the real hardware')
 plug = plug_get = mux_pin = powershell = shut
 def note(what):
@@ -79,7 +80,7 @@ def main():
         rig = os.path.join(tmp, 'rig.json')
         with open(rig, 'w') as f:
             json.dump({'hw_tools': fake, 'plug_id': 'none'}, f)
-        env = dict(os.environ, LOCALAPPDATA=tmp, SATURN_RIG=rig)
+        env = dict(os.environ, TURNS_TEST=tmp, LOCALAPPDATA=tmp, SATURN_RIG=rig)
 
         starts = os.path.join(card, 'autoboot.cue')     # what the card starts by itself
         with open(starts, 'w') as f:

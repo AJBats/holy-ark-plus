@@ -21,7 +21,13 @@
 
 ## Tested
 
-2026-12-29, on a made-up Saturn with the real lock: `tests/saturn_turns.py`, all checks. Not on the real one yet.
+2026-12-29, on a made-up Saturn with the real lock: `tests/saturn_turns.py`, all 17 checks, with the `hw.py` of Tomb Raider's 4e24f41.
+
+The same night on the real one: a run of `hw_run.py` came while a Tomb Raider run had the Saturn and another waited, took its turn after both,
+played its disc, put back what the card starts by itself, switched off and let go. 5 minutes 54 seconds, of which 2 went to the copy.
+
+Open: a program started from PowerShell or from Alan's own terminal sees another lock than one started from Claude's Bash, because Windows
+gives the Claude app a copy of `%LOCALAPPDATA%` of its own. `hw.py` has to keep the lock elsewhere; until then, Bash only.
 
 `tests/pre_push.py`, 27 checks. Over all 12,356 objects of every branch the new rule finds one thing, a share in the unmerged bug-hunt.
 
