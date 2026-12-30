@@ -508,9 +508,9 @@ DAT_06045658:
     mov.l .L_main_FUN_06005908_06045A90, r1
     jsr @r1
     nop
-    mov.l .L_main_FUN_06005930_06045A94, r1
+    mov.l .L_ground_level_06045A94, r1
     jsr @r1
-    nop
+    mov.l @(44, r15), r4
 .L_060458F4:
     mov.l @(44, r15), r13
 .L_060458F6:
@@ -560,9 +560,9 @@ DAT_06045658:
     mov.l .L_main_FUN_06005908_06045A90, r1
     jsr @r1
     nop
-    mov.l .L_main_FUN_06005930_06045A94, r1
+    mov.l .L_ground_level_06045A94, r1
     jsr @r1
-    nop
+    mov.l @(44, r15), r4
     mov.l .L_main_FUN_060041C4_06045AAC, r0
     jsr @r0
     nop
@@ -729,8 +729,8 @@ DAT_06045658:
     .4byte main_FUN_06004118
 .L_main_FUN_06005908_06045A90:
     .4byte main_FUN_06005908
-.L_main_FUN_06005930_06045A94:
-    .4byte main_FUN_06005930
+.L_ground_level_06045A94:
+    .4byte ground_level
 .L_main_FUN_06004190_06045A98:
     .4byte main_FUN_06004190
 .L_x04_slot_139_06045A9C:
@@ -778,3 +778,32 @@ DAT_06045658:
     .balign 4
 .L_main_FUN_06008330_06045AEC:
     .4byte main_FUN_06008330
+
+/* r4: the map's ground. Main sizes the ground's numbers by the bits its matrix needs, and how far the haze reaches goes with that. Looking
+   straight along the map the matrix has exact ones, which need a bit more than any other turn: the haze came twice as near as soon as the
+   turn ended. The disc's game never let the ground lie straight. Here each number loses a 65536th, so that ones need no bit more.
+   A ground without a word at 2 stays as it is, as there. */
+    .balign 4
+ground_level:
+    mov.w @(2, r4), r0
+    tst r0, r0
+    bt .L_ground_go
+    mov.l @(28, gbr), r0
+    mov r0, r1
+    mov #0x7, r2
+.L_ground_next:
+    mov.l @r1, r0
+    swap.w r0, r3
+    exts.w r3, r3
+    sub r3, r0
+    mov.l r0, @r1
+    dt r2
+    bf/s .L_ground_next
+    add #0x4, r1
+.L_ground_go:
+    mov.l .L_ground_main, r0
+    jmp @r0
+    nop
+    .balign 4
+.L_ground_main:
+    .4byte main_FUN_06005930
