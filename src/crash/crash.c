@@ -3,9 +3,8 @@
  *
  *   red      the first CPU took an exception
  *   magenta  the second CPU took one
- *   blue     the game stood still: no new picture for FROZEN vertical blanks, and the first CPU's registers the same few ones over and
- *            over. A film draws no pictures of the game's either, but its registers are always new
  *
+ * Until then nothing of it runs, except crash_init once as the game starts. A game that hangs without an exception shows no screen.
  * It uses nothing of the game's to draw, and only reads the game's memory at fixed addresses. It stays until the reset. Shifts are by
  * constants only: others are library calls on the SH-2. */
 
@@ -14,34 +13,28 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 
 #define THRU 0x20000000         /* past the cache: what the other CPU wrote */
-#define FROZEN (60 * 30)
-#define KINDS 64                /* the registers are put into so many kinds: a loop that hangs has up to 5, */
-#define ALIVE 24                /* and in films so many were seen after 73 vertical blanks at most */
+#define SECOND 0x20             /* entry.s adds it to the second CPU's vectors */
 #define L(a) (*(volatile u32 *)(a))
 #define W(a) (*(volatile u16 *)(a))
 #define B(a) (*(volatile u8 *)(a))
 
 /* the game's */
-#define QUEUES L(0x060FFC40)    /* which of the two drawing lists is open: changes with every picture */
-#define QUEUED L(0x060FFC48)    /* how far the jobs for the second CPU go */
-#define BLANKS B(0x0602B428)    /* the vertical blanks since the last picture */
 #define MAP W(0x06021888)
 #define ENTRANCE W(0x0602188A)
 #define FIGHT L(0x060214D4)
+#define CLOCK L(0x06021884)     /* VAR_06021884, the game's own count */
+#define BLANK_IN L(0x06000A00 | THRU)       /* the console's table of handlers, from interrupt 40 on: the vertical blank's */
 
 extern u32 crash_header[], crash_options, crash_place;
-extern void (*crash_next)(void);
 extern const char crash_version[];
 void crash_m4(void), crash_m6(void), crash_m9(void), crash_m10(void);
 void crash_s4(void), crash_s6(void), crash_s9(void), crash_s10(void);
-void crash_blank(void);
+void crash_stop(void);
 
 /* entry.s: pr, gbr, r0-r15. Below the piece, where there is room as well: crash.ld */
 #define BELOW __attribute__((section(".below")))
-u32 crash_first[18] BELOW, crash_second[18] BELOW, crash_second_vector BELOW;
-u32 crash_most_still;
-static u32 still, ticks, last_jobs;
-static u8 last_blanks, known, round, seen[KINDS];
+u32 crash_registers[18] BELOW;
+u8 crash_taken BELOW;
 
 /* from: the piece as IP.BIN brought it, or its own header when the game starts itself anew. place: the address in crash_stub that led here. */
 void crash_init(u32 *from, u32 *place)
@@ -53,10 +46,7 @@ void crash_init(u32 *from, u32 *place)
         *place = (u32)crash_header;
         for (i = 0; i < 0x400; i++)         /* the game finds zeros there, as ever */
             from[i] = 0;
-        for (i = 0; i < 18; i++)
-            crash_first[i] = 0;
-        L((u32)&crash_second_vector | THRU) = 0;
-        crash_most_still = still = ticks = 0;
+        B((u32)&crash_taken | THRU) = 0;
     }
     v[4] = (u32)crash_m4;
     v[6] = (u32)crash_m6;
@@ -67,9 +57,7 @@ void crash_init(u32 *from, u32 *place)
     v[6] = (u32)crash_s6;
     v[9] = (u32)crash_s9;
     v[10] = (u32)crash_s10;
-    L(crash_place) = (u32)crash_blank;      /* FUN_0600FC68 sets the handler again with every change of the screen's mode */
     B(0xFFFFFE92) |= 0x10;                  /* the cache forgets everything */
-    (*(void (**)(u32, void (*)(void)))0x06000300)(0x40, crash_blank);
 }
 
 /* ---- the screen ---- */
@@ -153,12 +141,27 @@ static const char *const options[] = {"FPS ", "PIXIE ", "HEAL ", "SAVE "};
 /* where programs take turns: the map's, a dungeon's, a spell's or x08, x06, x16, x78 */
 static const u32 turns[] = {0x0604A000, 0x0604E000, 0x06052000, 0x06058000, 0x06069000, 0x06094000};
 
-/* kind 0: the first CPU's exception, 1: the second's, 2: a freeze. r: pr, gbr, r0-r15. at: the address of the PC that the CPU left. */
-static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r, u32 at)
+/* The first CPU goes on when the second crashes, and would draw over the screen: its next vertical blank leads it to where it stays. If it
+ * still has the old handler in its cache, it waits for a vertical blank that report() doesn't let come any more. */
+static void stop_first(void)
 {
-    static const u16 backs[] = {RGB(16, 0, 0), RGB(14, 0, 14), RGB(0, 0, 18)};
-    u32 i, n, back = backs[kind] * 0x10001;
+    u32 i;
 
+    L(crash_place | THRU) = (u32)crash_stop;        /* FUN_0600FC68 sets the handler again with every change of the screen's mode */
+    BLANK_IN = (u32)crash_stop;
+    for (i = 0; i < 100000; i++)                    /* some vertical blanks long */
+        W(0x25F80004);
+}
+
+/* From entry.s, on the CPU that crashed. r: pr, gbr, r0-r15 */
+void __attribute__((noreturn)) crash_report(const u32 *r, u32 vector)
+{
+    u32 i, n, at = r[17];                   /* at: the address of the PC that the CPU left */
+    u32 second = vector & SECOND, back = (second ? RGB(14, 0, 14) : RGB(16, 0, 0)) * 0x10001;
+
+    vector -= second;
+    if (second)
+        stop_first();
     L(0x25FE00A0) = 0xBFFF;                 /* no interrupts: the game's handler would put its picture back */
     for (i = 0; i < 3; i++)
         L(0x25FE0010 + i * 0x20) = 0;       /* no DMA any more */
@@ -185,9 +188,8 @@ static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r,
         if (n & 1)
             str(options[i]);
     next();
-    str(kind == 2 ? "FROZEN: NO NEW PICTURE FOR 30 S" : kind ? "2ND CPU: " : "MAIN CPU: ");
-    if (kind < 2)
-        str(vector == 4 ? "ILLEGAL INSTRUCTION" : vector == 6 ? "ILLEGAL SLOT" : vector == 9 ? "ADDRESS ERROR" : "DMA ADDRESS ERROR");
+    str(second ? "2ND CPU: " : "MAIN CPU: ");
+    str(vector == 4 ? "ILLEGAL INSTRUCTION" : vector == 6 ? "ILLEGAL SLOT" : vector == 9 ? "ADDRESS ERROR" : "DMA ADDRESS ERROR");
     next();
     str("MAP ");
     for (i = 100, n = MAP; i; i = i == 100 ? 10 : i == 10 ? 1 : 0) {
@@ -200,7 +202,7 @@ static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r,
     hex(ENTRANCE, 4);
     str("FIGHT ");
     hex(FIGHT, 4);
-    named("T ", ticks);
+    named("T ", CLOCK);
     line += 3 * PITCH;
     next();
     named("PC ", word(at));
@@ -230,7 +232,7 @@ static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r,
         hex(sum, 4);
     }
     next();
-    str("AT  ");                             /* the code around PC, as the first CPU sees it: is it still the game's? */
+    str("AT  ");                             /* the code around PC, as the CPU sees it: is it still the game's? */
     n = (word(at) - 4) & ~3;
     for (i = 0; i < 4; i++, n += 4)
         hex(readable(n) ? L(n) : 0xFFFFFFFF, 8);
@@ -249,49 +251,4 @@ static void __attribute__((noreturn)) report(int kind, u32 vector, const u32 *r,
     }
     for (;;)
         ;
-}
-
-/* From entry.s: the first CPU's exception */
-void __attribute__((noreturn)) crash_trap(const u32 *r, u32 vector, int kind)
-{
-    report(kind, vector, r, r[17]);
-}
-
-/* Every vertical blank, before the game's handler. s: the stack as the console's dispatcher left it: gbr, pr, r7, r6, r5, r4, its mask, r3,
- * r2, r1, r0, and the interrupted PC and SR. */
-void crash_tick(const u32 *s)
-{
-    u32 jobs = QUEUES + QUEUED;
-    u8 blanks = BLANKS;
-
-    ticks++;
-    if (L((u32)&crash_second_vector | THRU))
-        report(1, L((u32)&crash_second_vector | THRU), (const u32 *)((u32)crash_second | THRU), L((u32)&crash_second[17] | THRU));
-    if (jobs != last_jobs || (u8)(blanks - last_blanks) > 2) {     /* counting on isn't life, going back to 0 is */
-        still = known = 0;
-        round++;
-    } else {
-        u32 i, sum = 0;
-
-        for (i = 2; i < 11; i++)            /* r0-r7, and a mask that doesn't change */
-            sum += s[i];
-        sum = sum * 0x9E3779B1 >> 26;
-        if (seen[sum] != round) {
-            seen[sum] = round;
-            if (++known == ALIVE) {
-                still = known = 0;
-                round++;
-            }
-        }
-        if (++still > crash_most_still)
-            crash_most_still = still;
-        if (still >= FROZEN) {
-            static const u8 from[] = {1, 0, 10, 9, 8, 7, 5, 4, 3, 2};
-            for (i = 0; i < 10; i++)
-                crash_first[i] = s[from[i]];
-            report(2, 0, crash_first, (u32)(s + 11));
-        }
-    }
-    last_jobs = jobs;
-    last_blanks = blanks;
 }

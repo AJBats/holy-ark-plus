@@ -1,14 +1,15 @@
 # crash-screen
 
-**Goal:** A crash or a freeze shows a screen that a player can photograph and report, with what we need to trace it
+**Goal:** A crash shows a screen that a player can photograph and report, with what we need to trace it
 
 **Done when:** Alan has seen the screen and finds it readable; `tests/crash.py` passes on a disc with the FPS boost and on one without
 
 ## Choices
 
 - On every disc the patcher makes, with no option to leave it out: a disc with only Quick Heal has code of ours too.
-- 30 seconds without a new picture count as a freeze. The longest the game stood still by itself so far is 121 vertical blanks, 2 seconds. A film counts as life: docs/crash_screen.md.
-- The patcher is v0.7.1 with it, because the screen says the version.
+- Only crashes, no freezes: Alan's choice of 2026-12-29, after v0.7's check for freezes crashed the game. Nothing of the screen's runs in a
+  healthy game.
+- The patcher is v0.7.2 with it, because the screen says the version.
 
 ## Tested, in the emulator, 2026-12-29
 
@@ -32,3 +33,6 @@ The check at every vertical blank multiplied, and the console's dispatcher doesn
 06045DC2 (x01, a map's background to VDP2) keeps a product in MACL for a whole row and makes every address from it. In the emulator, with
 the blank moved over that loop, v0.7 crashed in 8 of 160 loads of map 111 and v0.7.1 in none. `crash_blank` keeps both registers now, and
 `tests/crash.py` checks it ("multiplier").
+
+v0.7.2 has no check for freezes at all. In the running game, only the eight exception vectors, `crash_stub` and its call differ from
+"fast 7"; the interrupts' vectors, handlers and code are the same bytes. The second CPU draws the screen itself when it crashes.
