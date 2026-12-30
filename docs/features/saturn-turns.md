@@ -11,7 +11,7 @@
 - A hold is named after the worktree, the run and its process, so no two are alike. The old shared name is gone.
 - The disc is put together before the turn: about 30 s, half of what a run used to spend on it. The copy to the card needs the Saturn off.
 - A run waits in line up to 12 hours (`--wait MIN`), then says who has the Saturn and stops. A start for Alan goes ahead of the line.
-- Alan's play: `hw_alan.py FOLDER "WHAT"` starts the build and leaves it on for 4 hours, `hw_alan.py --done NAME` ends it.
+- Alan's play: `hw_alan.py FOLDER "WHAT"` starts the build and leaves it on until `hw_alan.py --done NAME` (alan-hold.md).
 - A Saturn that is on with nobody holding it is left alone: runs wait until it is off, because it may be Alan playing.
 - A test leaves the card as it was: what it started by itself before, Alan's build for one, it starts again.
 - The push check (`tools/pre_push.py`) also refuses places on the home network: local addresses, `.local` names, shares. It reads every
