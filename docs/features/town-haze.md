@@ -22,3 +22,5 @@ The bug hunt's `twin.py` (branch bug-hunt-2) found it by playing ours and the or
 - `tests/run.py`: every test passes on a disc of main dc4364b with the fix. Not on a Saturn yet.
 
 ## Concluded
+
+Alan's yes on 2026-12-30: merged into main after tomb-inside and alan-hold. In the first build after v0.7.2; not on a Saturn yet.
