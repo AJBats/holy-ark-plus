@@ -120,7 +120,8 @@ second:
     nop
 
 /* The vertical blank begins. The console's dispatcher has kept r0-r7, pr and gbr on the stack; the others
-   go where crash_tick finds them, should this be a freeze. */
+   go where crash_tick finds them, should this be a freeze. It doesn't keep the multiplier's two, as the game's handler knows: crash_tick
+   multiplies, and the game may be about to fetch a product. */
     .global crash_blank
 crash_blank:
     mov.l .L_first_end, r0
@@ -133,10 +134,14 @@ crash_blank:
     mov.l r9, @-r0
     mov.l r8, @-r0
     sts.l pr, @-r15
+    sts.l mach, @-r15
+    sts.l macl, @-r15
     mov.l .L_tick, r0
     mov r15, r4
     jsr @r0
-    add #0x4, r4
+    add #0xC, r4
+    lds.l @r15+, macl
+    lds.l @r15+, mach
     lds.l @r15+, pr
     mov.l .L_next, r0
     mov.l @r0, r0

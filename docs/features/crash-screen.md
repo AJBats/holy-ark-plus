@@ -25,3 +25,9 @@ Not on a real Saturn yet. There, see first that the game starts at all: the long
 ## Concluded
 
 2026-12-29: Alan saw the screen and said "looks good", on every patched disc with no option to leave it out. Merged with patcher v0.7.
+
+**v0.7 crashed Alan's game, and the screen itself was the cause.** On the Saturn, walking from the churchyard into Enrich: ADDRESS ERROR, map 111.
+The check at every vertical blank multiplied, and the console's dispatcher doesn't keep MACH and MACL; the game's own handlers do. The loop at
+06045DC2 (x01, a map's background to VDP2) keeps a product in MACL for a whole row and makes every address from it. In the emulator, with
+the blank moved over that loop, v0.7 crashed in 8 of 160 loads of map 111 and v0.7.1 in none. `crash_blank` keeps both registers now, and
+`tests/crash.py` checks it ("multiplier").
