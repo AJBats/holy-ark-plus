@@ -4,6 +4,8 @@ other run has, and gives it back however it ends; so tests of all projects take 
     with saturn.turn('Alan-3', 'three spots in Enrich') as name:    the Saturn is ours, and off
         ...                                                         a step that waits calls hw.lock_needed(name) as it goes
 
+Where that hw.py is, the settings file says as "hw_tools" (homerig.py).
+
 What can be done before the turn is done before it: ready(FOLDER) puts the disc together, half a minute for a .parts file."""
 import contextlib
 import os
@@ -12,8 +14,10 @@ import sys
 if 'WindowsApps' in sys.base_prefix:
     sys.exit("run it with the PC's own Python: the Microsoft Store's keeps a copy of %LOCALAPPDATA% to itself, and with it an old record of "
              'who holds the Saturn')
-sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)),
-                os.environ.get('HW_TOOLS', 'C:/Users/albat/Projects/TombRaiderSaturn/TombRaiderSaturn/tools')]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import homerig  # noqa: E402
+
+sys.path.insert(1, homerig.setting('hw_tools'))
 import card  # noqa: E402
 import hw  # noqa: E402
 

@@ -14,6 +14,8 @@
 - A Saturn that is on with nobody holding it is left alone, because it may be Alan playing.
 - The push check (`tools/pre_push.py`) also refuses places on the home network: local addresses, `.local` names, shares. It reads every
   commit that would go up. The hook runs the main checkout's copy, so this counts from the merge on.
+- What only this home needs is in `~/.saturn-rig.json`, outside every repository. `tools/homerig.py` reads it: one file, the same in every
+  project, so change it nowhere alone. Ours in there is `hw_tools`, the folder of Tomb Raider's `hw.py`.
 
 ## Tested
 

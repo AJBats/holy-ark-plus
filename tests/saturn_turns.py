@@ -12,7 +12,10 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REAL = os.environ.get('HW_TOOLS', 'C:/Users/albat/Projects/TombRaiderSaturn/TombRaiderSaturn/tools')
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import homerig  # noqa: E402
+
+REAL = homerig.setting('hw_tools')
 # the real hw.py with every way to the hardware shut, and power, card and pictures made up
 FAKE = '''
 import json, os, sys, time
@@ -66,7 +69,10 @@ def main():
         with open(os.path.join(disc, 'autoboot.cue'), 'w') as f:
             f.write('FILE "sha_test_a.bin" BINARY\n')
         open(os.path.join(disc, 'sha_test_a.bin'), 'w').close()
-        env = dict(os.environ, LOCALAPPDATA=tmp, HW_TOOLS=fake)
+        rig = os.path.join(tmp, 'rig.json')
+        with open(rig, 'w') as f:
+            json.dump({'hw_tools': fake, 'plug_id': 'none'}, f)
+        env = dict(os.environ, LOCALAPPDATA=tmp, SATURN_RIG=rig)
 
         def start(tool, *args, **more):
             return subprocess.Popen([sys.executable, os.path.join(ROOT, 'tools', tool), *args], cwd=work, env=dict(env, **more),
