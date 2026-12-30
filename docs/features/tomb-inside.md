@@ -15,6 +15,10 @@ it (32 views; two more are behind trees). Fast 7 and 0.7.2 fail the second at ev
 - `data/face_depths.txt` says which corner counts for each face: farthest for the side the lid leans on, its rim and the wall inside it.
 - The tomb's floor and step then tie with that side and win; they reach 5 units further into the other half, so the side always wins.
 - The low edge of the mossy mounds goes by its farthest corner too: with the lids by the average, it covered a corner of some.
+- `tests/run.py` also runs under Prime's Python, 3.10.
 - No face is added and no program changes. Not timed on the Saturn.
 
 ## Concluded
+
+2026-12-30, merged into main with Alan's yes. The whole test set passes on this build; it has not run on the Saturn yet. While one turns,
+a few pixels can still be in the wrong order for a moment.
