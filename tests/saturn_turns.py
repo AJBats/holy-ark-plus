@@ -18,7 +18,7 @@ import homerig  # noqa: E402
 REAL = homerig.setting('hw_tools')
 # the real hw.py with every way to the hardware shut, and power, card and pictures made up
 FAKE = '''
-import json, os, sys, time
+import json, os, shutil, sys, time
 sys.path.insert(0, REAL)
 source = open(REAL + '/hw.py', encoding='utf-8').read()
 exec(compile(source, REAL + '/hw.py', 'exec'), dict_ := globals())
@@ -34,14 +34,21 @@ def note(what):
 def on(): return os.path.exists(HERE + '/on')
 def status(): return {'apower': 9.0 if on() else 0.0}
 def power_off():
-    note('off')
+    if on(): note('off')
     if on(): os.remove(HERE + '/on')
 def card_side(): return 'saturn'
 def backup_needed(): pass
-def card(side): note('card ' + side)
+def card(side):
+    if on(): raise SystemExit('the card moved while the Saturn was on')
+def card_root(): return HERE + '/card/'
+@contextlib.contextmanager
+def card_released(letter): yield
 def deploy(folder, out):
     note('deploy')
-    if os.environ.get('BREAK') == 'deploy': raise RuntimeError('broken on purpose')
+    if os.environ.get('BREAK') == 'deploy':
+        shutil.copyfile(folder + '/autoboot.cue', HERE + '/card/autoboot.cue')
+        raise RuntimeError('broken on purpose')
+    shutil.copyfile(folder + '/autoboot.cue', HERE + '/card/autoboot.cue')
     open(HERE + '/on', 'w').close()
     _sleep(1)
     note('deployed')
@@ -61,8 +68,8 @@ def check(what, good):
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        fake, disc, work = (os.path.join(tmp, n) for n in ('fake', 'disc', 'work'))
-        for d in (fake, disc, work):
+        fake, disc, work, card = (os.path.join(tmp, n) for n in ('fake', 'disc', 'work', 'card'))
+        for d in (fake, disc, work, card):
             os.mkdir(d)
         with open(os.path.join(fake, 'hw.py'), 'w') as f:
             f.write(f'REAL = {REAL!r}\n{FAKE}')
@@ -73,6 +80,14 @@ def main():
         with open(rig, 'w') as f:
             json.dump({'hw_tools': fake, 'plug_id': 'none'}, f)
         env = dict(os.environ, LOCALAPPDATA=tmp, SATURN_RIG=rig)
+
+        starts = os.path.join(card, 'autoboot.cue')     # what the card starts by itself
+        with open(starts, 'w') as f:
+            f.write("Alan's")
+
+        def untouched():
+            with open(starts) as f:
+                return f.read() == "Alan's"
 
         def start(tool, *args, **more):
             return subprocess.Popen([sys.executable, os.path.join(ROOT, 'tools', tool), *args], cwd=work, env=dict(env, **more),
@@ -105,10 +120,12 @@ def main():
         order = [pid for pid, *_ in lines]
         check('one after the other, never mixed', len(lines) == 12 and sum(a != b for a, b in zip(order, order[1:])) == 2)
         check('each under a name of its own', len({who for *_, who in lines}) == 3 and all(f'pid {pid}' in who for pid, _, who in lines))
+        check("the card starts Alan's build again", untouched())
         check('the Saturn is off and free afterwards', not os.path.exists(on) and holder() is None)
 
         code, out = run('hw_run.py', disc, 'broken', '1', '1', BREAK='deploy')
-        check('a run that breaks fails, switches off and lets go', code and 'broken on purpose' in out and log()[-1][1] == 'off' and holder() is None)
+        check('a run that breaks fails, switches off and lets go', code and 'broken on purpose' in out and log()[-1][1] == 'deploy' and not os.path.exists(on) and
+              holder() is None and untouched())
 
         code, out = run('hw_alan.py', disc, 'v9')
         alan = re.search(r'--done "(.+)"', out)

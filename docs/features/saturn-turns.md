@@ -13,6 +13,7 @@
 - A run waits in line up to 12 hours (`--wait MIN`), then says who has the Saturn and stops. A start for Alan goes ahead of the line.
 - Alan's play: `hw_alan.py FOLDER "WHAT"` starts the build and leaves it on for 4 hours, `hw_alan.py --done NAME` ends it.
 - A Saturn that is on with nobody holding it is left alone: runs wait until it is off, because it may be Alan playing.
+- A test leaves the card as it was: what it started by itself before, Alan's build for one, it starts again.
 - The push check (`tools/pre_push.py`) also refuses places on the home network: local addresses, `.local` names, shares. It reads every
   commit that would go up. The hook runs the main checkout's copy, so this counts from the merge on.
 - What only this home needs is in `~/.saturn-rig.json`, outside every repository. `tools/homerig.py` reads it: one file, the same in every

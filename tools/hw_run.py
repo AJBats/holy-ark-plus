@@ -1,8 +1,8 @@
 """hw_run.py FOLDER TAG [seconds before recording, seconds recorded [recording]] [--wait MIN]: one of hw_disc.py's discs on the Saturn, by
 Tomb Raider's hw.py, which every project shares. Waits in line for a turn on the Saturn, 12 hours at most unless said
 otherwise, and holds it for this run only (saturn.py); it is switched off and let go however this ends. Several runs are several calls, so that others get their turn between
-them. Leaves the recording, build/hw/TAG.mkv unless said otherwise, and pictures. Refuses to write over anything on the card that is not
-one of our own test files."""
+them. Leaves the recording, build/hw/TAG.mkv unless said otherwise, and pictures. Writes over nothing on the card but
+our own test files, and the card starts by itself afterwards what it did before."""
 import argparse
 import os
 import time
@@ -27,10 +27,7 @@ def main():
     for name in hw.disc_files(a.folder):
         assert name == 'autoboot.cue' or name.startswith('sha_test_'), name
     saturn.ready(a.folder)
-    with saturn.turn(a.tag, f'a run of {a.before + a.seconds:.0f} s', a.seconds / 60 + 10, a.wait) as turn:
-        if hw.card_side() == 'pc':
-            cue = hw.card_root() + 'autoboot.cue'
-            assert not os.path.exists(cue) or 'sha_' in open(cue).read(), 'the card starts somebody else\'s disc'
+    with saturn.turn(a.tag, f'a run of {a.before + a.seconds:.0f} s', a.seconds / 60 + 10, a.wait) as turn, saturn.card_as_it_was(turn):
         hw.shot(f'{out}_before.png')
         hw.deploy(a.folder, f'{out}_boot.png')
         began, k = time.time(), 0

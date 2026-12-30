@@ -9,6 +9,7 @@ Where that hw.py is, the settings file says as "hw_tools" (homerig.py).
 What can be done before the turn is done before it: ready(FOLDER) puts the disc together, half a minute for a .parts file."""
 import contextlib
 import os
+import shutil
 import sys
 
 if 'WindowsApps' in sys.base_prefix:
@@ -53,3 +54,37 @@ def turn(tag, why, minutes=hw.LOCK_MINUTES, wait=hw.TURN_MINUTES, for_alan=False
     with hw.held(name, why, wait):
         hw.lock_take(name, why, max(minutes, hw.LOCK_MINUTES), 0)       # held() asks for its own, shorter time
         yield name
+
+
+@contextlib.contextmanager
+def card_as_it_was(name):
+    """What the card starts by itself is put back after a test: Alan's build, say, whose tracks a test never touches. Under a hold, name's."""
+    kept = 'build/hw/autoboot_before.cue'
+
+    def cue(step):
+        hw.lock_needed(name)
+        hw.power_off()
+        hw.card('pc')
+        try:
+            return step(hw.card_root() + 'autoboot.cue')
+        finally:
+            hw.card('saturn')
+
+    def keep(there):
+        if os.path.exists(there):
+            shutil.copyfile(there, kept)
+            return True
+
+    def put_back(there):
+        hw.copy_to_card(kept, there)
+        with hw.card_released(there[0]):        # what is compared comes off the card then, not out of Windows' memory
+            pass
+        if not hw.same_bytes(kept, hw.card_root() + 'autoboot.cue'):
+            hw.fail(f'the card still starts our test: {kept} has to go back as its autoboot.cue')
+
+    had = cue(keep)
+    try:
+        yield
+    finally:
+        if had:
+            cue(put_back)
