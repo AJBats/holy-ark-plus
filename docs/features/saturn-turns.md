@@ -29,6 +29,9 @@ played its disc, put back what the card starts by itself, switched off and let g
 2026-12-30: Tomb Raider's 23da4ae keeps the lock in the user's folder, where Bash and PowerShell see the same one. All 17 checks pass with it,
 from both; both read the same live hold, and a run from PowerShell waited behind one from Bash (on a made-up lock).
 
-`tests/pre_push.py`, 27 checks. Over all 12,356 objects of every branch the new rule finds one thing, a share in the unmerged bug-hunt.
+`tests/pre_push.py`, 27 checks.
 
 ## Concluded
+
+2026-12-30, merged into main with Alan's yes. Every run on the Saturn goes through `tools/hw_run.py`, `to_card.py` or `hw_alan.py`, which wait
+in the line all projects share. A worktree from before this merge has the old scripts: merge main into its branch before its next run.
