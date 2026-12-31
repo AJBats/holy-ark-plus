@@ -14,7 +14,9 @@ floor there: X,Z,WAY,Y.
 --fight=MAP,GROUP,TURN: a fight with that group in that map, played with C, in which every turn is the one in the file TURN: words of the
 list at 060B9000 that a fight's turn is kept in. Three members of the party keep 999 HP and hit for 1, so that it doesn't end. Without TURN
 they come as the game picks them. --pace then: 15 s in which nobody orders anything and a minute with C, and hw_pace.py reads from the recording how
-many pictures there were. (A fight has no room for --trace's notes.)"""
+many pictures there were, and how many of enemies were sent while VDP1 was drawing. (A fight has no room for --trace's notes.)
+--buttons=MAP:STEP:STEP..: in that map, ten seconds after coming in, these buttons and nothing else. A step is BUTTONxBLANKS, such as cx14, or 240 for a
+wait; `again` where it goes on from after the last."""
 import math
 import os
 import struct
@@ -28,6 +30,7 @@ from programs import SECTION, programs
 BEHIND_X05, END_X05 = 0x060CF980, 0x060D0000    # X05's last variable is the word at 060CF95A
 OPENING, MENU, ENRICH = 0x32B, 0x321, 111
 RIGHT, LEFT, UP, START, NONE = 0x8000, 0x4000, 0x1000, 0x0800, 0
+BUTTONS = dict(right=RIGHT, left=LEFT, down=0x2000, up=UP, start=START, a=0x400, c=0x200, b=0x100, r=0x80, x=0x40, y=0x20, z=0x10)
 SCRIPT = [('map', OPENING), (180, NONE), (6, START), (150, NONE), (6, START), (220, NONE), (6, START), ('map', ENRICH),
           (1500, NONE), 'again', (900, RIGHT), (60, NONE), (240, UP), (120, RIGHT), (240, UP), (240, LEFT), (60, NONE)]
 ROOM = ('FUN_060183C4', 336)            # and FUN_0601842C, FUN_060184A4
@@ -341,7 +344,7 @@ pace_step:
     jmp @r0
     nop
 .Lmasked: .2byte 0x00F0
-.Lwords_paced: .2byte PACED / 64 + 1
+.Lwords_paced: .2byte PACED / 64 + 3
     .balign 4
 .Lpaced_on: .4byte paced_on
 .Lpictures: .4byte PICTURES
@@ -351,7 +354,34 @@ pace_step:
 .Lplay_paced: .4byte trace_play
 paced_on: .4byte 0, 0
     .space (PACED / 64 + 1) * 2
+counted: .2byte 0, 0
     .balign 4
+/* in place of main's FUN_06016600 where X03's pose_show calls it: how many enemies' pictures are sent, and how many while VDP1 is drawing */
+pose_sent:
+    mov.l .Lcounting, r1
+    mov.l @r1, r0
+    tst r0, r0
+    bt .Lsend
+    mov.l .Lcounted, r1
+    mov.w @r1, r0
+    add #0x1, r0
+    mov.w r0, @r1
+    mov.l .Lvdp1_ends, r2
+    mov.w @r2, r0
+    tst #0x2, r0
+    bf .Lsend
+    mov.w @(2, r1), r0
+    add #0x1, r0
+    mov.w r0, @(2, r1)
+.Lsend:
+    mov.l .Lreal_send, r0
+    jmp @r0
+    nop
+    .balign 4
+.Lcounting: .4byte paced_on
+.Lcounted: .4byte counted
+.Lvdp1_ends: .4byte 0x25D00010
+.Lreal_send: .4byte REAL_SEND
 '''
 
 
@@ -413,6 +443,14 @@ def main():
         turn = struct.unpack(f'>{len(turn) // 2}h', turn)
         script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE), (1, 0x8)]
         script += [(600, 0x8), (1, 0xA), (PACED // 5, 0x8), (PACED * 4 // 5, TALK | 0x8), (1, 0x1), 'again', (2, 0)] if paced else ['again', (30000, TALK | 0x8)]
+    buttons = next((x[10:].split(':') for x in sys.argv if x.startswith('--buttons=')), None)
+    if buttons:
+        first = int(buttons[0])
+        script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE)]
+        for step in buttons[1:]:
+            button, _, blanks = step.rpartition('x')
+            script.append(step if step == 'again' else (int(blanks), BUTTONS[button] if button else NONE))
+        script += [] if 'again' in buttons else ['again', (2, NONE)]
     disc, elf, out = [x for x in sys.argv[1:] if not x.startswith('--')]
     names = labels(elf)
     menu_names = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x02.elf'))
@@ -448,6 +486,7 @@ def main():
         x05, = (p for p in programs() if p.name == 'x05')
         x03 = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x03.elf'))
         plays, real = (x03.get(n, int(n[4:], 16)) for n in ('FUN_06036798', 'FUN_0603671C'))
+        swaps['REAL_SEND'] = hex(at('FUN_06016600'))
         behind = PACE.replace('PACED', str(PACED)) * paced + FIGHT + turn_data(int(fight[1]), turn or [-1], real) + notes
         code, there = built('build/scratch/hw_fight', behind, BEHIND_X05, swaps | dict(PICTURES='0'))
         assert len(code) <= END_X05 - BEHIND_X05, len(code)
@@ -515,6 +554,13 @@ def main():
             data[i:i + 4] = struct.pack('>I', there['turn'])
         if turn:
             change('X03.BIN', turns)
+
+        def sends(data):
+            i = x03['pose_show'] - next(p.base for p in programs() if p.name == 'x03')
+            i = data.index(struct.pack('>I', at('FUN_06016600')), i, i + 0x100)
+            data[i:i + 4] = struct.pack('>I', there['pose_sent'])
+        if paced and 'pose_show' in x03:
+            change('X03.BIN', sends)
         lba, size, at_record = next((l, z, a) for p, l, z, a in img.records() if p.endswith('X05.BIN'))
         data = img.read(lba, (size + USER - 1) // USER)[:size]
         assert size <= BEHIND_X05 - x05.base, size

@@ -9,7 +9,7 @@
 Since "fast 4" maps keep second copies of some textures (`tools/two_ways.py`). In a house of Desire Village (M135) they take 5888 bytes. The original
 has 125 blocks of 256 bytes free there, and a woman who comes in later in a talk needs 124: in ours she got none, and was drawn as coloured
 stripes for as long as she stayed. The copies' budget came from one look at who was there on entering. Found by the bug hunt, which held talks
-beside the original.
+beside the original. She is the innkeeper: whoever rings the front bell on the counter (right, C) and turns left sees it.
 
 ## Choices
 
@@ -24,5 +24,7 @@ beside the original.
 | | without | with |
 |---|---|---|
 | towns whose textures take more than the original's (M115 and M134 aside) | 20 | 0 |
+
+On the Saturn, the same day, a disc that rings the bell by itself (`hw_disc.py --buttons`): stripes on main 3b92f6c, whole with the repair.
 
 ## Concluded

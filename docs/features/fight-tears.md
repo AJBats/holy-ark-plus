@@ -35,5 +35,8 @@ half of each was seen for a picture. In 11 of 12 fights measured, up to a third 
 - `tests/run.py`: every test passes on a disc of main 3b92f6c with the fix (the rows above are from main dc4364b with it).
 - On the Saturn, main 3b92f6c with and without the fix, a disc that plays by itself (`hw_disc.py --fight --pace`): no slower. Pictures a second
   in fight 28 standing 29.2 and 29.9 (the bats' first second has 9 fewer), attacking for a minute 28.8 and 28.8; in fight 135 30.0 and 30.0, 28.8 and 28.8.
+- On the Saturn, 2026-12-31, main 3b92f6c and main with fight-tears, menu-pause and town-people, `hw_disc.py --fight --pace`, which counts now: enemies'
+  pictures sent while VDP1 was drawing, fight 28: 1094 of 1094 and 8 of 1241; fight 135: 1101 of 1101 and 9 of 1095. 28.8 pictures a second
+  while attacking in all four. A torn one was not looked for in the recordings.
 
 ## Concluded
