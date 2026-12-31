@@ -40,3 +40,5 @@ half of each was seen for a picture. In 11 of 12 fights measured, up to a third 
   while attacking in all four. A torn one was not looked for in the recordings.
 
 ## Concluded
+
+Merged into main 2026-12-31, on Alan's yes after the runs on the Saturn ("Yes go ahead").

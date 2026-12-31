@@ -32,3 +32,5 @@ On the Saturn, the same day, a disc that opens the menu by itself (`hw_disc.py -
 a Saturn; whether the models are written over in use there too was not measured.
 
 ## Concluded
+
+Merged into main 2026-12-31 with fight-tears, on Alan's yes after the runs on the Saturn, told that only the emulator had shown it.

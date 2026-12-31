@@ -28,3 +28,5 @@ beside the original. She is the innkeeper: whoever rings the front bell on the c
 On the Saturn, the same day, a disc that rings the bell by itself (`hw_disc.py --buttons`): stripes on main 3b92f6c, whole with the repair.
 
 ## Concluded
+
+Merged into main 2026-12-31 with fight-tears, on Alan's yes after the runs on the Saturn.
