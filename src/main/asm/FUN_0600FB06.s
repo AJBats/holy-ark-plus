@@ -2,11 +2,9 @@
 /* erase_ask has asked for the swap already. */
 .L_erase_asked:
     mov.b r4, @r1
-    mov.l .L_vdp1, r5
-    bsr wipe_pick
-    mov.w r4, @r5
-    bra .L_swapped
-    nop
+    mov.l .L_vdp1, r2
+    bra .L_swap
+    mov r4, r1
     .global FUN_0600FB06
 FUN_0600FB06:
     mov.l r0, @-r15
@@ -80,10 +78,12 @@ FUN_0600FB06:
 /* The buffers change, and the ground and the planes' scroll with them. FUN_0600F9AE has sent those at the start of the
    blank, unless VDP1 got done since: then they go here. VDP2 reads them as the first line begins, a line from now. */
     mov #0x3, r1
-    mov.w r1, @r2
-    bsr wipe_pick
     mov #0x0, r0
-.L_swapped:
+.L_swap:
+    bsr wipe_pick
+    mov.w r1, @r2
+    mov #0x0, r0                            /* pose_wait may have put the swap off after erase_ask had asked for it */
+    mov.b r0, @(19, gbr)
     mov.w @(224, gbr), r0
     tst #0x30, r0
     bt/s .L_0600FBA8

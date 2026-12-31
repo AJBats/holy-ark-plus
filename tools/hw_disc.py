@@ -12,7 +12,11 @@ walks from the last. hw_trace.py --spots takes them apart.
 --at: the same at places in another map, after pressing C over and over for so many fields, for whoever talks there first. A place may have a Y, for the
 floor there: X,Z,WAY,Y.
 --fight=MAP,GROUP,TURN: a fight with that group in that map, played with C, in which every turn is the one in the file TURN: words of the
-list at 060B9000 that a fight's turn is kept in. Three members of the party keep 999 HP and hit for 1, so that it doesn't end."""
+list at 060B9000 that a fight's turn is kept in. Three members of the party keep 999 HP and hit for 1, so that it doesn't end. Without TURN
+they come as the game picks them. --pace then: 15 s in which nobody orders anything and a minute with C, and hw_pace.py reads from the recording how
+many pictures there were, and how many of enemies were sent while VDP1 was drawing. (A fight has no room for --trace's notes.)
+--buttons=MAP:STEP:STEP..: in that map, ten seconds after coming in, these buttons and nothing else. A step is BUTTONxBLANKS, such as cx14, or 240 for a
+wait; `again` where it goes on from after the last."""
 import math
 import os
 import struct
@@ -26,6 +30,7 @@ from programs import SECTION, programs
 BEHIND_X05, END_X05 = 0x060CF980, 0x060D0000    # X05's last variable is the word at 060CF95A
 OPENING, MENU, ENRICH = 0x32B, 0x321, 111
 RIGHT, LEFT, UP, START, NONE = 0x8000, 0x4000, 0x1000, 0x0800, 0
+BUTTONS = dict(right=RIGHT, left=LEFT, down=0x2000, up=UP, start=START, a=0x400, c=0x200, b=0x100, r=0x80, x=0x40, y=0x20, z=0x10)
 SCRIPT = [('map', OPENING), (180, NONE), (6, START), (150, NONE), (6, START), (220, NONE), (6, START), ('map', ENRICH),
           (1500, NONE), 'again', (900, RIGHT), (60, NONE), (240, UP), (120, RIGHT), (240, UP), (240, LEFT), (60, NONE)]
 ROOM = ('FUN_060183C4', 336)            # and FUN_0601842C, FUN_060184A4
@@ -262,6 +267,124 @@ close:
 '''
 
 
+# --pace, first behind X05: every blank it notes how many lists the slave has closed, a count for each 64 blanks, and at the end it shows them
+# with hw_trace.s's pages
+PACED = 4500                            # blanks
+CLOSE_PACED = '''
+    .balign 4
+.Ltrace: .4byte trace_step
+close:
+    mov.l .Lpictures, r1
+    mov.l @r1, r2
+    add #0x1, r2
+    mov.l r2, @r1
+    mov.l .Lclose, r1
+    jmp @r1
+    nop
+    .balign 4
+.Lclose: .4byte REAL_CLOSE
+.Lpictures: .4byte pictures + 0x20000000
+pictures: .4byte 0
+'''
+PACE = '''
+    .text
+paced:
+    sts.l pr, @-r15
+    bsr fight
+    nop
+    lds.l @r15+, pr
+    mov.l .Lpaced_on, r1
+    mov.l @r1, r0
+    tst r0, r0
+    bt .Lnot_paced
+    mov.l @(4, r1), r0
+    mov r0, r2
+    add #0x1, r2
+    mov.l r2, @(4, r1)
+    shlr2 r0
+    shlr2 r0
+    shlr2 r0
+    shll r0
+    mov.l .Lpictures, r2
+    mov.l @r2, r2
+    add #0x8, r1
+    mov.w r2, @(r0, r1)
+.Lnot_paced:
+    rts
+    nop
+pace_step:
+    mov.l .Lpaced_on, r1
+    cmp/eq #0x1, r0
+    bt .Lshow
+    rts
+    mov.l r0, @r1
+.Lshow:
+    mov.w .Lmasked, r0
+    ldc r0, sr
+    mov.l .Lwhile, r2
+.Lslave_ends:
+    dt r2
+    bf .Lslave_ends
+    mov.l .Larea_paced, r3
+    mov #0x4, r0
+    shll8 r0
+    add r3, r0
+    mov.w .Lwords_paced, r2
+    add #0x8, r1
+.Lcopy_paced:
+    mov.w @r1+, r5
+    mov.w r5, @r0
+    dt r2
+    bf/s .Lcopy_paced
+    add #0x2, r0
+    mov.l r0, @(8, r3)
+    mov.l .Lslave_paced, r0
+    mov.l r0, @(12, r3)
+    mov.l .Lplay_paced, r0
+    jmp @r0
+    nop
+.Lmasked: .2byte 0x00F0
+.Lwords_paced: .2byte PACED / 64 + 3
+    .balign 4
+.Lpaced_on: .4byte paced_on
+.Lpictures: .4byte PICTURES
+.Lwhile: .4byte 0x200000
+.Larea_paced: .4byte AREA
+.Lslave_paced: .4byte SLAVE
+.Lplay_paced: .4byte trace_play
+paced_on: .4byte 0, 0
+    .space (PACED / 64 + 1) * 2
+counted: .2byte 0, 0
+    .balign 4
+/* in place of main's FUN_06016600 where X03's pose_show calls it: how many enemies' pictures are sent, and how many while VDP1 is drawing */
+pose_sent:
+    mov.l .Lcounting, r1
+    mov.l @r1, r0
+    tst r0, r0
+    bt .Lsend
+    mov.l .Lcounted, r1
+    mov.w @r1, r0
+    add #0x1, r0
+    mov.w r0, @r1
+    mov.l .Lvdp1_ends, r2
+    mov.w @r2, r0
+    tst #0x2, r0
+    bf .Lsend
+    mov.w @(2, r1), r0
+    add #0x1, r0
+    mov.w r0, @(2, r1)
+.Lsend:
+    mov.l .Lreal_send, r0
+    jmp @r0
+    nop
+    .balign 4
+.Lcounting: .4byte paced_on
+.Lcounted: .4byte counted
+.Lvdp1_ends: .4byte 0x25D00010
+.Lreal_send: .4byte REAL_SEND
+'''
+
+
 def turn_data(group, words, first):
     return f'''.Lgroup: .2byte {group}
 .Lmany: .2byte 999
@@ -308,12 +431,26 @@ def main():
         script += standing([[int(v, 0) for v in place.split(',')] for place in where[1:]]) + [(1, 0x1), 'again', (2, 0)]
     trace = spots or bool(where) or '--trace' in sys.argv
     fight = next((x[8:].split(',') for x in sys.argv if x.startswith('--fight=')), None)
+    paced = '--pace' in sys.argv
+    if paced:
+        trace = True
     if fight:
         first = int(fight[0])
-        with open(fight[2], 'rb') as f:
-            turn = f.read()
+        turn = b''
+        if len(fight) > 2:
+            with open(fight[2], 'rb') as f:
+                turn = f.read()
         turn = struct.unpack(f'>{len(turn) // 2}h', turn)
-        script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE), (1, 0x8), 'again', (30000, TALK | 0x8)]
+        script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE), (1, 0x8)]
+        script += [(600, 0x8), (1, 0xA), (PACED // 5, 0x8), (PACED * 4 // 5, TALK | 0x8), (1, 0x1), 'again', (2, 0)] if paced else ['again', (30000, TALK | 0x8)]
+    buttons = next((x[10:].split(':') for x in sys.argv if x.startswith('--buttons=')), None)
+    if buttons:
+        first = int(buttons[0])
+        script = SCRIPT[:SCRIPT.index(('map', ENRICH))] + [('map', first), (600, NONE)]
+        for step in buttons[1:]:
+            button, _, blanks = step.rpartition('x')
+            script.append(step if step == 'again' else (int(blanks), BUTTONS[button] if button else NONE))
+        script += [] if 'again' in buttons else ['again', (2, NONE)]
     disc, elf, out = [x for x in sys.argv[1:] if not x.startswith('--')]
     names = labels(elf)
     menu_names = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x02.elf'))
@@ -333,35 +470,48 @@ def main():
     jobs = at('DAT_0600E998')
     queue = at('DAT_0601F508')
     menu_room = at(TRACE_ROOM[0], menu_names)
-    text = SAVES
+    notes = ''
     swaps = {}
     if trace:
-        text += open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hw_trace.s')).read()
+        notes = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hw_trace.s')).read()
         swaps = dict(AT_15214=hex(constant('FUN_06015214', 'FUN_06014E38')), AT_53EA=hex(constant('FUN_060053EA', 'FUN_06014E38')),
                      REAL_15214=hex(at('FUN_06015214')), REAL_53EA=hex(at('FUN_060053EA')),
                      REAL_BLANK_IN=hex(at('FUN_0600F9AE')),
                      REAL_BLANK_OUT=hex(at('FUN_0600FB06')),
                      QUEUE=hex(queue), JOBS=hex(jobs), REAL_CLOSE=hex(at('FUN_06013CB4')))
-    menu_code, menu_label = built('build/scratch/hw_menu', '    .text\n' + text, menu_room, swaps)
+    menu_swaps = swaps
+    menu_code, menu_label = built('build/scratch/hw_menu', '    .text\n' + SAVES + notes * (not fight), menu_room, swaps)
     assert len(menu_code) <= TRACE_ROOM[1], len(menu_code)
+    if fight:
+        x05, = (p for p in programs() if p.name == 'x05')
+        x03 = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x03.elf'))
+        plays, real = (x03.get(n, int(n[4:], 16)) for n in ('FUN_06036798', 'FUN_0603671C'))
+        swaps['REAL_SEND'] = hex(at('FUN_06016600'))
+        behind = PACE.replace('PACED', str(PACED)) * paced + FIGHT + turn_data(int(fight[1]), turn or [-1], real) + notes
+        code, there = built('build/scratch/hw_fight', behind, BEHIND_X05, swaps | dict(PICTURES='0'))
+        assert len(code) <= END_X05 - BEHIND_X05, len(code)
 
     text = ASM.replace('TRACE_STEP', TRACE_STEP if trace else '').replace('TALK_STEP', TALK_STEP if where or fight else '')
     text = text.replace('FIGHT_STEP', FIGHT_STEP if fight else '')
     if fight:
         text = f'    .set FIGHT_CODE, {BEHIND_X05:#x}\n' + text
     text = '    .set talks, 1\n' * bool(where or fight) + text
-    for step in TRACED if '--trace' in sys.argv else script:
+    for step in TRACED if '--trace' in sys.argv and not fight else script:
         if step == 'again':
             text += 'again:\n'
         else:
             kind, value = step
             text += f"    .2byte {dict(PUT, map=-1).get(kind, kind)}, {value}\n"
-    text += '    .2byte 0, 0\n' + (CLOSE if trace else '')
+    text += '    .2byte 0, 0\n' + (CLOSE_PACED if paced else CLOSE if trace else '')
     swaps = dict(REAL_PAD=hex(at('FUN_06014C00')), PAD_AT=hex(at('DAT_0600E35C')), PLAYER=hex(PLAYER))
     if trace:
+        if paced:
+            menu_label |= dict(trace_step=there['pace_step'], slave_loop=0)
         swaps |= dict(REAL_CLOSE=hex(at('FUN_06013CB4')), trace_step=hex(menu_label['trace_step']), slave_loop=hex(menu_label['slave_loop']))
     blob, label = built('build/scratch/hw_script', text, at(ROOM[0]), swaps)
     assert len(blob) <= ROOM[1], len(blob)
+    if paced:
+        code, _ = built('build/scratch/hw_fight', behind, BEHIND_X05, menu_swaps | dict(PICTURES=hex(label['pictures'] + 0x20000000)))
 
     def change(name, edit):
         lba, size = files[name]
@@ -398,17 +548,19 @@ def main():
         data[i:i + 2] = struct.pack('>H', first)
 
     if fight:
-        x05, = (p for p in programs() if p.name == 'x05')
-        x03 = labels(elf if elf == '-' else os.path.join(os.path.dirname(elf), 'x03.elf'))
-        plays, real = (x03.get(n, int(n[4:], 16)) for n in ('FUN_06036798', 'FUN_0603671C'))
-        code, there = built('build/scratch/hw_fight', FIGHT + turn_data(int(fight[1]), turn, real), BEHIND_X05, {})
-
         def turns(data):
             base = next(p.base for p in programs() if p.name == 'x03')
             i = data.index(struct.pack('>I', real), plays - base, plays - base + 0x44)
             data[i:i + 4] = struct.pack('>I', there['turn'])
-        change('X03.BIN', turns)
-        assert len(code) <= END_X05 - BEHIND_X05, len(code)
+        if turn:
+            change('X03.BIN', turns)
+
+        def sends(data):
+            i = x03['pose_show'] - next(p.base for p in programs() if p.name == 'x03')
+            i = data.index(struct.pack('>I', at('FUN_06016600')), i, i + 0x100)
+            data[i:i + 4] = struct.pack('>I', there['pose_sent'])
+        if paced and 'pose_show' in x03:
+            change('X03.BIN', sends)
         lba, size, at_record = next((l, z, a) for p, l, z, a in img.records() if p.endswith('X05.BIN'))
         data = img.read(lba, (size + USER - 1) // USER)[:size]
         assert size <= BEHIND_X05 - x05.base, size

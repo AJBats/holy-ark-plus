@@ -12,7 +12,7 @@ table(section) gives the map's model section with this behind it, and its first 
     long    how many longs to copy, from PLACES on, to
     long    FAST; 0 longs in a dungeon
     long    where the map's sets of pieces are, data/seen's file for it (tools/seen.py), or 0
-    long    where x05 loads the menus' portraits: FACES in a town with room for them, else FIGHT
+    long    where x05 loads the menus' portraits: FACES in a town with room for them, else FIGHT, and then no models are copied
     long    points and faces of a town's models, copied to MODELS_FAST and made for there; MARK is in front of them
     long    how many longs that is
     long    where the list for main's placed_swap is, or 0: how many models, then for each where it is and where its points, its
@@ -119,8 +119,8 @@ def eighth(section, piece):
     return 1 + q[12] // 8192
 
 
-def fast_models(section, pairs=None):
-    """(the bytes for MODELS_FAST, the list for placed_swap): the parts of models that most pieces use, as far as they fit."""
+def fast_models(section, pairs=None, most=MODELS_END - MODELS_FAST):
+    """(the bytes for MODELS_FAST, the list for placed_swap): the parts of models that most pieces use, as far as they fit in most bytes."""
     count = struct.unpack_from('>H', section, 8)[0]
     users = Counter(m & 0x7FFFFFFF for i in range(count)
                     for m in struct.unpack_from('>8I', section, PIECES + PIECE * i) if m & 0x7FFFFFFF)
@@ -135,7 +135,7 @@ def fast_models(section, pairs=None):
             uses[part] += n
     image, places = bytearray(struct.pack('>I', MARK)), {}
     for part, _ in sorted(uses.items(), key=lambda u: (-u[1], u[0])):
-        if part and len(image) + len(part) <= MODELS_END - MODELS_FAST:
+        if part and len(image) + len(part) <= most:
             places[part] = MODELS_FAST + len(image)
             image += part
     swaps = b''
@@ -205,12 +205,21 @@ def table(section, name, sets=True, pairs=None):
     body = body.ljust(len(body) + 3 & ~3, b'\0')
     models, longs, swaps_at = 0, 0, 0
     if planes_at and name[1] < '5':
-        image, swaps = fast_models(section, pairs)
-        if MODELS + header + len(body) + len(image) + len(swaps) <= LIMIT and len(swaps) > 4:
+        # The rest has to leave room for the portraits: at FIGHT they would go over these models while the second CPU draws them. That
+        # held the picture for seconds in Enrich.
+        for most in range(MODELS_END - MODELS_FAST, 0, -64):
+            image, swaps = fast_models(section, pairs, most)
+            if MODELS + header + len(body) + len(image) + len(swaps) <= FACES:
+                break
+        else:
+            swaps = b''
+        if len(swaps) > 4:
             models, longs = MODELS + header + len(body), len(image) // 4
             swaps_at = models + len(image)
             body += image + swaps
     town = name[1] < '5' and name[:4] not in LEFT_ALONE
     faces = FACES if town and MODELS + header + len(body) <= FACES else FIGHT
+    if models and faces == FIGHT:
+        raise ValueError(f'{name}: the portraits would go over its models')
     out += struct.pack('>12I', first, places, stride, planes_at, copied, FAST, sets, faces, models, longs, swaps_at, pairs or 0xFFFFFFFF)
     return bytes(out + body), sum(w % 4096 != 0 for w in words) if planes_at else 0

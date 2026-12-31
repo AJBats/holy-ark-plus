@@ -31,7 +31,7 @@ from hidden_faces import MODELS as MODELS_AT  # noqa: E402
 from programs import MAP, ROOT, SECTION, mdx_sections, programs  # noqa: E402
 from turn_textures import REPLACED, textures, turn_map  # noqa: E402
 from trim_textures import trim  # noqa: E402
-from two_ways import BUFFER, better_seen, two_ways  # noqa: E402
+from two_ways import BUFFER, better_seen, bytes_of, sizes_of, two_ways  # noqa: E402
 
 TEXTURES, MODELS = 1, 4     # the sections of an MDX file with the map's textures, and its pieces and models
 TURNED = os.path.join(ROOT, 'build', 'turned')
@@ -71,6 +71,7 @@ def turned_map(name, one, four):
             return pickle.load(f)
     walked = re.fullmatch(r'M\d{3}\.MDX', name)
     trimmed = 0
+    most = sum(bytes_of(*size) for size in sizes_of(one).values()) if walked else 0
     if walked and name[:4] not in LEFT_ALONE:
         room = (FACES if name[1] < '5' else LIMIT) - MODELS_AT - len(table(four, name)[0])
         one, four, trimmed, _ = trim(one, four, room - 64)
@@ -78,7 +79,7 @@ def turned_map(name, one, four):
     pairs = None, 0
     if walked:
         room = (FACES if name[1] < '5' else LIMIT) - MODELS_AT - len(table(four, name)[0])
-        one, four, *pairs = two_ways(one, four, name[:4], room)
+        one, four, *pairs = two_ways(one, four, name[:4], room, most)
     out = one, four, faces, textures, pairs[0], pairs[1], trimmed
     with open(f'{path}.{os.getpid()}', 'wb') as f:
         pickle.dump(out, f)
