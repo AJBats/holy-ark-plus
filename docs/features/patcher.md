@@ -19,3 +19,9 @@ Not checked: Easy Pixie Attack and Quick Save on a real Saturn, any disc without
 ## Concluded
 
 2026-12-29: v0.6 is good, and merged.
+
+2026-12-30: v0.7.2 is the first public download.
+
+2026-12-31: v0.7.3, from main 1ec4c37, with Alan's yes to its notes. All 15 mixes, `tests/run.py`, `tests/patcher.py`, and on the patcher's own discs
+`tests/crash.py`, `tests/heal.py`, `tests/quick_save.py` and `tests/pixie.py` pass. The disc it makes has not run on a Saturn; the fixes in it have,
+but for the tomb and the haze.
