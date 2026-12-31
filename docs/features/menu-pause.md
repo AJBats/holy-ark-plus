@@ -27,4 +27,8 @@ at the start of the next picture and gives the models up; the picture under way 
 | the menu in Enrich at 20 moments: long pauses | 19 | 0 |
 | the menu in the other 32 towns and houses | 0 | 0 |
 
+On the Saturn, the same day, a disc that opens the menu by itself (`hw_disc.py --buttons`): no pause and no garbage in 14 openings on main
+3b92f6c, nor in 7 with the repair. In the emulator the same disc pauses at every one without it (0.7 s, once 5 s). So nobody has seen this on
+a Saturn; whether the models are written over in use there too was not measured.
+
 ## Concluded
