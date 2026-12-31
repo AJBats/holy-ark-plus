@@ -27,13 +27,10 @@ from turn_textures import HEAD, LINE, LONGEST, MIRROR_X, MIRROR_Y, REPLACED, TEX
 NUMBERS = 128               # other programs' textures begin here
 BUFFER = 0x0609D000 - 0x0607C000    # a list is unpacked in front of the item pictures (X07.BIN), which stay in memory: the menus crash without them
 POOL_DUNGEON = 317440       # bytes of textures a dungeon may have: the fullest that is played has more
-# Bytes of textures that are loaded while one is in a town, people and all, read from the running game; those that aren't here
-# get no copies. POOL_TOWN is the fullest one's.
-LOADED = {'M101': 398592, 'M102': 336640, 'M103': 296448, 'M104': 260352, 'M105': 354816, 'M106': 238592, 'M111': 388096, 'M112': 371200,
-          'M113': 463872, 'M114': 191488, 'M115': 437248, 'M116': 367104, 'M117': 444416, 'M118': 131840, 'M121': 379648, 'M122': 284416,
-          'M124': 246528, 'M131': 425216, 'M132': 216832, 'M134': 394752, 'M135': 457984, 'M136': 303104, 'M137': 268800, 'M139': 254720,
-          'M142': 293632, 'M143': 165888, 'M144': 306688, 'M201': 367104}
-POOL_TOWN = 463872
+# Houses whose copies may take more than the original's textures, with the bytes that are loaded there, people and all: it costs them a third of
+# their pace not to. In M115 the same four stand there at any time of the story, M134 has room for two more of the largest.
+KNOWN = {'M115': 437248, 'M134': 394752}
+POOL_TOWN = 463872          # what may be loaded there with the copies
 VIEWS = 240
 CLEAR = 0.02                # the part of its cost a texture has to save to be stored turned
 WORTH = 0.04                # the part of its cost a face has to save from one side
@@ -193,9 +190,16 @@ def better_seen(one, four, name):
     return {t: now - then for t, (now, then) in sums.items() if now - then > CLEAR * now and size[t][1] % 8 == 0 and size[t][0] < 256}
 
 
-def two_ways(one, four, name, room):
+def bytes_of(w, h):
+    """What a texture takes of VDP1's memory, which main hands out in blocks"""
+    return 2 * w * h + 255 & ~255
+
+
+def two_ways(one, four, name, room, most):
     """(section 1, section 4, where its pairs begin or None, how many models have two, how many textures, the part
-    of VDP1's time that saves). room: bytes that section 4 may grow by"""
+    of VDP1's time that saves). room: bytes that section 4 may grow by. most: what the textures of the original's
+    map take. In a town, but for KNOWN, the copies may only have what is left of that: people come and go with the story, and the original has 256
+    bytes to spare for the last one in M135, who came as coloured stripes when copies had taken that"""
     nothing = one, four, None, 0, 0, 0
     if name in LEFT_ALONE or len(one) < 256:
         return nothing
@@ -203,8 +207,8 @@ def two_ways(one, four, name, room):
     if not size or not shapes:
         return nothing
     last = max(size) + 1
-    own = sum(2 * w * h + 255 & ~255 for w, h in size.values())
-    budget = POOL_DUNGEON - own if name[1] >= '5' else POOL_TOWN - LOADED.get(name, POOL_TOWN)
+    own = sum(bytes_of(*wh) for wh in size.values())
+    budget = POOL_DUNGEON - own if name[1] >= '5' else POOL_TOWN - KNOWN[name] if name in KNOWN else most - own
     stay = animated(one) | REPLACED.get(name, set())
     count = struct.unpack_from('>H', four, 8)[0]
     gains = defaultdict(float)
@@ -220,13 +224,11 @@ def two_ways(one, four, name, room):
                 better[shape].append((i, version, t, now - then))
                 gains[t] += now - then
 
-    def bytes_of(t):
-        return 2 * size[t][0] * size[t][1] + 255 & ~255
     wanted = []
-    for t in sorted(gains, key=lambda t: -gains[t] / bytes_of(t)):
-        if gains[t] > LEAST * whole and bytes_of(t) <= budget and last + len(wanted) < NUMBERS:
+    for t in sorted(gains, key=lambda t: -gains[t] / bytes_of(*size[t])):
+        if gains[t] > LEAST * whole and bytes_of(*size[t]) <= budget and last + len(wanted) < NUMBERS:
             wanted.append(t)
-            budget -= bytes_of(t)
+            budget -= bytes_of(*size[t])
     # the models that gain most for their bytes, as far as there is room
     chosen, worth = [], {}
     for shape, all_faces in better.items():

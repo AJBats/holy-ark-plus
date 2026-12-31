@@ -62,6 +62,7 @@ def main():
                         ('haze', cue, town),
                         ('tombs', cue, f'{folder}/elf'),
                         ('menu_pause', cue, f'{folder}/elf'),
+                        ('room', cue),
                         ('maps', cue, f'{folder}/elf')):
         print(f'== {name}', flush=True)
         if subprocess.run([sys.executable, f'tests/{name}.py', *args]).returncode:
