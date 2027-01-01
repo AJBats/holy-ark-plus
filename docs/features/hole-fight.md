@@ -20,3 +20,4 @@ on all other steps start as before: `tests/hole_fight.py`.
   another event's square still begin. On the original disc the falls of 563, 564 and 603 all fail it.
 - In map 603 the original starts a whole fight with enemies on the hole's step. That fight is dropped too, as it would be in every map with falls.
 - It comes with FPS boost: without that option the patcher leaves x05 as the original's.
+- The usual tests (`tests/run.py`) pass, 92 of 92 maps among them; effects, battle files and maps were run by themselves.
