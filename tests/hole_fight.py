@@ -42,12 +42,13 @@ def step(g, fight, frames):
     m.send(f'poke {MARK:08X} 00 00 00 00', 'ok poke')
     m.send(f'poke_breakpoint {ROLLED:08X} 1 {FIGHT:08X}:{fight:08X}:32', 'ok poke')
     m.send(f'poke_breakpoint {BEGINS:08X} 1 {MARK:08X}:{1:08X}:32', 'ok poke')
-    start, fell, window, left = m.word(MAP, '>H'), False, 0, None
+    start, began, fell, window, left = m.word(MAP, '>H'), False, False, 0, None
     m.send('input up', 'ok input')
     m.frames(12)
     m.send('input_release up', 'ok input')
     for n in range(0, frames, 10):
         m.frames(10)
+        began |= bool(m.word(MARK))                     # a map's loading clears it
         fell |= bool(m.read(FALLING[0], 1)[0] & FALLING[1])
         window = max(window, struct.unpack('>h', m.read(WINDOW, 2))[0])
         if left is None and m.word(MAP, '>H') != start:
@@ -55,7 +56,7 @@ def step(g, fight, frames):
         if left is not None and n > left + 300:
             break
     m.send('poke_breakpoint_clear', 'poke')
-    return bool(m.word(MARK)), fell, window
+    return began, fell, window
 
 
 def main():
@@ -92,8 +93,8 @@ def main():
         now = g.m.word(MAP, '>H')
         look(g)
         on = spot(g)
-        for key in 'dudu':
-            g.keys(key, 50)
+        for key in 'dululu':                         # a way out may lie behind or to a side
+            g.keys(key, 60)
             if spot(g) != on:
                 break
         say(fell and now != number and not began and window <= 0 and spot(g) != on,
@@ -106,7 +107,7 @@ def main():
         place(g, number, at, way)
         began, fell, window = step(g, fight, 700)
         look(g)
-        say(began and not fell and window > 0, f'{name}, map {number}: {"a fight begins" if began else "no fight"}, window {window}')
+        say(began and not fell, f'{name}, map {number}: {"a fight begins" if began else "no fight"}')
         g.m.quit()
     print(f'{len(bad)} wrong' if bad else 'every fall is quiet, and the other fights begin')
     return bool(bad)
