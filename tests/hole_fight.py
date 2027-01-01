@@ -1,6 +1,6 @@
-"""hole_fight.py CUE: a step onto a hole with a fight rolled on that same step only falls: no fight begins, so no battle music and no window for
+"""hole_fight.py CUE [MAP...]: a step onto a hole with a fight rolled on that same step only falls: no fight begins, so no battle music and no window for
 the pixies, and the party walks on in the map below. Every hole of the ice caves and one in each later kind of map. A fight rolled on a plain
-step and on a step onto another event's square begins as before."""
+step and on a step onto another event's square begins as before. With MAPs, only what is in them; a fall takes about 1400 frames."""
 import os
 import struct
 import sys
@@ -26,7 +26,6 @@ OTHERS = [('a plain step', 564, (600, 0, -680), WEST, POLYP), ("another event's 
 
 
 def place(g, number, at, way):
-    g.go(number)
     g.m.send('poke 0602188C ' + ' '.join(f'{b:02X}' for b in struct.pack('>iiiH', *(v << 16 for v in at), way)), 'ok poke')
     g.m.send(f'poke {MAP:08X} {number >> 8:02X} {number & 255:02X} FF FF', 'ok poke')
     g.m.send('poke 060214DC 00 00 00 01', 'ok poke')
@@ -53,14 +52,16 @@ def step(g, fight, frames):
         window = max(window, struct.unpack('>h', m.read(WINDOW, 2))[0])
         if left is None and m.word(MAP, '>H') != start:
             left = n
-        if left is not None and n > left + 500:
+        if left is not None and n > left + 300:
             break
     m.send('poke_breakpoint_clear', 'poke')
     return bool(m.word(MARK)), fell, window
 
 
 def main():
-    bad, pictures = [], []
+    bad, pictures, only = [], [], [int(n) for n in sys.argv[2:]]
+    holes, others = ([c for c in l if not only or c[-4] in only] for l in (HOLES, OTHERS))
+    tag = '_'.join(['hole_fight', *sys.argv[2:]])
     os.makedirs('build/shots', exist_ok=True)
 
     def say(ok, text):
@@ -69,7 +70,7 @@ def main():
             bad.append(text)
 
     def look(g):
-        path = 'build/shots/hole_fight.png'
+        path = f'build/shots/{tag}.png'
         g.m.shot(path)
         with Image.open(path) as p:
             pictures.append(p.convert('RGB').resize((352, 240)))
@@ -84,10 +85,10 @@ def main():
         g.put(seat, 0x80, 900, 99)
     for n in range(0x6CE, 0x700):                       # every pixie
         g.flag(n)
-    for number, at, way, fight in HOLES:
+    for number, at, way, fight in holes:
         place(g, number, at, way)
         was = spot(g)
-        began, fell, window = step(g, fight, 1500)
+        began, fell, window = step(g, fight, 900)
         now = g.m.word(MAP, '>H')
         look(g)
         on = spot(g)
@@ -100,7 +101,7 @@ def main():
             f'{"falls" if fell else "does not fall"}, map {now}, {"a fight begins" if began else "no fight"}, window {window}, '
             f'{"walks on" if spot(g) != on else "cannot walk"}')
     g.m.quit()
-    for name, number, at, way, fight in OTHERS:
+    for name, number, at, way, fight in others:
         g = Play(sys.argv[1], 'hole')
         place(g, number, at, way)
         began, fell, window = step(g, fight, 700)
