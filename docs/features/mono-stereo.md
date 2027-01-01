@@ -28,4 +28,6 @@ Loudness of left minus right over left plus right, v0.7.3 with and without the o
 
 Saved at a church on stereo, started anew and loaded: full stereo in both (0.586, 0.542 before the switching).
 
+All 14 tests of `tests/run.py` pass on the full build, run one by one (2027-01-01): among them 92 maps and the menu in 33 places. Not run on a Saturn.
+
 ## Concluded
