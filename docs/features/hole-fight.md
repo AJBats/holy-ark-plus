@@ -13,3 +13,10 @@ on all other steps start as before: `tests/hole_fight.py`.
   drops the step's fight. So it holds for all maps with falls, not only the ice caves, and leaves bosses alone, whose events set a fight
   and an exit too.
 - The function keeps its size, so nothing in x05 moves.
+
+## Results (emulator; not run on a Saturn)
+
+- `tests/hole_fight.py`, fight forced on the step: 16 of 16 falls quiet, in maps 563, 564, 592, 593, 603 and 613. A plain step's fight and one on
+  another event's square still begin. On the original disc the falls of 563, 564 and 603 all fail it.
+- In map 603 the original starts a whole fight with enemies on the hole's step. That fight is dropped too, as it would be in every map with falls.
+- It comes with FPS boost: without that option the patcher leaves x05 as the original's.

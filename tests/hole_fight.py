@@ -12,7 +12,7 @@ from quick_save import HERO, MAP, Play  # noqa: E402
 
 FIGHT, FALLING, WINDOW = 0x060214D4, (0x06021508, 0x10), 0x0603D7E8     # the step's fight, flag 0x44, the time left to send pixies
 ROLLED, BEGINS = 0x06036DB6, 0x06032D9C     # in x03: right after the step's roll is stored, and the function that runs a fight
-MARK = 0x06002000                           # where the disc's start-up code was; nothing uses it in the game
+MARK, BEGAN = 0x06002000, 0xF16475ED        # free memory while walking and fighting; a map's loading writes over it, hence a value of its own
 WEST, EAST, NORTH, SOUTH = 0x8000, 0, 0xC000, 0x4000
 POLYP = 0x2F
 HOLES = [(563, (440, 0, -1320), WEST, POLYP), (563, (440, 0, -680), WEST, POLYP), (563, (440, 0, -680), EAST, POLYP),
@@ -41,14 +41,14 @@ def step(g, fight, frames):
     m = g.m
     m.send(f'poke {MARK:08X} 00 00 00 00', 'ok poke')
     m.send(f'poke_breakpoint {ROLLED:08X} 1 {FIGHT:08X}:{fight:08X}:32', 'ok poke')
-    m.send(f'poke_breakpoint {BEGINS:08X} 1 {MARK:08X}:{1:08X}:32', 'ok poke')
+    m.send(f'poke_breakpoint {BEGINS:08X} 1 {MARK:08X}:{BEGAN:08X}:32', 'ok poke')
     start, began, fell, window, left = m.word(MAP, '>H'), False, False, 0, None
     m.send('input up', 'ok input')
     m.frames(12)
     m.send('input_release up', 'ok input')
     for n in range(0, frames, 10):
         m.frames(10)
-        began |= bool(m.word(MARK))                     # a map's loading clears it
+        began |= m.word(MARK) == BEGAN
         fell |= bool(m.read(FALLING[0], 1)[0] & FALLING[1])
         window = max(window, struct.unpack('>h', m.read(WINDOW, 2))[0])
         if left is None and m.word(MAP, '>H') != start:
@@ -93,7 +93,7 @@ def main():
         now = g.m.word(MAP, '>H')
         look(g)
         on = spot(g)
-        for key in 'dululu':                         # a way out may lie behind or to a side
+        for key in 'dulululu':                       # a way out may lie behind or to a side
             g.keys(key, 60)
             if spot(g) != on:
                 break
