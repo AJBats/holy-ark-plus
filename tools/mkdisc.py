@@ -10,7 +10,7 @@ fits the sectors there. A file that outgrows its sectors moves behind the last f
 empty sectors before the audio, and the record of the audio track (CDDA2) and the volume size follow. Records keep
 their order, so the file numbers don't change. A map's program is a section of its MDX file, whose header says where each
 section is and how long: it is written anew, and sections behind a grown one move down. Every map's models get the table
-of tools/hidden_faces.py, which x01 looks for. The fighters' files get main's addresses in this build (tools/battle_files.py).
+of tools/hidden_faces.py, which x01 looks for. The fighters' files get main's addresses in this build (tools/battle_files.py). The sound driver gets its stereo back (with_stereo).
 """
 import hashlib
 import os
@@ -36,6 +36,15 @@ from two_ways import BUFFER, better_seen, bytes_of, sizes_of, two_ways  # noqa: 
 TEXTURES, MODELS = 1, 4     # the sections of an MDX file with the map's textures, and its pieces and models
 TURNED = os.path.join(ROOT, 'build', 'turned')
 GAP = 150                   # empty sectors between the last file and the audio track
+
+
+def with_stereo(driver):
+    """SHASOUND.DRV, whose stereo comes back after mono. At 12A2 it deals with a changed Sound Mode: for stereo it calls the routine that puts
+    every sound back to its side, and then ran on into mono's, which moves them all to the middle. The call becomes a jump, whose routine returns."""
+    at, was = 0x12A2, bytes.fromhex('1D4018316B04610000086100002A4E75')
+    if driver[at:at + len(was)] != was:
+        raise SystemExit('SHASOUND.DRV is not the one this disc should have')
+    return driver[:at + 6] + b'\x60' + driver[at + 7:]
 
 
 def sectors(size):
@@ -129,6 +138,8 @@ def main():
         img.write(lba, whole.ljust(sectors(len(whole)) * USER, b'\0'))
         img.set_extent(at, lba, len(whole))
         changed.append(p.name)
+    lba, size, _ = records['SHASOUND.DRV']
+    img.write(lba, with_stereo(img.read(lba, sectors(size))))
     main_program = next(p for p in programs() if p.name == 'main')
     where = labels(os.path.join(folder, 'main.elf'), TOOLS + 'nm', os.path.join(main_program.folder(), 'asm'))
     calls = 0
