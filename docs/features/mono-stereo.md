@@ -31,3 +31,5 @@ Saved at a church on stereo, started anew and loaded: full stereo in both (0.586
 All 14 tests of `tests/run.py` pass on the full build, run one by one (2027-01-01): among them 92 maps and the menu in 33 places. Not run on a Saturn.
 
 ## Concluded
+
+2027-01-02, Alan: merge it. Alan listens to it on the Saturn the next time they play; until then it is proven in the emulator only.
