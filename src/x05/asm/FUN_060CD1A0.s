@@ -829,22 +829,23 @@ FUN_060CD1A0:
     nop
     mov.l @r14, r1
     tst r1, r1
-    bt/s .L_060CD7D0
-    mov r14, r9
+    bt .L_060CD7D0
     mov.l .L_x04_slot_64_060CD848, r1
-    mov.w .L_wpool_060CD7FA, r0
-    add r15, r0
-    mov.l @r14, r4
-    mov.w .L_wpool_060CD7FA, r11
     mov.l @r1, r1
-    add r15, r11
-    mov.l r1, @r0
-    mov.l @r11, r11
-    jsr @r11
+    jsr @r1
+    mov.l @r14, r4
     mov #0x0, r12
     mov.l r12, @r14
-    mov r14, r9
+    /* the square's event dropped the party through a hole (flag 0x44): no fight on this step */
+    mov.l .L_x04_slot_138_060CD9E0, r1
+    mov.l @r1, r1
+    jsr @r1
+    mov #0x44, r4
+    tst r0, r0
+    bt .L_060CD7D0
+    mov.l r12, @(4, r14)
 .L_060CD7D0:
+    mov r14, r9
     add #0x4, r9
     mov.l @r9, r1
     tst r1, r1
