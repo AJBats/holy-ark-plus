@@ -54,6 +54,7 @@ def main():
     for name, *args in (('effects',),
                         ('battle_files', ORIGINAL, f'{folder}/game.parts', elf),
                         ('sound', cue, elf, hall, inn),
+                        ('stereo', cue, f'{folder}/elf'),
                         ('pace', cue, f'{folder}/elf', *PACE),
                         ('poses', cue, f'{folder}/elf'),
                         ('figures', cue, mansion),

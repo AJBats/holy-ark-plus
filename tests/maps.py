@@ -3,7 +3,7 @@ maps over the item pictures, and the menu crashed when it wanted one (the cataco
 
 usage: maps.py CUE ELF_FOLDER|- [MAP..]        (- : the original disc; without a MAP all of them)
 
-Four emulators share the maps. Ends with 1 when a map wrote over something, or didn't come.
+Four emulators share the maps. Ends with 1 when a map wrote over something, didn't come, or there were none to look at.
 """
 import glob
 import os
@@ -63,7 +63,7 @@ def main():
                 print(f'  map {number}: {what}', flush=True)
             bad += bool(wrong)
     print(f'{len(maps) - bad} of {len(maps)} maps leave the rest of memory alone')
-    return bool(bad)
+    return bool(bad) or not maps
 
 
 if __name__ == '__main__':
